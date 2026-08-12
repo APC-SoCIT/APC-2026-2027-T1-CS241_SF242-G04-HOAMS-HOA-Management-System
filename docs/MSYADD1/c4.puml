@@ -1,0 +1,33 @@
+@startuml SystemContext
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Level 1 - System Context Diagram
+
+' Internal Actors (Primary users within the HOA domain)
+Person(resident, "Resident", "Submits concerns, views announcements, manages profile, and accesses documents.")
+Person(board_officer, "Board Officer", "Manages HOA governance, views reports, approves concerns, and oversees system usage.")
+Person(admin_staff, "Administrative Staff", "Handles day-to-day operations, manages documents, assigns tickets, and updates announcements.")
+Person(tech_team, "Tech Team", "Maintains, monitors, and updates the HOA Management System.")
+
+' The Core System
+System(hoa_system, "HOA Management System", "Central platform for HOA operations, including documentation, announcements, and concern ticketing with AI analysis.")
+
+' External Software Systems
+System_Ext(document_storage, "Document Storage Service", "Repository for HOA governing documents, financial reports, and meeting minutes.")
+System_Ext(ai_analysis_service, "AI Analysis Service", "Analyzes, categorizes, and summarizes resident concerns/tickets.")
+System_Ext(notification_service, "Notification Service", "Sends automated announcements, ticket updates, and system alerts.")
+
+' Relationships - Actors to HOA System
+Rel(resident, hoa_system, "Submits concerns, views announcements, accesses documents, manages profile", "Web / Mobile App")
+Rel(board_officer, hoa_system, "Manages governance, reviews reports, oversees board duties", "Web App")
+Rel(admin_staff, hoa_system, "Updates announcements, manages documents, assigns tickets, coordinates operations", "Web App")
+Rel(tech_team, hoa_system, "Maintains, monitors performance, performs updates and deployments", "CI/CD, Monitoring tools")
+
+' Relationships - HOA System to External Systems
+Rel(hoa_system, document_storage, "Stores and retrieves HOA documents using", "REST API")
+Rel(hoa_system, ai_analysis_service, "Analyzes resident concerns and extracts sentiment/keywords via", "REST API")
+Rel(hoa_system, notification_service, "Sends announcements, ticket updates, and system alerts via", "SMTP / REST API")
+
+@enduml
