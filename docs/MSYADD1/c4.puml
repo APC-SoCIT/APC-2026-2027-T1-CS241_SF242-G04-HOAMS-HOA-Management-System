@@ -73,3 +73,62 @@ Rel(django_app, ai_analysis_service, "Sends concerns for analysis via", "REST AP
 Rel(django_app, notification_service, "Sends emails and SMS alerts via", "SMTP / REST API")
 
 @enduml
+
+
+
+
+
+@startuml Component_CoreAPIApplication
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram (Core API Application)
+
+Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
+Person(tech_team, "Tech Team", "Maintains and monitors the system.")
+
+Container_Ext(web_app, "User Web Portal", "React", "The web interface used by residents, staff, and board officers.")
+ContainerDb_Ext(database, "Main Database", "PostgreSQL", "Stores user profiles, tickets, announcements, and document records.")
+
+System_Ext(document_storage, "Document Storage Service", "AWS S3\n\nStores documents, financial reports, and meeting minutes.")
+System_Ext(ai_analysis_service, "AI Analysis Service", "OpenAI\n\nAnalyzes resident concerns for sentiment and urgency.")
+System_Ext(notification_service, "Notification Service", "SendGrid / Twilio\n\nSends announcements, ticket updates, and alerts.")
+
+' EDIT HERE
+Container_Boundary(django_app, "Core API Application") {
+    Component(api_layer, "API Layer", "Django REST Framework", "Exposes REST endpoints and routes requests to the right component.")
+    
+
+
+' Relationships
+
+
+@enduml
+
+
+@startuml Component_UserWebPortal
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram (User Web Portal)
+
+Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
+
+Container_Ext(django_app, "Core API Application", "Python, Django, DRF", "Handles business logic, authentication, AI coordination, and APIs.")
+
+' EDIT HERE
+Container_Boundary(web_app, "User Web Portal") {
+    Component(auth_ui, "Login Component", "React Component", "Handles sign-in and session state.")
+}
+
+
+
+' Relationships
+
+@enduml
