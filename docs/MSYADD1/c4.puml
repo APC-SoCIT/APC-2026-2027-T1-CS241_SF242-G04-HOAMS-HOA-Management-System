@@ -6,10 +6,10 @@ LAYOUT_WITH_LEGEND()
 title C4 Level 1 - System Context Diagram
 
 ' Internal Actors (Primary users within the HOA domain)
-Person(resident, "Resident", "Submits concerns, views announcements, manages profile, and accesses documents.")
-Person(board_officer, "Board Officer", "Manages HOA governance, views reports, approves concerns, and oversees system usage.")
-Person(admin_staff, "Administrative Staff", "Handles day-to-day operations, manages documents, assigns tickets, and updates announcements.")
-Person(tech_team, "Tech Team", "Maintains, monitors, and updates the HOA Management System.")
+Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
+Person(tech_team, "Tech Team", "Maintains and monitors the system.")
 
 ' The Core System
 System(hoa_system, "HOA Management System", "Central platform for HOA operations, including documentation, announcements, and concern ticketing with AI analysis.")
@@ -42,34 +42,34 @@ LAYOUT_WITH_LEGEND()
 title C4 Level 2 - Container Diagram
 
 ' Actors
-Person(resident, "Resident", "Submits concerns, views announcements, manages profile, and accesses documents.")
-Person(board_officer, "Board Officer", "Manages HOA governance, views reports, approves concerns, and oversees system usage.")
-Person(admin_staff, "Administrative Staff", "Handles day-to-day operations, manages documents, assigns tickets, and updates announcements.")
-Person(tech_team, "Tech Team", "Maintains, monitors, and updates the HOA Management System.")
+Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
+Person(tech_team, "Tech Team", "Maintains and monitors the system.")
 
 ' System Boundary
 System_Boundary(hoa_system, "HOA Management System") {
-    Container(web_app, "Web Application", "React", "Provides the browser-based interface for residents, staff, and board officers.")
-    Container(django_app, "Django Backend Application", "Python, Django, DRF", "Provides core business logic, built-in authentication, AI orchestration, and REST APIs.")
-    ContainerDb(database, "Relational Database", "PostgreSQL", "Stores user profiles, roles, tickets, announcements, and document metadata.")
+    Container(web_app, "User Web Portal", "React", "Web interface used by residents, staff, and board officers.")
+    Container(django_app, "Core API Application", "Python, Django, DRF", "Handles business logic, authentication, AI coordination, and APIs.")
+    ContainerDb(database, "Main  Database", "PostgreSQL", "Stores user profiles, tickets, announcements, and document records.")
 }
 
 ' External Systems (3 arguments used to avoid sprite syntax errors)
-ContainerDb_Ext(document_storage, "Document Storage Service", "AWS S3\n\nRepository for HOA governing documents, financial reports, and meeting minutes.")
-System_Ext(ai_analysis_service, "AI Analysis Service", "OpenAI\n\nAnalyzes, categorizes, and summarizes resident concerns/tickets.")
+System_Ext(document_storage, "Document Storage Service", "AWS S3\n\nStores all core documents, financial reports, and meeting minutes.")
+System_Ext(ai_analysis_service, "AI Analysis Service", "OpenAI\n\nAnalyzes and categorizes resident concerns based on sentiment and urgency.")
 System_Ext(notification_service, "Notification Service", "SendGrid / Twilio\n\nSends automated announcements, ticket updates, and system alerts.")
 
 ' Relationships
-Rel(resident, web_app, "Uses", "HTTPS")
-Rel(board_officer, web_app, "Uses", "HTTPS")
-Rel(admin_staff, web_app, "Uses", "HTTPS")
-Rel(tech_team, django_app, "Manages, monitors, and deploys via", "CLI / Web")
+Rel(resident, web_app, "Views announcements and submits concerns via", "HTTPS")
+Rel(board_officer, web_app, "Reviews reports and governance activity via", "HTTPS")
+Rel(admin_staff, web_app, "Manages documents and tickets via", "HTTPS")
+Rel(tech_team, django_app, "Manages and monitors via", "CLI")
 
-Rel(web_app, django_app, "Makes API calls to", "JSON / HTTPS")
+Rel(web_app, django_app, "Sends requests to", "JSON / HTTPS")
 Rel(django_app, database, "Reads from and writes to", "SQL / TCP")
 
-Rel(django_app, document_storage, "Uploads files and generates download URLs via", "SDK / HTTPS")
-Rel(django_app, ai_analysis_service, "Sends ticket text for sentiment and keyword analysis via", "REST API")
-Rel(django_app, notification_service, "Triggers emails and SMS alerts via", "SMTP / REST API")
+Rel(django_app, document_storage, "Uploads and retrieves files via", "HTTPS")
+Rel(django_app, ai_analysis_service, "Sends concerns for analysis via", "REST API")
+Rel(django_app, notification_service, "Sends emails and SMS alerts via", "SMTP / REST API")
 
 @enduml
