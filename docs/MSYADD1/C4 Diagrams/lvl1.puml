@@ -20,7 +20,7 @@ System_Ext(ai_analysis_service, "AI Analysis Service", "Analyzes, categorizes, a
 System_Ext(notification_service, "Notification Service", "Sends automated announcements, ticket updates, and system alerts.")
 
 ' Relationships - Actors to HOA System
-Rel(resident, hoa_system, "Submits concerns, views announcements, accesses documents, manages profile", "Web / Mobile App")
+Rel(resident, hoa_system, "Submits concerns, views announcements, accesses documents, manages profile", "Web App")
 Rel(board_officer, hoa_system, "Manages governance, reviews reports, oversees board duties", "Web App")
 Rel(admin_staff, hoa_system, "Updates announcements, manages documents, assigns tickets, coordinates operations", "Web App")
 Rel(tech_team, hoa_system, "Maintains, monitors performance, performs updates and deployments", "CI/CD, Monitoring tools")
@@ -28,6 +28,6 @@ Rel(tech_team, hoa_system, "Maintains, monitors performance, performs updates an
 ' Relationships - HOA System to External Systems
 Rel(hoa_system, document_storage, "Stores and retrieves HOA documents using", "REST API")
 Rel(hoa_system, ai_analysis_service, "Analyzes resident concerns and extracts sentiment/keywords via", "REST API")
-Rel(hoa_system, notification_service, "Sends announcements, ticket updates, and system alerts via", "SMTP / REST API")
+Rel(hoa_system, notification_service, "Sends announcements and alerts via", "SMTP / REST API")
 
 @enduml

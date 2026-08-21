@@ -14,14 +14,14 @@ Person(tech_team, "Tech Team", "Maintains and monitors the system.")
 ' System Boundary
 System_Boundary(hoa_system, "HOA Management System") {
     Container(web_app, "User Web Portal", "React", "Web interface used by residents, staff, and board officers.")
-    Container(django_app, "Core API Application", "Python, Django, DRF", "Handles business logic, authentication, AI coordination, and APIs.")
-    ContainerDb(database, "Main  Database", "PostgreSQL", "Stores user profiles, tickets, announcements, and document records.")
+    Container(django_app, "Core API Application", "Python, Django", "Handles business logic, authentication, AI coordination, and APIs.")
+    ContainerDb(database, "Main  Database", "PostgreSQL", "Stores user profiles, tickets, and announcements.")
 }
 
 ' External Systems (3 arguments used to avoid sprite syntax errors)
-System_Ext(document_storage, "Document Storage Service", "AWS S3\n\nStores all core documents, financial reports, and meeting minutes.")
-System_Ext(ai_analysis_service, "AI Analysis Service", "OpenAI\n\nAnalyzes and categorizes resident concerns based on sentiment and urgency.")
-System_Ext(notification_service, "Notification Service", "SendGrid / Twilio\n\nSends automated announcements, ticket updates, and system alerts.")
+System_Ext(document_storage, "Document Storage Service", "Cloudflare R2\n\nStores all core HOA documents and forms.")
+System_Ext(ai_analysis_service, "AI Analysis Service", "Gemini 3.5 Flash-lite\n\nAnalyzes and categorizes resident concerns based on sentiment and urgency.")
+System_Ext(notification_service, "Notification Service", "Mailersend & Semaphore\n\nSends automated announcements alerts.")
 
 ' Relationships
 Rel(resident, web_app, "Views announcements and submits concerns via", "HTTPS")
