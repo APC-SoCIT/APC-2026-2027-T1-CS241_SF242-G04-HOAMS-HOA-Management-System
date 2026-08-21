@@ -1,0 +1,23 @@
+@startuml Component_UserWebPortal
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram (User Web Portal)
+
+Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
+
+Container_Ext(django_app, "Core API Application", "Python, Django, DRF", "Handles business logic, authentication, AI coordination, and APIs.")
+
+' EDIT HERE
+Container_Boundary(web_app, "User Web Portal") {
+    Component(auth_ui, "Login Component", "React Component", "Handles sign-in and session state.")
+}
+
+
+
+' Relationships
+
+@enduml

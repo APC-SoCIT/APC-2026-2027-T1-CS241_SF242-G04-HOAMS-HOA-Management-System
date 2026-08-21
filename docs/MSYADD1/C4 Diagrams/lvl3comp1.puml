@@ -1,0 +1,30 @@
+@startuml Component_CoreAPIApplication
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram (Authentication and User Management)
+
+Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
+
+Container_Ext(web_app, "User Web Portal", "React", "The web interface used by residents, staff, and board officers.")
+ContainerDb_Ext(database, "Main Database", "PostgreSQL", "Stores user profiles, tickets, announcements, and other system records.")
+
+' EDIT HERE
+Container_Boundary(django_app, "Core API Application") {
+    Component(api_layer, "API Layer", "Django REST Framework", "Exposes REST endpoints and routes requests to the appropriate component.")
+    Component(auth_user, "Authentication & User Management", "Django", "Handles user authentication, membership registration, profiles, roles, and access permissions.")
+}
+
+' Relationships
+Rel(resident, web_app, "Uses", "HTTPS")
+Rel(board_officer, web_app, "Uses", "HTTPS")
+Rel(admin_staff, web_app, "Uses", "HTTPS")
+
+Rel(web_app, api_layer, "Sends authentication and user requests to", "JSON / HTTPS")
+Rel(api_layer, auth_user, "Routes authentication and user requests to")
+Rel(auth_user, database, "Reads and writes user, role, and membership data", "SQL")
+
+@enduml
