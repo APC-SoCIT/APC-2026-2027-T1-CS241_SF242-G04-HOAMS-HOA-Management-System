@@ -19,7 +19,7 @@ System_Boundary(hoa_system, "HOA Management System") {
 }
 
 ' External Systems (3 arguments used to avoid sprite syntax errors)
-System_Ext(document_storage, "Document Storage Service", "Cloudflare R2\n\nStores all core HOA documents and forms.")
+System_Ext(document_storage, "File Storage", "Cloudflare R2\n\nStores all core HOA documents and forms.")
 System_Ext(ai_analysis_service, "AI Analysis Service", "Gemini 3.5 Flash-lite\n\nAnalyzes and categorizes resident concerns based on sentiment and urgency.")
 System_Ext(notification_service, "Notification Service", "Mailersend & Semaphore\n\nSends automated announcements alerts.")
 
