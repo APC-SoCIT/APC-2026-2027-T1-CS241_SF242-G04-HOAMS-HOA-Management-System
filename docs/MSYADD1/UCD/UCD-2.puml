@@ -1,0 +1,79 @@
+@startuml HOAMS_Refactored_Use_Cases
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 15
+skinparam ranksep 50
+
+actor "Resident" as resident #Green
+actor "Administrative Staff" as admin #Blue
+actor "Board Member" as board #Red
+actor "Notification Service" as notification_service << System >> #Purple
+actor "Generative AI" as ai << System >> #DarkCyan
+
+' Board Member generalizes Administrative Staff
+board -up-|> admin
+
+rectangle "Homeowners Association Management System (HOAMS)" {
+
+    package "Announcements" {
+        usecase "View Announcements" as UC_ViewAnn
+        usecase "Manage Announcements" as UC_ManageAnn
+        usecase "Send Announcement Notification" as UC_Notify
+        
+        ' Extension: Publishing is an optional/conditional step of creation
+        UC_Notify .left.> UC_ManageAnn : <<extend>>
+    }
+
+    package "Resident Concern Ticketing" {
+        usecase "Submit Concern Ticket" as UC_SubmitConcern
+        usecase "Resolve Concern Ticket" as UC_UpdateTicket
+        usecase "Analyze & Categorize Concern" as UC_AITicket
+        
+        ' Inclusion: Submitting a concern automatically triggers AI categorization
+        UC_AITicket .left.> UC_UpdateTicket : <<extend>>
+    }
+
+    package "User Accounts" {
+        usecase "Register User" as UC_RegUser
+        usecase "Manage Users" as UC_ManageRoles
+    }
+
+    package "Governance Reports" {
+        usecase "Review Reports" as UC_ReviewReports
+    }
+
+    package "Properties & Units" {
+        usecase "Manage Unit Records" as UC_ManageUnits
+    }
+
+    package "HOA Documents" {
+        usecase "Manage Documents" as UC_ManageDocs
+        usecase "Retrieve Documents" as UC_ViewDocs
+    }
+}
+
+' ========================================================
+' ACTOR ASSOCIATIONS
+' ========================================================
+
+' Resident Interactions
+resident --> UC_ViewAnn
+resident --> UC_SubmitConcern
+resident --> UC_RegUser
+resident --> UC_ViewDocs
+
+' Administrative Staff Interactions (Board inherently gets these via generalization)
+admin --> UC_ManageAnn
+admin --> UC_UpdateTicket
+admin --> UC_ManageRoles
+admin --> UC_ManageUnits
+admin --> UC_ManageDocs
+
+' Board Member Specific Interactions
+board --> UC_ReviewReports
+
+' External System Interaction
+ai --> UC_AITicket
+UC_Notify --> notification_service
+
+@enduml
