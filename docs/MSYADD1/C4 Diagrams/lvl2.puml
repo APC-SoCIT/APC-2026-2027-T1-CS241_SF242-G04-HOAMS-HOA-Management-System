@@ -9,7 +9,6 @@ title C4 Level 2 - Container Diagram
 Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
 Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
 Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
-Person(tech_team, "Tech Team", "Maintains and monitors the system.")
 
 ' System Boundary
 System_Boundary(hoa_system, "HOA Management System") {
@@ -27,7 +26,6 @@ System_Ext(notification_service, "Notification Service", "Mailersend & Semaphore
 Rel(resident, web_app, "Views announcements and submits concerns via", "HTTPS")
 Rel(board_officer, web_app, "Reviews reports and governance activity via", "HTTPS")
 Rel(admin_staff, web_app, "Manages documents and tickets via", "HTTPS")
-Rel(tech_team, django_app, "Manages and monitors via", "CLI")
 
 Rel(web_app, django_app, "Sends requests to", "JSON / HTTPS")
 Rel(django_app, database, "Reads from and writes to", "SQL / TCP")

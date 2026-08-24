@@ -9,7 +9,6 @@ title C4 Level 1 - System Context Diagram
 Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
 Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
 Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
-Person(tech_team, "Tech Team", "Maintains and monitors the system.")
 
 ' The Core System
 System(hoa_system, "HOA Management System", "Central platform for HOA operations, including documentation, announcements, and concern ticketing with AI analysis.")
@@ -23,7 +22,6 @@ System_Ext(notification_service, "Notification Service", "Sends automated announ
 Rel(resident, hoa_system, "Submits concerns, views announcements, accesses documents, manages profile", "Web App")
 Rel(board_officer, hoa_system, "Manages governance, reviews reports, oversees board duties", "Web App")
 Rel(admin_staff, hoa_system, "Updates announcements, manages documents, assigns tickets, coordinates operations", "Web App")
-Rel(tech_team, hoa_system, "Maintains, monitors performance, performs updates and deployments", "CI/CD, Monitoring tools")
 
 ' Relationships - HOA System to External Systems
 Rel(hoa_system, document_storage, "Stores and retrieves HOA documents using", "REST API")
