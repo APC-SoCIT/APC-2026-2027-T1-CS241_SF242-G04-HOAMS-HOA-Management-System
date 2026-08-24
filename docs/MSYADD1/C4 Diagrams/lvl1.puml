@@ -6,26 +6,26 @@ LAYOUT_WITH_LEGEND()
 title C4 Level 1 - System Context Diagram
 
 ' Internal Actors (Primary users within the HOA domain)
-Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(resident, "Resident", "Submits concerns, views announcements, accesses documents, and manages their profile.")
 Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
-Person(admin_staff, "Administrative Staff", "Manages documents, tickets, and announcements.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, announcements, and property records.")
 
 ' The Core System
-System(hoa_system, "HOA Management System", "Central platform for HOA operations, including documentation, announcements, and concern ticketing with AI analysis.")
+System(hoa_system, "HOA Management System", "Central platform for HOA operations, including user management, property management, documents, announcements, and concern ticketing with AI analysis.")
 
 ' External Software Systems
-System_Ext(document_storage, "Document Storage Service", "Repository for HOA governing documents, financial reports, and meeting minutes.")
-System_Ext(ai_analysis_service, "AI Analysis Service", "Analyzes, categorizes, and summarizes resident concerns/tickets.")
-System_Ext(notification_service, "Notification Service", "Sends automated announcements, ticket updates, and system alerts.")
+System_Ext(document_storage, "Document Storage Service", "Repository for HOA documents such as bylaws, permits, and forms.")
+System_Ext(ai_analysis_service, "AI Analysis Service", "Analyzes and categorizes resident concerns/tickets.")
+System_Ext(notification_service, "Notification Service", "Sends automated announcements and system alerts.")
 
 ' Relationships - Actors to HOA System
 Rel(resident, hoa_system, "Submits concerns, views announcements, accesses documents, manages profile", "Web App")
 Rel(board_officer, hoa_system, "Manages governance, reviews reports, oversees board duties", "Web App")
-Rel(admin_staff, hoa_system, "Updates announcements, manages documents, assigns tickets, coordinates operations", "Web App")
+Rel(admin_staff, hoa_system, "Updates announcements, manages documents, resolves tickets", "Web App")
 
 ' Relationships - HOA System to External Systems
 Rel(hoa_system, document_storage, "Stores and retrieves HOA documents using", "REST API")
-Rel(hoa_system, ai_analysis_service, "Analyzes resident concerns and extracts sentiment/keywords via", "REST API")
-Rel(hoa_system, notification_service, "Sends announcements and alerts via", "SMTP / REST API")
+Rel(hoa_system, ai_analysis_service, "Analyzes resident concerns via", "REST API")
+Rel(hoa_system, notification_service, "Sends announcements and alerts via", "REST API")
 
 @enduml

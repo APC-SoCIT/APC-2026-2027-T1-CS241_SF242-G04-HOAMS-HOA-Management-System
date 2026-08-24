@@ -6,7 +6,7 @@ LAYOUT_WITH_LEGEND()
 title C4 Level 3 - Component Diagram (Core API Application)
 
 
-Person(resident, "Resident", "Submits concerns, views announcements, and manages their profile.")
+Person(resident, "Resident", "Submits concerns, views announcements, accesses documents, and manages their profile.")
 Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
 Person(admin_staff, "Administrative Staff", "Manages documents, tickets, announcements, and property records.")
 
@@ -20,11 +20,11 @@ System_Ext(notification_service, "Notification Service", "Mailersend & Semaphore
 Container_Boundary(django_app, "Core API Application") {
     Component(api_layer, "API Layer", "Django REST Framework", "Exposes REST endpoints and routes requests to the appropriate component.")
     Component(auth_user, "Authentication & User Management", "Django", "Handles user authentication, membership registration, profiles, roles, and access permissions.")
-    Component(property_management, "Property Management", "Django", "Handles residential unit records, unit information, rent declarations, and renter registration.")
+    Component(property_management, "Property Management", "Django", "Handles residential unit records and unit information.")
     Component(announcement_management, "Announcement Management", "Django", "Handles the creation, editing, publishing, and retrieval of HOA announcements.")
     Component(document_management, "Document Management", "Django", "Handles the organization, management, and retrieval of official HOA documents.")
     Component(concern_management, "Concern Management", "Django", "Handles resident concerns, concern records, status tracking, prioritization, and resolution.")
-    Component(ai_concerns, "Smart Concerns Analysis", "Django / AI Integration", "Processes resident concerns using AI to categorize and prioritize issues and assist with concern analysis.")
+    Component(ai_concerns, "Smart Concerns Analysis", "Django / AI Integration", "Processes resident concerns using AI to categorize tickets and assist with concern analysis.")
 }
 
 ' User Web Portal → API
@@ -45,9 +45,11 @@ Rel(api_layer, ai_concerns, "Routes AI concern analysis requests to")
 Rel(auth_user, database, "Reads and writes user, role, and membership data", "SQL")
 Rel(property_management, database, "Reads and writes property and renter records", "SQL")
 Rel(announcement_management, database, "Reads and writes announcement records", "SQL")
-Rel(document_management, database, "Reads and writes document records", "SQL")
+Rel(document_management, database, "Reads and writes document metadata", "SQL")
 Rel(concern_management, database, "Reads and writes concern and resolution records", "SQL")
 Rel(ai_concerns, database, "Reads and updates concern analysis data", "SQL")
+
+' Components → Storage
 Rel(document_management, document_storage, "Uploads and retrieves files via", "HTTPS")
 
 ' AI
