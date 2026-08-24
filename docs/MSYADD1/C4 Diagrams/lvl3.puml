@@ -56,6 +56,5 @@ Rel(ai_concerns, ai_analysis_service, "Sends concern data for AI analysis", "RES
 
 ' Notifications
 Rel(announcement_management, notification_service,  "Sends announcement notifications", "REST API / SMTP")
-Rel(concern_management, notification_service,  "Sends concern status updates", "REST API / SMTP")
 
 @enduml
