@@ -14,7 +14,6 @@ Person(admin_staff, "Administrative Staff", "Manages documents, tickets, announc
 System(hoa_system, "HOA Management System", "Central platform for HOA operations, including user management, property management, documents, announcements, and concern ticketing with AI analysis.")
 
 ' External Software Systems
-System_Ext(document_storage, "Document Storage Service", "Repository for HOA documents such as bylaws, permits, and forms.")
 System_Ext(ai_analysis_service, "AI Analysis Service", "Analyzes and categorizes resident concerns/tickets.")
 System_Ext(notification_service, "Notification Service", "Sends automated announcements and system alerts.")
 
@@ -24,7 +23,6 @@ Rel(board_officer, hoa_system, "Manages governance, reviews reports, oversees bo
 Rel(admin_staff, hoa_system, "Updates announcements, manages documents, resolves tickets", "Web App")
 
 ' Relationships - HOA System to External Systems
-Rel(hoa_system, document_storage, "Stores and retrieves HOA documents using", "REST API")
 Rel(hoa_system, ai_analysis_service, "Analyzes resident concerns via", "REST API")
 Rel(hoa_system, notification_service, "Sends announcements and alerts via", "REST API")
 

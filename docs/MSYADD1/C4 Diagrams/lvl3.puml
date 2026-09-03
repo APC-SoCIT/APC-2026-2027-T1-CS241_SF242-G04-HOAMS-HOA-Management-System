@@ -13,8 +13,7 @@ Person(admin_staff, "Administrative Staff", "Manages documents, tickets, announc
 Container_Ext(web_app, "User Web Portal", "React", "The web interface used by residents, staff, and board officers.")
 ContainerDb_Ext(database, "Main Database", "PostgreSQL", "Stores user, property, renter, announcement, concern, document, and report records.")
 
-System_Ext(ai_analysis_service, "AI Analysis Service", "Gemini 3.5 Flash-Lite", "Analyzes resident concerns and assists with categorization and prioritization.")
-System_Ext(document_storage, "File Storage", "Cloudflare R2\n\nStores all core HOA documents and forms.")
+System_Ext(ai_analysis_service, "AI Analysis Service", "Gemini 3.5 Flash-Lite")
 System_Ext(notification_service, "Notification Service", "Mailersend & Semaphore\n\nSends automated announcements alerts.")
 
 Container_Boundary(django_app, "Core API Application") {
@@ -24,6 +23,7 @@ Container_Boundary(django_app, "Core API Application") {
     Component(announcement_management, "Announcement Management", "Django", "Handles the creation, editing, publishing, and retrieval of HOA announcements.")
     Component(document_management, "Document Management", "Django", "Handles the organization, management, and retrieval of official HOA documents.")
     Component(concern_management, "Concern Management", "Django", "Handles resident concerns, concern records, status tracking, prioritization, and resolution.")
+    Component(report_management, "Reports Management", "Django", "Handles governance reports and compilation of Key Performance Indicators.")
     Component(ai_concerns, "Smart Concerns Analysis", "Django / AI Integration", "Processes resident concerns using AI to categorize tickets and assist with concern analysis.")
 }
 
@@ -39,6 +39,7 @@ Rel(api_layer, property_management, "Routes property management requests to")
 Rel(api_layer, announcement_management, "Routes announcement requests to")
 Rel(api_layer, document_management, "Routes document requests to")
 Rel(api_layer, concern_management, "Routes concern requests to")
+Rel(api_layer, report_management, "Routes governance report requests to")
 Rel(api_layer, ai_concerns, "Routes AI concern analysis requests to")
 
 ' Components → Database
@@ -47,10 +48,8 @@ Rel(property_management, database, "Reads and writes property and renter records
 Rel(announcement_management, database, "Reads and writes announcement records", "SQL")
 Rel(document_management, database, "Reads and writes document metadata", "SQL")
 Rel(concern_management, database, "Reads and writes concern and resolution records", "SQL")
+Rel(report_management, database, "Retrieves HOA data relevant to reports", "SQL")
 Rel(ai_concerns, database, "Reads and updates concern analysis data", "SQL")
-
-' Components → Storage
-Rel(document_management, document_storage, "Uploads and retrieves files via", "HTTPS")
 
 ' AI
 Rel(concern_management, ai_concerns, "Sends concerns for analysis")

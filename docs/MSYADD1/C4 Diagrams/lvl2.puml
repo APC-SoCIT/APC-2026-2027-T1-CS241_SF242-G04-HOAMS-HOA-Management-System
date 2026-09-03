@@ -18,7 +18,6 @@ System_Boundary(hoa_system, "HOA Management System") {
 }
 
 ' External Systems (3 arguments used to avoid sprite syntax errors)
-System_Ext(document_storage, "File Storage", "Cloudflare R2\n\nStores all core HOA documents and forms.")
 System_Ext(ai_analysis_service, "AI Analysis Service", "Gemini 3.5 Flash-lite\n\nAnalyzes and categorizes resident concerns based on sentiment and urgency.")
 System_Ext(notification_service, "Notification Service", "Mailersend & Semaphore\n\nSends automated announcements alerts.")
 
@@ -30,7 +29,6 @@ Rel(admin_staff, web_app, "Manages documents and tickets via", "HTTPS")
 Rel(web_app, django_app, "Sends requests to", "HTTPS")
 Rel(django_app, database, "Reads from and writes to", "SQL")
 
-Rel(django_app, document_storage, "Uploads and retrieves files via", "HTTPS")
 Rel(django_app, ai_analysis_service, "Sends concerns for analysis via", "REST API")
 Rel(django_app, notification_service, "Sends emails and SMS alerts via", "REST API")
 
