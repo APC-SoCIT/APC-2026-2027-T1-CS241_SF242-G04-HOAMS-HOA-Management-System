@@ -17,16 +17,18 @@ rectangle "Homeowners Association Management System (HOAMS)" {
 
     package "Announcements" {
         usecase "View Announcements" as UC_ViewAnn
-        usecase "Manage Announcements" as UC_ManageAnn
+        usecase "Create Announcements" as UC_CreateAnn
+        usecase "Edit Announcement" as UC_EditAnn
+        usecase "Delete Announcement" as UC_DeleteAnn
         usecase "Send Announcement Notification" as UC_Notify
         
         ' Extension: Publishing is an optional/conditional step of creation
-        UC_Notify .left.> UC_ManageAnn : <<extend>>
+        UC_Notify .left.> UC_CreateAnn : <<extend>>
     }
 
     package "Resident Concern Ticketing" {
         usecase "Submit Concern Ticket" as UC_SubmitConcern
-        usecase "Resolve Concern Ticket" as UC_UpdateTicket
+        usecase "Update Concern Ticket" as UC_UpdateTicket
         usecase "Analyze & Categorize Concern" as UC_AITicket
         
         ' Inclusion: Submitting a concern automatically triggers AI categorization
@@ -35,7 +37,8 @@ rectangle "Homeowners Association Management System (HOAMS)" {
 
     package "User Accounts" {
         usecase "Register User" as UC_RegUser
-        usecase "Manage Users" as UC_ManageRoles
+        usecase "Approve User Registration" as UC_ApproveUser
+        usecase "Edit User Information" as UC_EditUser
     }
 
     package "Governance Reports" {
@@ -43,11 +46,16 @@ rectangle "Homeowners Association Management System (HOAMS)" {
     }
 
     package "Properties & Units" {
-        usecase "Manage Unit Records" as UC_ManageUnits
+        usecase "Create Unit Records" as UC_CreateUnit
+        usecase "Edit Unit Information" as UC_EditUnit
+        usecase "Delete Unit Record" as UC_DeleteUnit
+        usecase "Register Unit for Rent" as UC_UnitForRent
     }
 
     package "HOA Documents" {
-        usecase "Manage Documents" as UC_ManageDocs
+        usecase "Upload Document" as UC_UploadDoc
+        usecase "Edit Document Data" as UC_EditDoc
+        usecase "Delete Document" as UC_DeleteDoc
         usecase "Retrieve Documents" as UC_ViewDocs
     }
 }
@@ -58,16 +66,31 @@ rectangle "Homeowners Association Management System (HOAMS)" {
 
 ' Resident Interactions
 resident --> UC_ViewAnn
+resident --> UC_EditUser
 resident --> UC_SubmitConcern
 resident --> UC_RegUser
 resident --> UC_ViewDocs
+resident --> UC_UnitForRent
 
 ' Administrative Staff Interactions (Board inherently gets these via generalization)
-admin --> UC_ManageAnn
+admin --> UC_ViewAnn
+admin --> UC_CreateAnn
+admin --> UC_EditAnn
+admin --> UC_DeleteAnn
+
 admin --> UC_UpdateTicket
-admin --> UC_ManageRoles
-admin --> UC_ManageUnits
-admin --> UC_ManageDocs
+
+admin --> UC_ApproveUser
+admin --> UC_EditUser
+
+admin --> UC_CreateUnit
+admin --> UC_EditUnit
+admin --> UC_DeleteUnit
+
+admin --> UC_ViewDocs
+admin --> UC_UploadDoc
+admin --> UC_EditDoc
+admin --> UC_DeleteDoc
 
 ' Board Member Specific Interactions
 board --> UC_ReviewReports
