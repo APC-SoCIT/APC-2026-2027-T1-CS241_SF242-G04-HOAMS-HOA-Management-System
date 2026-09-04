@@ -1,2 +1,3 @@
-# apc-mssyadd1-template
-Template repository for APC MSSYADD1
+# Production Branch
+
+This branch is utilized for the Official/Stable release of the website.
