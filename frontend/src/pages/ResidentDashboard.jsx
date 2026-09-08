@@ -1,4 +1,4 @@
-{/*vibe coded dashboard, still in progress*/}
+{/*vibe coded dashboard, please fix*/}
 
 import { useState } from "react";
 import { Home, Bell, CheckCircle2 } from "lucide-react";
