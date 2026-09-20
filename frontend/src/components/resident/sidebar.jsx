@@ -109,12 +109,9 @@ export default function Sidebar({
         <button
         aria-label="Profile"
         title="Profile"
-        onClick={() => setActive("profile")}
         className={[
             "flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150",
-            active === "profile"
-            ? "bg-[#303873] text-white"
-            : "bg-neutral-300/70 text-neutral-600 hover:bg-neutral-300",
+            "bg-neutral-300/70 text-neutral-600 hover:bg-neutral-300",
         ].join(" ")}
         >
         <User size={18} strokeWidth={1.75} />

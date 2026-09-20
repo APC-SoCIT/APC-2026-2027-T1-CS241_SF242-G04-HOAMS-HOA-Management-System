@@ -1,12 +1,19 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import ResidentDashboard from "./pages/ResidentDashboard";
+import LandingPage from "./pages/default/landing-page.jsx";
+import ResidentDashboard from "./pages/resident/resident-dashboard.jsx";
+import LoginPage from "./pages/default/login.jsx";
+import RegisterFlow from "./pages/default/register.jsx";
+import AdminDashboard from "./pages/admin/admin-dashboard";
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<ResidentDashboard />} />
-        {/* more routes as you build them */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterFlow />} />
+        <Route path="/resident-dashboard" element={<ResidentDashboard />} />
+        <Route path="/admin-dashboard" element={<AdminDashboard />}/>
       </Routes>
     </BrowserRouter>
   );

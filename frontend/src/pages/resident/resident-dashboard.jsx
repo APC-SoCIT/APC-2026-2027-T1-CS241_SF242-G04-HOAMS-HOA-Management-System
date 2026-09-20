@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Home, Bell, CheckCircle2 } from "lucide-react";
-import Sidebar from "../components/sidebar_res";
+import Sidebar from "../../components/resident/sidebar";
+import { usePageTitle } from "../../hooks/pageTitle";
 
 
 const ANNOUNCEMENTS = [
@@ -237,6 +238,7 @@ function ConcernsCard() {
 /* ---------------------- Page ---------------------- */
 
 export default function ResidentDashboard() {
+  usePageTitle("Resident");
   const [active, setActive] = useState("dashboard");
 
   return (
