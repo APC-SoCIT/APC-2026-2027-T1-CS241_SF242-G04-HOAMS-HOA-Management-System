@@ -1,3 +1,3 @@
-# Production Branch
+# Development Branch
 
-This branch is utilized for the Official/Stable release of the website.
+This branch is utilized for development and testing purposes.
