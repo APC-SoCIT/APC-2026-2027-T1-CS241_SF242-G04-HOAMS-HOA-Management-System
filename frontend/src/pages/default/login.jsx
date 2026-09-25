@@ -1,84 +1,182 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../hooks/pageTitle";
+import { Mail, Lock, ArrowLeft } from "lucide-react";
 
 export default function LoginPage() {
   usePageTitle("Login");
   const navigate = useNavigate();
+
   const [remember, setRemember] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+  });
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
     // TODO: wire up to real auth
     console.log("login submit", { ...form, remember });
   };
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center gap-24 bg-white px-6">
-      {/* Login card */}
-      <div className="w-full max-w-sm rounded-3xl bg-neutral-200 p-10">
-        <h1 className="text-center text-3xl font-bold text-neutral-900">
-          Login
-        </h1>
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12">
+      {/* Background Image */}
+      <div
+        className="absolute inset-0 bg-cover bg-center scale-105 blur-sm"
+        style={{
+          backgroundImage: "url('/public/assets/magallanes-village.jpg')",
+        }}
+      />
 
-        <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-5">
-          <div>
-            <label className="mb-1 block text-sm font-semibold text-neutral-800">
-              Email
-            </label>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full rounded-full border-none bg-neutral-500/80 px-4 py-2.5 text-sm text-white placeholder-neutral-200 outline-none transition-colors duration-200 focus:bg-neutral-600"
-              placeholder=""
-            />
+      {/* Background Overlay */}
+      <div className="absolute inset-0 bg-[#17184A]/70" />
+
+      {/* Additional soft gradient */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/70 via-[#2E3192]/50 to-[#4B4FC4]/40" />
+
+      {/* Decorative background blur elements */}
+      <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#F5D000]/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
+
+      {/* Back to Home */}
+      <button
+        onClick={() => navigate("/")}
+        className="absolute left-6 top-6 z-20 flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white shadow-sm backdrop-blur-md transition-all hover:bg-white/20"
+      >
+        <ArrowLeft size={16} />
+        Back to Home
+      </button>
+
+      {/* Login Card */}
+      <div className="relative z-10 mx-auto w-full max-w-md">
+        <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-10">
+          <div className="flex flex-col items-center text-center">
+            {/* Logo */}
+            <div className="mb-4 h-12 w-auto">
+              <img
+                src="/public/assets/logo_1.png"
+                alt="HOAMS Logo"
+                className="h-full w-auto object-contain"
+              />
+            </div>
+
+            <h1 className="text-3xl font-black tracking-tight text-[#1A1A2E]">
+              Resident Login
+            </h1>
+
+            <p className="mt-1.5 text-xs text-[#1A1A2E]/60">
+              Access your HOAMS dashboard
+            </p>
           </div>
 
-          <div>
-            <label className="mb-1 block text-sm font-semibold text-neutral-800">
-              Password
-            </label>
-            <input
-              type="password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full rounded-full border-none bg-neutral-500/80 px-4 py-2.5 text-sm text-white placeholder-neutral-200 outline-none transition-colors duration-200 focus:bg-neutral-600"
-              placeholder=""
-            />
-          </div>
+          <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
+            {/* Email */}
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]"
+              >
+                Email Address
+              </label>
 
-          <label className="flex items-center justify-center gap-2 text-sm text-neutral-800">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-              className="h-4 w-4 rounded accent-neutral-600"
-            />
-            Remember me
-          </label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-[#2E3192]/40">
+                  <Mail size={18} />
+                </span>
 
-          <button
-            type="submit"
-            className="mt-4 rounded-full bg-neutral-500 py-3 text-sm font-semibold text-white transition-all duration-200 hover:scale-[1.02] hover:bg-neutral-600 active:scale-95"
-          >
-            Submit
-          </button>
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      email: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-2xl border border-[#2E3192]/20 bg-white py-3 pl-11 pr-4 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
+                  placeholder="resident@example.com"
+                />
+              </div>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => navigate("/register")}
-            className="text-center text-sm text-blue-600 underline underline-offset-2 hover:text-blue-700"
-          >
-            No Account yet?
-          </button>
-        </form>
-      </div>
+            {/* Password */}
+            <div>
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]"
+              >
+                Password
+              </label>
 
-      {/* Logo mark */}
-      <div className="hidden aspect-square w-64 shrink-0 items-center justify-center rounded-full bg-neutral-500 text-2xl font-bold text-white lg:flex">
-        Logo
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-[#2E3192]/40">
+                  <Lock size={18} />
+                </span>
+
+                <input
+                  id="password"
+                  type="password"
+                  required
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      password: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-2xl border border-[#2E3192]/20 bg-white py-3 pl-11 pr-4 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
+                  placeholder="••••••••"
+                />
+              </div>
+            </div>
+
+            {/* Options */}
+            <div className="flex items-center justify-between text-xs">
+              <label className="flex cursor-pointer items-center gap-2 font-medium text-[#1A1A2E]/80">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#2E3192]/30 accent-[#2E3192]"
+                />
+                Remember me
+              </label>
+
+              <a
+                href="#forgot"
+                className="font-semibold text-[#2E3192] hover:underline"
+              >
+                Forgot Password?
+              </a>
+            </div>
+
+            {/* Sign In */}
+            <button
+              type="submit"
+              className="mt-2 w-full rounded-2xl bg-[#2E3192] py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95"
+            >
+              Sign In
+            </button>
+
+            {/* Register */}
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => navigate("/register")}
+                className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
+              >
+                Don't have an account yet?{" "}
+                <span className="font-bold text-[#2E3192] underline underline-offset-2">
+                  Register here
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

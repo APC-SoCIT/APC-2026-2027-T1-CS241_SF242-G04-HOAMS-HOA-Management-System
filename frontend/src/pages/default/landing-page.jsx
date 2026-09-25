@@ -1,5 +1,11 @@
-import { useState, useRef, useEffect } from "react";
-import { Menu, X as CloseIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Menu,
+  X as CloseIcon,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import SiteHeader from "../../components/default/site-header";
 import { usePageTitle } from "../../hooks/pageTitle";
@@ -8,7 +14,7 @@ const NAV_LINKS = [
   { href: "#about", label: "About Us" },
   {
     href: "#announcements",
-    label: "Announcement",
+    label: "Announcements",
     children: [
       { href: "#announcements", label: "All Announcements" },
       { href: "#facilities-events", label: "Facilities & Events" },
@@ -17,170 +23,181 @@ const NAV_LINKS = [
   { href: "#contact", label: "Contact Us" },
 ];
 
-const visibleNavLinks = NAV_LINKS.filter((item) => item.enabled !== false);
-
 const ABOUT_CARDS = [
-  { id: "story", label: "Our Story" },
-  { id: "mission", label: "Our Mission" },
-  { id: "vision", label: "Our Vision" },
+  {
+    title: "Our Story",
+    text: "Learn more about the community and the people who make Magallanes Village a place to call home.",
+  },
+  {
+    title: "Our Mission",
+    text: "To support an organized, responsive, and well-managed community through accessible services and information.",
+  },
+  {
+    title: "Our Vision",
+    text: "To build a connected community where residents can stay informed and participate in neighborhood affairs.",
+  },
 ];
 
 const FACILITIES = [
-  { id: 1, name: "Clubhouse", tag: "Facility", blurb: "Function hall available for resident events and gatherings." },
-  { id: 2, name: "Swimming Pool", tag: "Facility", blurb: "Open daily for residents and their registered guests." },
-  { id: 3, name: "Basketball Court", tag: "Facility", blurb: "Covered court open for scheduled games and practice." },
-  { id: 4, name: "Community Garden", tag: "Facility", blurb: "Shared green space maintained by resident volunteers." },
-  { id: 5, name: "Sports Fest", tag: "Event", blurb: "Annual inter-phase sports competition every summer." },
-  { id: 6, name: "Community Day", tag: "Event", blurb: "A day of activities, food, and games for all residents." },
+  {
+    id: 1,
+    name: "Clubhouse",
+    tag: "Facility",
+    blurb: "Function hall available for resident events and gatherings.",
+  },
+  {
+    id: 2,
+    name: "Swimming Pool",
+    tag: "Facility",
+    blurb: "Open daily for residents and their registered guests.",
+  },
+  {
+    id: 3,
+    name: "Basketball Court",
+    tag: "Facility",
+    blurb: "Covered court open for scheduled games and practice.",
+  },
+  {
+    id: 4,
+    name: "Community Garden",
+    tag: "Facility",
+    blurb: "Shared green space maintained by resident volunteers.",
+  },
+  {
+    id: 5,
+    name: "Sports Fest",
+    tag: "Event",
+    blurb: "Annual inter-phase sports competition every summer.",
+  },
+  {
+    id: 6,
+    name: "Community Day",
+    tag: "Event",
+    blurb: "A day of activities, food, and games for all residents.",
+  },
 ];
 
 const SIDE_ANNOUNCEMENTS = [
-  { id: 1, category: "Category", title: "Title na napakahaba", date: "Date", author: "Author" },
-  { id: 2, category: "Category", title: "Title na napakahaba", date: "Date", author: "Author" },
-  { id: 3, category: "Category", title: "Title na napakahaba", date: "Date", author: "Author" },
+  {
+    id: 1,
+    category: "Community",
+    title: "Annual General Assembly Meeting Schedule",
+    date: "Oct 12, 2026",
+    author: "HOA Board",
+  },
+  {
+    id: 2,
+    category: "Security",
+    title: "Updated RFID Gate Pass Guidelines for Vehicles",
+    date: "Oct 08, 2026",
+    author: "Security Team",
+  },
+  {
+    id: 3,
+    category: "Maintenance",
+    title: "Scheduled Water Service Interruption Advisory",
+    date: "Oct 01, 2026",
+    author: "Management",
+  },
 ];
 
-const FOOTER_SERVICES = [
-  { heading: "Service", items: ["Service Tab", "Service Tab", "Service Tab"] },
-  { heading: "Service", items: ["Service Tab", "Service Tab", "Service Tab"] },
-  { heading: "Service", items: ["Service Tab", "Service Tab", "Service Tab"] },
+const FOOTER_LINKS = [
+  {
+    heading: "Quick Links",
+    items: ["About Us", "Announcements", "Facilities"],
+  },
+  {
+    heading: "Support",
+    items: ["Contact Management", "Security Office", "FAQ"],
+  },
 ];
 
-function XIcon(props) {
+function XIcon({ size = 18 }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" width={14} height={14} {...props}>
-      <path d="M18.9 2H22l-7.6 8.7L23.3 22H16.7l-5.2-6.8L5.6 22H2.5l8.1-9.3L1.7 2h6.8l4.7 6.2L18.9 2Zm-1.2 18h1.7L7.4 4h-1.8l12.1 16Z" />
-    </svg>
-  );
-}
-function InstagramIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} width={14} height={14} {...props}>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-function YoutubeIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} width={14} height={14} {...props}>
-      <rect x="2" y="5" width="20" height="14" rx="4" />
-      <path d="M10 9.5v5l4.5-2.5-4.5-2.5Z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-function LinkedinIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} width={14} height={14} {...props}>
-      <rect x="3" y="3" width="18" height="18" rx="3" />
-      <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
-      <path d="M8 11v6M12 17v-4a2 2 0 0 1 4 0v4M12 13v4" />
-    </svg>
-  );
-}
-
-const SOCIAL_ICONS = [XIcon, InstagramIcon, YoutubeIcon, LinkedinIcon];
-
-const LOREM =
-  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation [..]";
-
-/* ---------------- Sections ---------------- */
-
-function Navbar() {
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-
-  const mobilePanel = (
-    <div
-      className={`overflow-hidden border-neutral-200 transition-all duration-300 ease-in-out md:hidden ${
-        open ? "max-h-96 border-t opacity-100" : "max-h-0 border-t-0 opacity-0"
-      }`}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
-      <div className="px-6 py-4">
-        <nav className="flex flex-col gap-1">
-          {visibleNavLinks.map((link) => (
-            <MobileNavLink key={link.label} link={link} onNavigate={() => setOpen(false)} />
-          ))}
-          <button
-            className="mt-3 rounded-md bg-neutral-200 px-5 py-2 text-sm text-neutral-800 hover:bg-neutral-300"
-            onClick={() => {
-              setOpen(false);
-              navigate("/login");
-            }}
-          >
-            Login
-          </button>
-        </nav>
-      </div>
-    </div>
-  );
-
-  return (
-    <SiteHeader below={mobilePanel}>
-      {/* Desktop nav */}
-      <nav className="hidden items-center gap-10 md:flex">
-        {visibleNavLinks.map((link) => (
-          <DesktopNavLink key={link.label} link={link} />
-        ))}
-        <button
-          className="rounded-md bg-neutral-200 px-5 py-2 text-sm text-neutral-800 transition-all duration-200 hover:scale-105 hover:bg-neutral-300"
-          onClick={() => navigate("/login")}
-        >
-          Login
-        </button>
-      </nav>
-
-      <button
-        className="flex h-10 w-10 items-center justify-center rounded-md text-neutral-900 transition-colors duration-200 hover:bg-neutral-100 md:hidden"
-        aria-label={open ? "Close menu" : "Open menu"}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span
-          className={`transition-transform duration-300 ${open ? "rotate-90" : "rotate-0"}`}
-        >
-          {open ? <CloseIcon size={22} /> : <Menu size={22} />}
-        </span>
-      </button>
-    </SiteHeader>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
   );
 }
+
+function InstagramIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
+function YoutubeIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2.5 17.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5v-11A2.5 2.5 0 0 0 19 4H5a2.5 2.5 0 0 0-2.5 2.5z" />
+      <polygon points="10,8 16,12 10,16" />
+    </svg>
+  );
+}
+
+const SOCIAL_ICONS = [XIcon, InstagramIcon, YoutubeIcon];
 
 function DesktopNavLink({ link }) {
-  const { href, label, children, external } = link;
-
-  const linkClass =
-    "group relative text-sm text-neutral-800 transition-colors duration-200 hover:text-neutral-500";
-  const underline = (
-    <span className="absolute -bottom-1 left-0 h-px w-0 bg-neutral-800 transition-all duration-300 group-hover:w-full" />
-  );
+  const { href, label, children } = link;
 
   if (!children) {
-    return external ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+    return (
+      <a
+        href={href}
+        className="relative py-2 text-sm font-medium text-[#252A67] transition-colors hover:text-[#2E3192]"
+      >
         {label}
-        {underline}
-      </a>
-    ) : (
-      <a href={href} className={linkClass}>
-        {label}
-        {underline}
       </a>
     );
   }
 
   return (
-    <div className="group relative">
-      <a href={href} className={linkClass} aria-haspopup="true">
+    <div className="group relative py-2">
+      <a
+        href={href}
+        className="text-sm font-medium text-[#252A67] transition-colors hover:text-[#2E3192]"
+      >
         {label}
-        {underline}
       </a>
-      <div className="invisible absolute left-1/2 top-full mt-3 min-w-[12rem] -translate-x-1/2 rounded-xl border border-neutral-200 bg-white opacity-0 shadow-lg transition-all duration-200 group-hover:visible group-hover:opacity-100">
+
+      <div className="invisible absolute left-0 top-full z-50 mt-2 w-56 rounded-lg border border-gray-200 bg-white p-1.5 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100">
         {children.map((child) => (
           <a
             key={child.href}
             href={child.href}
-            className="block rounded-xl px-4 py-3 text-sm text-neutral-700 hover:bg-neutral-100"
+            className="block rounded-md px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#2E3192]"
           >
             {child.label}
           </a>
@@ -191,27 +208,22 @@ function DesktopNavLink({ link }) {
 }
 
 function MobileNavLink({ link, onNavigate }) {
-  const { href, label, children, external } = link;
-
-  const baseClass = "block rounded-md px-2 py-2 text-sm text-neutral-800 hover:bg-neutral-100";
-
   return (
     <div>
-      {external ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={baseClass} onClick={onNavigate}>
-          {label}
-        </a>
-      ) : (
-        <a href={href} className={baseClass} onClick={onNavigate}>
-          {label}
-        </a>
-      )}
-      {children?.map((child) => (
+      <a
+        href={link.href}
+        onClick={onNavigate}
+        className="block py-2.5 text-sm font-medium text-gray-800"
+      >
+        {link.label}
+      </a>
+
+      {link.children?.map((child) => (
         <a
           key={child.href}
           href={child.href}
-          className="block rounded-md px-2 py-2 pl-6 text-sm text-neutral-500 hover:bg-neutral-100"
           onClick={onNavigate}
+          className="block py-2 pl-4 text-sm text-gray-500"
         >
           {child.label}
         </a>
@@ -220,22 +232,125 @@ function MobileNavLink({ link, onNavigate }) {
   );
 }
 
-function Hero() {
-  return (
-    <section className="bg-neutral-200 px-6 py-20">
-      <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-        <h1 className="animate-fade-in-up text-4xl font-bold tracking-wide text-neutral-900 [animation-delay:0ms]">
-          HOAMS
-        </h1>
-        <p className="animate-fade-in-up mt-4 text-sm leading-relaxed text-neutral-600 [animation-delay:100ms]">
-          {LOREM}
-        </p>
-        <div className="animate-fade-in-up mt-8 flex gap-4 [animation-delay:200ms]">
-          <button className="rounded-md bg-neutral-400 px-8 py-2.5 text-sm text-neutral-900 transition-all duration-200 hover:scale-105 hover:bg-neutral-500 active:scale-95">
+function Navbar() {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+
+  const mobilePanel = (
+    <div
+      className={`border-t border-gray-100 bg-white md:hidden ${
+        open ? "block" : "hidden"
+      }`}
+    >
+      <div className="px-6 py-4">
+        <nav className="flex flex-col">
+          {NAV_LINKS.map((link) => (
+            <MobileNavLink
+              key={link.label}
+              link={link}
+              onNavigate={() => setOpen(false)}
+            />
+          ))}
+
+          <button
+            onClick={() => {
+              setOpen(false);
+              navigate("/login");
+            }}
+            className="mt-3 w-full rounded-md bg-[#2E3192] px-5 py-3 text-sm font-semibold text-white"
+          >
             Login
           </button>
-          <button className="rounded-md bg-neutral-400 px-8 py-2.5 text-sm text-neutral-900 transition-all duration-200 hover:scale-105 hover:bg-neutral-500 active:scale-95">
-            Register
+        </nav>
+      </div>
+    </div>
+  );
+
+  return (
+    <SiteHeader
+      logoImage="/public/assets/logo_1.png"
+      below={mobilePanel}
+    >
+      <nav className="hidden items-center gap-7 md:flex">
+        {NAV_LINKS.map((link) => (
+          <DesktopNavLink key={link.label} link={link} />
+        ))}
+
+        <button
+          onClick={() => navigate("/login")}
+          className="rounded-md bg-[#2E3192] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#25276F]"
+        >
+          Login
+        </button>
+      </nav>
+
+      <button
+        onClick={() => setOpen((current) => !current)}
+        aria-label={open ? "Close menu" : "Open menu"}
+        className="flex h-10 w-10 items-center justify-center rounded-md border border-gray-200 text-[#2E3192] md:hidden"
+      >
+        {open ? <CloseIcon size={21} /> : <Menu size={21} />}
+      </button>
+    </SiteHeader>
+  );
+}
+
+function Hero() {
+  const navigate = useNavigate();
+
+  return (
+    <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-[#20215E]">
+      {/* Background Image */}
+      <div
+        className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"
+        style={{
+          backgroundImage:
+            "url('/public/assets/magallanes-village.jpg')",
+        }}
+      />
+
+      {/* Dark Overlay */}
+      <div className="absolute inset-0 bg-[#17184A]/70" />
+
+      {/* Blue Gradient Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/80 via-[#2E3192]/55 to-[#4B4FC4]/45" />
+
+      {/* Decorative Glow */}
+      <div className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#F5D000]/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 -left-40 h-[28rem] w-[28rem] rounded-full bg-white/5 blur-3xl" />
+
+      {/* Content */}
+      <div className="relative z-10 mx-auto w-full max-w-4xl px-6 pb-20 pt-36 text-center sm:pb-24 sm:pt-40">
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#F5D000] sm:text-sm">
+          Magallanes Village Association
+        </p>
+
+        <h1 className="mt-5 text-5xl font-black leading-none tracking-tight text-white sm:text-6xl md:text-7xl">
+          HOAMS
+        </h1>
+
+        <p className="mt-4 text-sm font-medium uppercase tracking-[0.16em] text-white/70 sm:text-base">
+          Homeowners Association Management System
+        </p>
+
+        <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-white/80 sm:text-base">
+          Stay informed, manage community concerns, and access important
+          information through one centralized system for Magallanes Village.
+        </p>
+
+        <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+          <button
+            onClick={() => navigate("/login")}
+            className="w-full rounded-md bg-[#F5D000] px-7 py-3.5 text-sm font-bold text-[#1A1A2E] shadow-lg transition-all hover:scale-[1.02] hover:bg-[#FFD91A] sm:w-auto"
+          >
+            Access Dashboard
+          </button>
+
+          <button
+            onClick={() => navigate("/register")}
+            className="w-full rounded-md border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 sm:w-auto"
+          >
+            Register Account
           </button>
         </div>
       </div>
@@ -245,120 +360,209 @@ function Hero() {
 
 function AboutUs() {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16">
-      <h2 className="mb-8 text-3xl font-bold text-neutral-900">About Us</h2>
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
-        {ABOUT_CARDS.map((card) => (
-          <div key={card.id} className="group flex flex-col gap-4">
-            <div className="aspect-square w-full overflow-hidden rounded-2xl bg-neutral-200 transition-shadow duration-300 group-hover:shadow-lg">
-              <div className="h-full w-full bg-neutral-200 transition-transform duration-300 group-hover:scale-105" />
-            </div>
-            <a
-              href="#"
-              className="text-sm text-neutral-800 underline underline-offset-2 transition-colors duration-200 group-hover:text-neutral-500"
+    <section id="about" className="scroll-mt-20 bg-white overflow-hidden">
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B69A00]">
+            About the Community
+          </p>
+
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#1A1A2E] sm:text-4xl ">
+            Get to Know Us
+          </h2>
+
+          <p className="mt-4 text-sm leading-7 text-gray-600 sm:text-base ">
+            Magallanes Village is a community built around shared spaces,
+            neighborhood relationships, and responsible community management.
+          </p>
+        </div>
+
+        <div className="mt-10 grid grid-cols-1 border-t border-gray-200 sm:grid-cols-2 lg:grid-cols-3">
+          {ABOUT_CARDS.map((card) => (
+            <article
+              key={card.title}
+              className="group relative rounded-lg border-b border-gray-200 px-1 py-8 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-transparent hover:bg-gray-50/80 hover:shadow-md sm:px-6 sm:py-10 lg:border-b-0 lg:border-r lg:last:border-r-0"
             >
-              {card.label}
-            </a>
-          </div>
-        ))}
+              <div className="h-1 w-10 bg-[#B69A00] transition-all duration-300 group-hover:w-16 group-hover:bg-[#1A1A2E]" />
+
+              <h3 className="mt-6 text-xl font-bold text-[#1A1A2E] transition-colors duration-300 group-hover:text-[#B69A00]">
+                {card.title}
+              </h3>
+
+              <p className="mt-3 text-sm leading-6 text-gray-600 transition-colors duration-300 group-hover:text-gray-900">
+                {card.text}
+              </p>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
 function FacilitiesCarousel() {
+  const [itemsPerPage, setItemsPerPage] = useState(3);
+  const [currentPage, setCurrentPage] = useState(0);
   const trackRef = useRef(null);
-  const [index, setIndex] = useState(0);
-
-  const getVisibleCount = () => {
-    if (typeof window === "undefined") return 3;
-    if (window.innerWidth < 640) return 1;
-    if (window.innerWidth < 1024) return 2;
-    return 3;
-  };
-
-  const [visible, setVisible] = useState(getVisibleCount());
-  const maxIndex = Math.max(0, FACILITIES.length - visible);
 
   useEffect(() => {
-    const onResize = () => {
-      const next = getVisibleCount();
-      setVisible(next);
-      setIndex((i) => Math.min(i, Math.max(0, FACILITIES.length - next)));
+    const updateItemsPerPage = () => {
+      if (window.innerWidth < 640) {
+        setItemsPerPage(1);
+      } else if (window.innerWidth < 1024) {
+        setItemsPerPage(2);
+      } else {
+        setItemsPerPage(3);
+      }
     };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+
+    updateItemsPerPage();
+    window.addEventListener("resize", updateItemsPerPage);
+
+    return () => {
+      window.removeEventListener("resize", updateItemsPerPage);
+    };
   }, []);
 
-  const goTo = (i) => {
-    const clamped = Math.min(Math.max(i, 0), maxIndex);
-    setIndex(clamped);
+  const totalPages = Math.ceil(FACILITIES.length / itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage((current) => Math.min(current, totalPages - 1));
+  }, [totalPages]);
+
+  const scrollToPage = (pageIndex) => {
+    if (trackRef.current) {
+      const firstCard = trackRef.current.querySelector('[data-carousel-card]');
+      if (firstCard) {
+        const gap = 20; // Matches gap-5 (20px)
+        const cardWidth = firstCard.offsetWidth + gap;
+        const targetScrollLeft = pageIndex * cardWidth * itemsPerPage;
+        trackRef.current.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
+      }
+    }
+  };
+
+  const nextPage = () => {
+    const next = (currentPage + 1) % totalPages;
+    setCurrentPage(next);
+    scrollToPage(next);
+  };
+
+  const previousPage = () => {
+    const prev = currentPage === 0 ? totalPages - 1 : currentPage - 1;
+    setCurrentPage(prev);
+    scrollToPage(prev);
+  };
+
+  const handleScroll = () => {
+    if (trackRef.current) {
+      const firstCard = trackRef.current.querySelector('[data-carousel-card]');
+      if (firstCard) {
+        const gap = 20;
+        const cardWidth = firstCard.offsetWidth + gap;
+        const scrollLeft = trackRef.current.scrollLeft;
+        const pageWidth = cardWidth * itemsPerPage;
+        const newIndex = Math.round(scrollLeft / pageWidth);
+        if (newIndex !== currentPage && newIndex >= 0 && newIndex < totalPages) {
+          setCurrentPage(newIndex);
+        }
+      }
+    }
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-bold text-neutral-900 sm:text-3xl">
-          Facilities &amp; Events
-        </h2>
-        <div className="flex shrink-0 gap-2">
-          <button
-            aria-label="Previous"
-            onClick={() => goTo(index - 1)}
-            disabled={index === 0}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-300 text-neutral-700 transition-all duration-200 hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-700"
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <button
-            aria-label="Next"
-            onClick={() => goTo(index + 1)}
-            disabled={index === maxIndex}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-300 text-neutral-700 transition-all duration-200 hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-700"
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
+    <section
+      id="facilities-events"
+      className="border-y border-gray-100 bg-white"
+    >
+      <div className="mx-auto max-w-6xl px-6 py-20">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-[#4B4FC4]">
+              Facilities & Events
+            </p>
 
-      <div className="overflow-hidden">
-        <div
-          ref={trackRef}
-          className="flex gap-6 transition-transform duration-500 ease-out"
-          style={{ transform: `translateX(-${index * (100 / visible)}%)` }}
-        >
-          {FACILITIES.map((item) => (
-            <div
-              key={item.id}
-              className="group w-full shrink-0 sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]"
+            <h2 className="mt-2 text-3xl font-bold text-[#1A1A2E]">
+              Community Spaces
+            </h2>
+
+            <p className="mt-3 max-w-xl text-sm leading-6 text-gray-600">
+              Explore the facilities and shared spaces available within the
+              community.
+            </p>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-2">
+            <button
+              type="button"
+              onClick={previousPage}
+              aria-label="Previous facilities"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-gray-200 bg-white text-[#2E3192] transition-colors hover:border-[#2E3192] hover:bg-[#2E3192] hover:text-white cursor-pointer"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-neutral-200 transition-shadow duration-300 group-hover:shadow-lg">
-                <div className="h-full w-full bg-neutral-200 transition-transform duration-300 group-hover:scale-105" />
-              </div>
-              <p className="mt-3 text-xs text-neutral-500">{item.tag}</p>
-              <p className="mt-1 text-sm font-medium text-neutral-900">
-                {item.name}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-                {item.blurb}
-              </p>
-            </div>
+              <ChevronLeft size={18} />
+            </button>
+
+            <button
+              type="button"
+              onClick={nextPage}
+              aria-label="Next facilities"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-gray-200 bg-white text-[#2E3192] transition-colors hover:border-[#2E3192] hover:bg-[#2E3192] hover:text-white cursor-pointer"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-10 overflow-hidden">
+          <div 
+            ref={trackRef}
+            onScroll={handleScroll}
+            className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] scroll-smooth"
+          >
+            {FACILITIES.map((facility) => (
+              <article
+                key={facility.id}
+                data-carousel-card
+                className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-13.33px)] flex-shrink-0 snap-start border border-gray-200 bg-white"
+              >
+                <div className="aspect-4/3 bg-[#E9EBF5]">
+                  <div className="flex h-full items-center justify-center px-6 text-center text-sm font-semibold text-[#2E3192]">
+                    {facility.name}
+                  </div>
+                </div>
+
+                <div className="p-5">
+                  <h3 className="font-semibold text-[#1A1A2E]">
+                    {facility.name}
+                  </h3>
+
+                  <p className="mt-2 text-sm leading-6 text-gray-600">
+                    {facility.description}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-center gap-2">
+          {Array.from({ length: totalPages }).map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              onClick={() => {
+                setCurrentPage(index);
+                scrollToPage(index);
+              }}
+              aria-label={`Go to facilities page ${index + 1}`}
+              className={`h-1.5 transition-all cursor-pointer ${
+                currentPage === index
+                  ? "w-8 bg-[#2E3192]"
+                  : "w-4 bg-gray-300 hover:bg-gray-400"
+              }`}
+            />
           ))}
         </div>
-      </div>
-
-      {/* Dot indicators */}
-      <div className="mt-6 flex justify-center gap-2">
-        {Array.from({ length: maxIndex + 1 }).map((_, i) => (
-          <button
-            key={i}
-            aria-label={`Go to slide ${i + 1}`}
-            onClick={() => goTo(i)}
-            className={`h-1.5 rounded-full transition-all duration-300 ${
-              i === index ? "w-6 bg-neutral-900" : "w-1.5 bg-neutral-300"
-            }`}
-          />
-        ))}
       </div>
     </section>
   );
@@ -366,53 +570,93 @@ function FacilitiesCarousel() {
 
 function RecentAnnouncements() {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-3xl font-bold text-neutral-900">
-          Recent Announcements
-        </h2>
-        <button className="rounded-full border border-neutral-300 px-5 py-2 text-sm text-neutral-700 transition-all duration-200 hover:bg-neutral-900 hover:text-white">
-          Read More....
-        </button>
-      </div>
+    <section
+      id="announcements"
+      className="scroll-mt-20 bg-white"
+    >
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+        <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B69A00]">
+              Community Updates
+            </p>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {/* Featured announcement */}
-        <div className="group lg:col-span-2">
-          <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl bg-neutral-200 transition-shadow duration-300 group-hover:shadow-lg">
-            <div className="h-full w-full bg-neutral-200 transition-transform duration-300 group-hover:scale-105" />
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#1A1A2E] sm:text-4xl">
+              Recent Announcements
+            </h2>
           </div>
-          <p className="mt-4 text-xs text-neutral-500">Category</p>
-          <p className="mt-1 text-base text-neutral-900 underline underline-offset-2 transition-colors duration-200 group-hover:text-neutral-500">
-            Title na napakahaba
-          </p>
-          <p className="mt-1 text-xs text-neutral-400">Date | Author</p>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-            {LOREM}
-          </p>
+
+          <button className="self-start text-sm font-semibold text-[#2E3192] hover:underline sm:self-auto">
+            View All Announcements →
+          </button>
         </div>
 
-        {/* Side list */}
-        <div className="flex flex-col gap-6">
-          {SIDE_ANNOUNCEMENTS.map((item) => (
-            <div
-              key={item.id}
-              className="group flex gap-4 rounded-xl p-2 transition-all duration-200 hover:-translate-y-0.5 hover:bg-neutral-50"
-            >
-              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-neutral-200">
-                <div className="h-full w-full bg-neutral-200 transition-transform duration-300 group-hover:scale-105" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-neutral-500">{item.category}</p>
-                <p className="mt-1 text-sm text-neutral-900 underline underline-offset-2 transition-colors duration-200 group-hover:text-neutral-500">
-                  {item.title}
-                </p>
-                <p className="mt-1 text-xs text-neutral-400">
-                  {item.date} | {item.author}
-                </p>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <article className="border border-gray-200 bg-white lg:col-span-2">
+            <div className="aspect-[16/9] bg-[#E9EBF5]">
+              <div className="flex h-full items-center justify-center px-4 text-center">
+                <span className="text-sm font-semibold text-[#2E3192]">
+                  Community Announcement
+                </span>
               </div>
             </div>
-          ))}
+
+            <div className="p-5 sm:p-7">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#B69A00]">
+                  Featured Notice
+                </span>
+
+                <span className="text-xs text-gray-500">
+                  October 14, 2026 · Management
+                </span>
+              </div>
+
+              <h3 className="mt-3 text-xl font-bold leading-snug text-[#1A1A2E] sm:text-2xl">
+                Important Guidelines for Community Residents & Visitors
+              </h3>
+
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-600">
+                Please review the latest community guidelines and reminders
+                regarding residents, visitors, and access to shared community
+                areas.
+              </p>
+
+              <button className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-[#2E3192] hover:underline">
+                Read announcement
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          </article>
+
+          <div className="border-t border-gray-200">
+            {SIDE_ANNOUNCEMENTS.map((item) => (
+              <article
+                key={item.id}
+                className="group flex gap-3 border-b border-gray-200 py-4 sm:gap-4"
+              >
+                <div className="h-20 w-20 shrink-0 bg-[#E9EBF5] sm:h-24 sm:w-24">
+                  <div className="flex h-full items-center justify-center px-2 text-center text-[10px] font-semibold text-[#2E3192]">
+                    {item.category}
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B69A00] sm:text-[11px]">
+                    {item.category}
+                  </p>
+
+                  <h4 className="mt-1 line-clamp-2 text-sm font-semibold leading-5 text-[#1A1A2E] group-hover:text-[#2E3192]">
+                    {item.title}
+                  </h4>
+
+                  <p className="mt-1.5 text-xs text-gray-500">
+                    {item.date}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -421,70 +665,76 @@ function RecentAnnouncements() {
 
 function Footer() {
   return (
-    <footer className="mt-24 bg-neutral-200 px-6 pt-12 pb-6">
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 sm:flex-row sm:justify-between">
-        <div className="max-w-xs">
-          <h3 className="text-2xl font-bold text-neutral-900">HOAMS</h3>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-            {LOREM}
-          </p>
-        </div>
+    <footer
+      id="contact"
+      className="scroll-mt-20 border-t border-[#20215E] bg-[#17184A] text-white"
+    >
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <h2 className="text-xl font-bold">HOAMS</h2>
 
-        <div className="flex gap-16">
-          {FOOTER_SERVICES.map((col, i) => (
-            <div key={i}>
-              <h4 className="mb-3 text-lg text-neutral-900">{col.heading}</h4>
-              <ul className="flex flex-col gap-2">
-                {col.items.map((item, j) => (
-                  <li key={j} className="text-sm text-neutral-600">
+            <p className="mt-4 max-w-sm text-sm leading-6 text-gray-300">
+              The Homeowners Association Management System of Magallanes
+              Village Association. A centralized place for community
+              information, announcements, and resident services.
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              {SOCIAL_ICONS.map((Icon, index) => (
+                <button
+                  key={index}
+                  className="flex h-9 w-9 items-center justify-center border border-white/20 text-gray-300 transition-colors hover:border-white hover:text-white"
+                  aria-label="Social media"
+                >
+                  <Icon size={17} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {FOOTER_LINKS.map((group) => (
+            <div key={group.heading}>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
+                {group.heading}
+              </h3>
+
+              <div className="mt-4 space-y-3">
+                {group.items.map((item) => (
+                  <button
+                    key={item}
+                    className="block text-left text-sm text-gray-300 transition-colors hover:text-white"
+                  >
                     {item}
-                  </li>
+                  </button>
                 ))}
-              </ul>
+              </div>
             </div>
           ))}
         </div>
-      </div>
 
-      <div className="mx-auto mt-10 flex max-w-6xl items-center justify-between border-t border-neutral-400 pt-4">
-        <div />
-        <div className="flex gap-4">
-          {SOCIAL_ICONS.map((Icon, i) => (
-            <a
-              key={i}
-              href="#"
-              className="flex h-7 w-7 items-center justify-center rounded bg-neutral-900 text-neutral-100 transition-all duration-200 hover:scale-110 hover:bg-neutral-700"
-            >
-              <Icon size={14} strokeWidth={1.75} />
-            </a>
-          ))}
+        <div className="mt-10 border-t border-white/10 pt-6">
+          <p className="text-xs leading-5 text-gray-400">
+            © 2026 Magallanes Village Association. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>
   );
 }
 
-/* ---------------- Page ---------------- */
-
 export default function LandingPage() {
-  usePageTitle("Home")
+  usePageTitle("Home");
+
   return (
-    <div className="min-h-screen w-full bg-white">
-      <style>{`
-        @keyframes fade-in-up {
-          from { opacity: 0; transform: translateY(12px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in-up {
-          opacity: 0;
-          animation: fade-in-up 0.6s ease-out forwards;
-        }
-      `}</style>
+    <div className="min-h-screen overflow-x-hidden bg-white text-[#1A1A2E]">
       <Navbar />
-      <Hero />
-      <AboutUs />
-      <FacilitiesCarousel />
-      <RecentAnnouncements />
+      <main>
+        <Hero />
+        <AboutUs />
+        <FacilitiesCarousel />
+        <RecentAnnouncements />
+      </main>
       <Footer />
     </div>
   );
