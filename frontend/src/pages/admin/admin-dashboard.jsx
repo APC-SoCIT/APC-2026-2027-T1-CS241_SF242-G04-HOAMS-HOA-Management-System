@@ -96,8 +96,8 @@ function Header({ adminName = "Admin" }) {
   });
 
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-4">
+    <header className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-4">
         <img
           src="/public/assets/profile.jpg"
           alt={`${adminName}'s profile`}
@@ -106,7 +106,7 @@ function Header({ adminName = "Admin" }) {
 
         <div className="min-w-0">
           <h1 className="truncate text-xl font-semibold text-[#B69A00] sm:text-2xl">
-            Hi, {adminName}!
+            Hi, <b>{adminName}</b>!
           </h1>
 
           <p className="text-xs text-white sm:text-sm">{today}</p>
@@ -115,7 +115,7 @@ function Header({ adminName = "Admin" }) {
 
       <button
         aria-label="Notifications"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-2xl bg-[#EEF0F7] text-[#2E3192] transition-colors hover:bg-[#E4E7F2] sm:self-auto"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEF0F7] text-[#2E3192] transition-colors hover:bg-[#E4E7F2]"
       >
         <Bell size={20} strokeWidth={1.75} />
 
