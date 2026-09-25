@@ -101,7 +101,7 @@ function Header({ adminName = "Admin" }) {
         <img
           src="/public/assets/profile.jpg"
           alt={`${adminName}'s profile`}
-          className="h-16 w-16 shrink-0 rounded-full border-2 border-black object-cover sm:h-20 sm:w-20"
+          className="h-16 w-16 shrink-0 rounded-full border-2 border-[#B69A00] object-cover sm:h-20 sm:w-20"
         />
 
         <div className="min-w-0">
@@ -109,7 +109,7 @@ function Header({ adminName = "Admin" }) {
             Hi, {adminName}!
           </h1>
 
-          <p className="text-xs text-gray-500 sm:text-sm">{today}</p>
+          <p className="text-xs text-white sm:text-sm">{today}</p>
         </div>
       </div>
 
