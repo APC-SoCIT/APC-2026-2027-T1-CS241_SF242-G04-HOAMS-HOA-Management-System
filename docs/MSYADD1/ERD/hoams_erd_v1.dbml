@@ -153,6 +153,7 @@ Table announcement_views {
   announcement_id integer [not null]
   user_id integer [not null]
   viewed_at timestamp [not null, default: `now()`]
+  reacted_at timestamp
 
   indexes {
     (announcement_id, user_id) [unique]
