@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import LoadingScreen from "./loading";
 import ApplicationStatus from "./status";
-import SiteHeader from "../../components/default/site-header";
 import { usePageTitle } from "../../hooks/pageTitle";
 
 const STEPS = ["Basic Info", "ID Validation", "Verification"];
@@ -11,7 +11,7 @@ const STEPS = ["Basic Info", "ID Validation", "Verification"];
 
 function StepIndicator({ current }) {
   return (
-    <div className="flex max-w-full items-center gap-1.5 overflow-x-auto px-1 sm:gap-3">
+    <div className="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-3 px-2 sm:gap-x-3">
       {STEPS.map((label, i) => (
         <div
           key={label}
@@ -19,19 +19,19 @@ function StepIndicator({ current }) {
         >
           <div className="flex items-center gap-1.5 sm:gap-2">
             <div
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-colors duration-300 sm:h-8 sm:w-8 sm:text-xs ${
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition-all duration-300 sm:h-8 sm:w-8 sm:text-xs ${
                 i < current
                   ? "bg-[#F5D000] text-[#1A1A2E]"
                   : i === current
-                  ? "bg-[#2E3192] text-white"
-                  : "bg-[#EEF0F7] text-gray-400"
+                  ? "bg-[#2E3192] text-white shadow-md"
+                  : "bg-gray-100 text-gray-400"
               }`}
             >
               {i + 1}
             </div>
 
             <span
-              className={`text-[11px] whitespace-nowrap transition-colors duration-300 sm:text-sm ${
+              className={`text-[10px] font-medium whitespace-nowrap transition-colors duration-300 sm:text-sm ${
                 i <= current ? "text-[#1A1A2E]" : "text-gray-400"
               }`}
             >
@@ -41,8 +41,8 @@ function StepIndicator({ current }) {
 
           {i < STEPS.length - 1 && (
             <div
-              className={`h-px w-4 shrink-0 transition-colors duration-300 sm:w-10 ${
-                i < current ? "bg-[#F5D000]" : "bg-[#D6D8E5]"
+              className={`h-px w-3 shrink-0 transition-colors duration-300 sm:w-10 ${
+                i < current ? "bg-[#F5D000]" : "bg-gray-200"
               }`}
             />
           )}
@@ -52,27 +52,33 @@ function StepIndicator({ current }) {
   );
 }
 
+/* ---------------- Card Header ---------------- */
+
 function RegisterHeader({ current }) {
   return (
-    <SiteHeader logoImage="/public/assets/logo_1.png">
+    <div className="mb-10 flex flex-col items-center text-center">
+      <div className="mb-4 h-12 w-auto">
+        <img
+          src="/public/assets/logo_1.png"
+          alt="HOAMS Logo"
+          className="h-full w-auto object-contain"
+        />
+      </div>
+      <h1 className="mb-6 text-3xl font-black tracking-tight text-[#1A1A2E]">
+        Register Account
+      </h1>
       <StepIndicator current={current} />
-    </SiteHeader>
+    </div>
   );
 }
 
 /* ---------------- Shared field ---------------- */
 
-function Field({
-  label,
-  value,
-  onChange,
-  className = "",
-  type = "text",
-}) {
+function Field({ label, value, onChange, className = "", type = "text" }) {
   return (
     <div className={className}>
       {label && (
-        <label className="mb-1 block text-xs font-medium text-gray-500">
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
           {label}
         </label>
       )}
@@ -81,7 +87,7 @@ function Field({
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-full bg-[#EEF0F7] px-4 py-2.5 text-sm text-[#1A1A2E] outline-none transition-colors duration-200 placeholder:text-gray-400 focus:bg-[#E4E7F2] focus:ring-2 focus:ring-[#2E3192]/10"
+        className="w-full rounded-2xl border border-[#2E3192]/20 bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
       />
     </div>
   );
@@ -91,19 +97,10 @@ function Field({
 
 function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-12 px-5 py-10 sm:gap-16 sm:px-8 sm:py-14 md:px-10 md:py-16">
+    <div className="flex flex-col gap-8">
       {/* Personal Info */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[220px_1fr] md:gap-8">
-        <div>
-          <h2 className="text-2xl font-bold text-[#1A1A2E] sm:text-3xl">
-            Personal Info
-          </h2>
-
-          <p className="mt-2 max-w-md text-sm leading-6 text-gray-500">
-            Tell us a bit about yourself so we can set up your account.
-          </p>
-        </div>
-
+      <div>
+        <h2 className="mb-5 text-lg font-bold text-[#1A1A2E]">Personal Info</h2>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-4 sm:flex-row">
             <Field
@@ -112,7 +109,6 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
               value={data.firstName}
               onChange={(v) => setData({ ...data, firstName: v })}
             />
-
             <Field
               className="min-w-0 flex-1"
               label="Last Name"
@@ -120,15 +116,13 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
               onChange={(v) => setData({ ...data, lastName: v })}
             />
           </div>
-
           <div className="flex flex-col gap-4 sm:flex-row">
             <Field
-              className="w-full sm:w-28"
+              className="w-full sm:w-32"
               label="M.I."
               value={data.middleInitial}
               onChange={(v) => setData({ ...data, middleInitial: v })}
             />
-
             <Field
               className="min-w-0 flex-1"
               label="Block & Lot No."
@@ -139,27 +133,18 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
         </div>
       </div>
 
-      {/* Contact Info */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[220px_1fr] md:gap-8">
-        <div>
-          <h2 className="text-2xl font-bold text-[#1A1A2E] sm:text-3xl">
-            Contact Info
-          </h2>
+      <div className="h-px w-full bg-[#2E3192]/10" />
 
-          <p className="mt-2 max-w-md text-sm leading-6 text-gray-500">
-            We'll use this to send updates and verify your account.
-          </p>
-        </div>
-
+      <div>
+        <h2 className="mb-5 text-lg font-bold text-[#1A1A2E]">Contact Info</h2>
         <div className="flex flex-col gap-4 sm:flex-row">
           <Field
             className="min-w-0 flex-1"
             type="email"
-            label="Email"
+            label="Email Address"
             value={data.email}
             onChange={(v) => setData({ ...data, email: v })}
           />
-
           <Field
             className="min-w-0 flex-1"
             type="tel"
@@ -170,22 +155,24 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-end sm:gap-6">
+      <div className="mt-2 flex flex-col-reverse items-center justify-between gap-4 sm:flex-row sm:gap-6">
         <button
           type="button"
           onClick={onGoToLogin}
-          className="text-center text-sm text-[#2E3192] underline underline-offset-2 transition-colors hover:text-[#252878]"
+          className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
         >
-          Already have an account?
+          Already have an account?{" "}
+          <span className="font-bold text-[#2E3192] underline underline-offset-2">
+            Login here
+          </span>
         </button>
 
         <button
           type="button"
           onClick={onNext}
-          className="w-full rounded-full border border-[#2E3192] px-8 py-2.5 text-sm text-[#2E3192] transition-all duration-200 hover:scale-105 hover:bg-[#2E3192] hover:text-white active:scale-95 sm:w-auto"
+          className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 sm:w-auto"
         >
-          Next
+          Next Step
         </button>
       </div>
     </div>
@@ -197,27 +184,22 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
 function IDValidationStep({ data, setData, onNext, onBack }) {
   const handleFile = (e) => {
     const file = e.target.files?.[0];
-
     if (file) {
       setData({ ...data, idFile: file });
     }
   };
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-center px-5 py-10 text-center sm:px-6 sm:py-14 md:py-16">
-      <h2 className="text-2xl font-bold text-[#1A1A2E] sm:text-3xl">
-        ID Verification
-      </h2>
-
-      <p className="mt-2 max-w-md text-sm leading-6 text-gray-500">
-        Upload a clear photo of a valid government ID for verification.
+    <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+      <h2 className="text-xl font-bold text-[#1A1A2E]">ID Verification</h2>
+      <p className="mt-2 text-sm text-[#1A1A2E]/60">
+        Upload a clear photo of a valid government ID to verify your residency.
       </p>
 
-      <label className="mt-7 w-full cursor-pointer self-start sm:mt-8">
-        <span className="inline-block rounded-full bg-[#EEF0F7] px-6 py-2.5 text-sm text-[#1A1A2E] transition-colors duration-200 hover:bg-[#E4E7F2]">
-          Attach
+      <label className="mt-8 w-full cursor-pointer">
+        <span className="inline-block w-full rounded-2xl border border-[#2E3192]/20 bg-gray-50 px-8 py-3.5 text-sm font-bold text-[#1A1A2E] transition-colors duration-200 hover:bg-gray-100">
+          Choose Image
         </span>
-
         <input
           type="file"
           accept="image/*"
@@ -226,7 +208,7 @@ function IDValidationStep({ data, setData, onNext, onBack }) {
         />
       </label>
 
-      <div className="mt-5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl bg-[#EEF0F7] sm:mt-6">
+      <div className="mt-4 flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#2E3192]/10 bg-gray-50">
         {data.idFile ? (
           <img
             src={URL.createObjectURL(data.idFile)}
@@ -234,17 +216,17 @@ function IDValidationStep({ data, setData, onNext, onBack }) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <span className="px-4 text-sm text-gray-400">
+          <span className="px-4 text-xs font-medium text-gray-400">
             No file attached yet
           </span>
         )}
       </div>
 
-      <div className="mt-7 flex w-full flex-col-reverse gap-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
+      <div className="mt-10 flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
         <button
           type="button"
           onClick={onBack}
-          className="w-full rounded-full border border-black-100 px-6 py-2.5 text-sm text-gray-500 transition-colors hover:bg-gray-50 hover:text-[#1A1A2E] sm:w-auto"
+          className="w-full rounded-2xl border border-gray-200 bg-white px-8 py-3.5 text-sm font-bold text-gray-500 transition-colors hover:bg-gray-50 sm:w-auto"
         >
           Back
         </button>
@@ -253,9 +235,9 @@ function IDValidationStep({ data, setData, onNext, onBack }) {
           type="button"
           onClick={onNext}
           disabled={!data.idFile}
-          className="w-full rounded-full border border-[#2E3192] px-8 py-2.5 text-sm text-[#2E3192] transition-all duration-200 hover:scale-105 hover:bg-[#2E3192] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 disabled:hover:bg-transparent disabled:hover:text-[#2E3192] sm:w-auto"
+          className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 sm:w-auto"
         >
-          Submit
+          Submit Application
         </button>
       </div>
     </div>
@@ -264,38 +246,54 @@ function IDValidationStep({ data, setData, onNext, onBack }) {
 
 /* ---------------- Step 3: Verification / status ---------------- */
 
-function VerificationStep({ onProceed }) {
-  const [submitting, setSubmitting] = useState(true);
-  const [submittedAt] = useState(() => new Date());
-
+function VerificationStep({ onProceedToDashboard, onRetryRegistration }) {
+  const [verifying, setVerifying] = useState(true);
   const [status, setStatus] = useState("pending");
 
   useEffect(() => {
-    const timer = setTimeout(() => setSubmitting(false), 1500);
-
+    // 1. Simulate a 2-second backend verification against the HOA master list
+    const timer = setTimeout(() => {
+      setVerifying(false);
+      
+      // For demonstration purposes, this randomly approves or rejects the application 
+      // so you can test both the automatic redirect and the denial steps.
+      const isApproved = Math.random() > 0.5;
+      setStatus(isApproved ? "approved" : "rejected");
+    }, 2000);
+    
     return () => clearTimeout(timer);
   }, []);
 
-  const handleCheckStatus = () => {
-    console.log("Checking status... (wire this up to your backend)");
-  };
+  useEffect(() => {
+    // 2. If approved, automatically redirect to the dashboard after 5 seconds
+    if (status === "approved") {
+      const redirectTimer = setTimeout(() => {
+        onProceedToDashboard();
+      }, 5000);
+      
+      return () => clearTimeout(redirectTimer);
+    }
+  }, [status, onProceedToDashboard]);
 
-  if (submitting) {
+  if (verifying) {
     return (
-      <LoadingScreen
-        message="Submitting your registration..."
-        subMessage="Hang tight while we send your details for review."
-      />
+      <div className="py-12">
+        <LoadingScreen
+          message="Submitting your registration..."
+          subMessage="Hang tight while we send your details for review."
+        />
+      </div>
     );
   }
 
   return (
-    <ApplicationStatus
-      submittedAt={submittedAt}
-      status={status}
-      onCheckStatus={handleCheckStatus}
-      onProceed={onProceed}
-    />
+    <div className="-my-6">
+      <ApplicationStatus
+        status={status}
+        onProceed={onProceedToDashboard}
+        onRetry={onRetryRegistration}
+      />
+    </div>
   );
 }
 
@@ -303,11 +301,9 @@ function VerificationStep({ onProceed }) {
 
 export default function RegisterFlow() {
   usePageTitle("Register");
-
   const navigate = useNavigate();
 
   const [step, setStep] = useState(0);
-
   const [data, setData] = useState({
     firstName: "",
     lastName: "",
@@ -319,34 +315,60 @@ export default function RegisterFlow() {
   });
 
   return (
-    <div className="min-h-screen w-full bg-white">
-      <RegisterHeader current={step} />
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12">
+      <div
+        className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"
+        style={{
+          backgroundImage: "url('/public/assets/magallanes-village.jpg')",
+        }}
+      />
 
-      <main className="pt-28 sm:pt-32 md:pt-36">
-        {step === 0 && (
-          <BasicInfoStep
-            data={data}
-            setData={setData}
-            onNext={() => setStep(1)}
-            onGoToLogin={() => navigate("/login")}
-          />
-        )}
+      <div className="absolute inset-0 bg-[#17184A]/70" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/70 via-[#2E3192]/50 to-[#4B4FC4]/40" />
+      <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#F5D000]/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
 
-        {step === 1 && (
-          <IDValidationStep
-            data={data}
-            setData={setData}
-            onNext={() => setStep(2)}
-            onBack={() => setStep(0)}
-          />
-        )}
+      <button
+        onClick={() => navigate("/")}
+        className="absolute left-4 top-4 z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-[#1A1A2E]/40 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-sm backdrop-blur-md transition-all hover:bg-[#1A1A2E]/60 sm:left-6 sm:top-6 sm:gap-2 sm:rounded-xl sm:bg-white/10 sm:px-4 sm:py-2 sm:text-xs sm:hover:bg-white/20"
+      >
+        <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        Back to Home
+      </button>
 
-        {step === 2 && (
-          <VerificationStep
-            onProceed={() => navigate("/login")}
-          />
-        )}
-      </main>
+      <div className="relative z-10 mx-auto w-full max-w-2xl">
+        <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-12">
+          
+          <RegisterHeader current={step} />
+
+          <main>
+            {step === 0 && (
+              <BasicInfoStep
+                data={data}
+                setData={setData}
+                onNext={() => setStep(1)}
+                onGoToLogin={() => navigate("/login")}
+              />
+            )}
+
+            {step === 1 && (
+              <IDValidationStep
+                data={data}
+                setData={setData}
+                onNext={() => setStep(2)}
+                onBack={() => setStep(0)}
+              />
+            )}
+
+            {step === 2 && (
+              <VerificationStep 
+                onProceedToDashboard={() => navigate("/resident-dashboard")} 
+                onRetryRegistration={() => setStep(0)} 
+              />
+            )}
+          </main>
+        </div>
+      </div>
     </div>
   );
 }

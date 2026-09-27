@@ -23,89 +23,60 @@ function formatClock(date) {
 }
 
 export default function ApplicationStatus({
-  submittedAt,
   status = "pending",
-  onCheckStatus,
+  rejection = "Your submitted identification does not match the HOA master list records.",
   onProceed,
+  onRetry,
 }) {
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    if (status !== "pending") return;
-
-    const interval = setInterval(() => setNow(new Date()), 1000);
-
-    return () => clearInterval(interval);
-  }, [status]);
-
-  const elapsedMs = now - submittedAt;
-  const remainingMs = Math.max(REVIEW_WINDOW_MS - elapsedMs, 0);
-  const progress = Math.min((elapsedMs / REVIEW_WINDOW_MS) * 100, 100);
-  const overdue = elapsedMs > REVIEW_WINDOW_MS;
-
   return (
-    <div className="mx-auto flex max-w-lg flex-col items-center px-6 py-20 text-center">
-      <h2 className="mt-5 text-3xl font-bold text-[#1A1A2E]">
-        {status === "pending" && "Your application is being reviewed"}
-        {status === "approved" && "You're all set!"}
-        {status === "rejected" && "We couldn't approve your application"}
+    <div className="mx-auto flex max-w-lg flex-col items-center px-6 py-10 text-center sm:py-20">
+      <h2 className="mt-5 text-2xl font-black tracking-tight text-[#1A1A2E] sm:text-3xl">
+        {status === "approved" && "Registration Confirmed!"}
+        {status === "rejected" && "Registration Denied"}
       </h2>
 
-      <p className="mt-2 text-sm text-gray-500">
-        Submitted {formatClock(submittedAt)} — reviews are usually completed
-        within 24 hours.
-      </p>
-
-      {status === "pending" && (
-        <div className="mt-8 w-full">
-          <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#EEF0F7]">
-            <div
-              className="h-full rounded-full bg-[#2E3192] transition-all duration-1000 ease-linear"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-
-          <p className="mt-3 text-sm text-gray-600">
-            {overdue ? (
-              <>Taking a bit longer than usual — thanks for your patience.</>
-            ) : (
-              <>
-                <span className="font-semibold text-[#1A1A2E]">
-                  {formatDuration(remainingMs)}
-                </span>{" "}
-                remaining in the review window
-              </>
-            )}
+      {status === "approved" && (
+        <>
+          <p className="mt-4 text-sm text-[#1A1A2E]/60">
+            Your account has been successfully verified. Welcome to the community!
           </p>
-
+          <div className="mt-8 flex items-center justify-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#2E3192]/20 border-t-[#2E3192]" />
+            <span className="ml-3 text-sm font-semibold text-[#2E3192]">Redirecting to dashboard...</span>
+          </div>
           <button
             type="button"
-            onClick={onCheckStatus}
-            className="mt-8 rounded-full border border-[#D6D8E5] px-6 py-2 text-sm text-[#2E3192] transition-all duration-200 hover:border-[#2E3192] hover:bg-[#2E3192] hover:text-white"
+            onClick={onProceed}
+            className="mt-8 w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 sm:w-auto"
           >
-            Check status again
+            Go to Dashboard Now
           </button>
-        </div>
-      )}
-
-      {status === "approved" && (
-        <button
-          type="button"
-          onClick={onProceed}
-          className="mt-10 rounded-full border border-[#2E3192] px-8 py-2.5 text-sm text-[#2E3192] transition-all duration-200 hover:scale-105 hover:bg-[#2E3192] hover:text-white active:scale-95"
-        >
-          Proceed to Login
-        </button>
+        </>
       )}
 
       {status === "rejected" && (
-        <button
-          type="button"
-          onClick={onProceed}
-          className="mt-10 rounded-full border border-[#2E3192] px-8 py-2.5 text-sm text-[#2E3192] transition-all duration-200 hover:scale-105 hover:bg-[#2E3192] hover:text-white active:scale-95"
-        >
-          Contact Support
-        </button>
+        <div className="mt-6 flex w-full flex-col items-center text-left">
+          <div className="w-full rounded-2xl border border-rose-200 bg-rose-50 p-5">
+            <p className="mt-1 text-sm text-rose-600">{rejection}</p>
+          </div>
+
+          <div className="mt-6 w-full px-2">
+            <h3 className="text-sm font-bold text-[#1A1A2E]">Steps to Re-register:</h3>
+            <ol className="mt-3 list-decimal space-y-2 pl-4 text-sm text-[#1A1A2E]/70">
+              <li>Prepare a clear, unblurred photo of a valid government ID.</li>
+              <li>Double-check that your inputted Block & Lot number matches your documents exactly.</li>
+              <li>Submit a new application for administrative review.</li>
+            </ol>
+          </div>
+
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-10 w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 sm:w-auto"
+          >
+            Start Re-registration
+          </button>
+        </div>
       )}
     </div>
   );

@@ -43,9 +43,9 @@ export default function LoginPage() {
       {}
       <button
         onClick={() => navigate("/")}
-        className="absolute left-6 top-6 z-20 flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white shadow-sm backdrop-blur-md transition-all hover:bg-white/20"
+        className="absolute left-4 top-4 z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-[#1A1A2E]/40 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-sm backdrop-blur-md transition-all hover:bg-[#1A1A2E]/60 sm:left-6 sm:top-6 sm:gap-2 sm:rounded-xl sm:bg-white/10 sm:px-4 sm:py-2 sm:text-xs sm:hover:bg-white/20"
       >
-        <ArrowLeft size={16} />
+        <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         Back to Home
       </button>
 
