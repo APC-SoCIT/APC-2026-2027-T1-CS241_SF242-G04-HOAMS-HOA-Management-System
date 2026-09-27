@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   ChevronDown,
@@ -14,8 +15,6 @@ import {
 } from "lucide-react";
 import Sidebar from "../../components/admin/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
-
-
 
 const RESIDENTS = [
   {
@@ -161,8 +160,6 @@ function initials(name) {
     .toUpperCase();
 }
 
-
-
 function RoleBadge({ role, isEditing, onClick }) {
   const isAdmin = role === "admin";
 
@@ -195,8 +192,6 @@ function RoleBadge({ role, isEditing, onClick }) {
   );
 }
 
-
-
 function RoleDropdown({ currentRole, onSelect }) {
   return (
     <div className="absolute left-0 top-full z-30 mt-2 w-36 overflow-hidden rounded-2xl border border-[#D9DBE5] bg-white p-1.5 shadow-xl">
@@ -215,9 +210,6 @@ function RoleDropdown({ currentRole, onSelect }) {
 
         <div className="flex-1">
           <p className="font-medium">Resident</p>
-          <p className="text-[10px] text-gray-400">
-            Standard access
-          </p>
         </div>
 
         {currentRole === "resident" && (
@@ -240,9 +232,6 @@ function RoleDropdown({ currentRole, onSelect }) {
 
         <div className="flex-1">
           <p className="font-medium">Admin</p>
-          <p className="text-[10px] text-gray-400">
-            Full management access
-          </p>
         </div>
 
         {currentRole === "admin" && (
@@ -252,8 +241,6 @@ function RoleDropdown({ currentRole, onSelect }) {
     </div>
   );
 }
-
-
 
 function ResidentsPanel() {
   const [residents, setResidents] = useState(RESIDENTS);
@@ -354,6 +341,15 @@ function ResidentsPanel() {
     setViewingImage(false);
   };
 
+  const handleTabChange = (tab) => {
+    if (tab === activeTab) return;
+
+    setActiveTab(tab);
+    setSelected([]);
+    setPage(1);
+    setEditingRoleId(null);
+  };
+
   const columns = [
     "RESIDENT NAME",
     "UNIT NO.",
@@ -366,7 +362,6 @@ function ResidentsPanel() {
 
   return (
     <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
-      {}
       <div className="mb-5">
         <h2 className="text-lg font-bold text-[#1A1A2E]">
           Residents
@@ -378,16 +373,10 @@ function ResidentsPanel() {
         </p>
       </div>
 
-      {}
       <div className="mb-5 flex w-full overflow-x-auto border-b border-[#D6D8E5]">
         <button
           type="button"
-          onClick={() => {
-            setActiveTab("residents");
-            setSelected([]);
-            setPage(1);
-            setEditingRoleId(null);
-          }}
+          onClick={() => handleTabChange("residents")}
           className={`relative shrink-0 px-4 pb-3 text-sm font-medium transition-colors ${
             activeTab === "residents"
               ? "text-[#2E3192]"
@@ -397,18 +386,21 @@ function ResidentsPanel() {
           All Residents
 
           {activeTab === "residents" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#2E3192]" />
+            <motion.span
+              layoutId="residentTabIndicator"
+              transition={{
+                type: "spring",
+                stiffness: 500,
+                damping: 35,
+              }}
+              className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#2E3192]"
+            />
           )}
         </button>
 
         <button
           type="button"
-          onClick={() => {
-            setActiveTab("pending");
-            setSelected([]);
-            setPage(1);
-            setEditingRoleId(null);
-          }}
+          onClick={() => handleTabChange("pending")}
           className={`relative flex shrink-0 items-center gap-2 px-4 pb-3 text-sm font-medium transition-colors ${
             activeTab === "pending"
               ? "text-[#2E3192]"
@@ -418,7 +410,7 @@ function ResidentsPanel() {
           Pending Review
 
           <span
-            className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
+            className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold transition-colors ${
               activeTab === "pending"
                 ? "bg-[#2E3192] text-white"
                 : "bg-red-600 text-white"
@@ -428,294 +420,310 @@ function ResidentsPanel() {
           </span>
 
           {activeTab === "pending" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#2E3192]" />
+            <motion.span
+              layoutId="residentTabIndicator"
+              transition={{
+                type: "spring",
+                stiffness: 500,
+                damping: 35,
+              }}
+              className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#2E3192]"
+            />
           )}
         </button>
       </div>
 
-      {}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeTab}
+          initial={{
+            opacity: 0,
+            x: activeTab === "pending" ? 12 : -12,
+          }}
+          animate={{
+            opacity: 1,
+            x: 0,
+          }}
+          exit={{
+            opacity: 0,
+            x: activeTab === "pending" ? -12 : 12,
+          }}
+          transition={{
+            duration: 0.2,
+            ease: "easeOut",
+          }}
+        >
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative">
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
 
-            <input
-              type="text"
-              placeholder="Search by name or unit"
-              className="w-full rounded-full bg-white py-2 pl-9 pr-4 text-xs text-[#1A1A2E] outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#2E3192]/10 sm:w-56"
-            />
+                <input
+                  type="text"
+                  placeholder="Search by name or unit"
+                  className="w-full rounded-full bg-white py-2 pl-9 pr-4 text-xs text-[#1A1A2E] outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#2E3192]/10 sm:w-56"
+                />
+              </div>
+
+              <button
+                type="button"
+                className="flex items-center justify-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs text-gray-500 shadow-sm hover:bg-gray-50"
+              >
+                Last 30 days
+                <ChevronDown size={14} />
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            className="flex items-center justify-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs text-gray-500 shadow-sm hover:bg-gray-50"
-          >
-            Last 30 days
-            <ChevronDown size={14} />
-          </button>
-        </div>
-      </div>
+          {activeTab === "pending" && (
+            <div className="mb-4 rounded-2xl border border-[#F5D000]/40 bg-[#FFF9D9] px-4 py-3">
+              <p className="text-xs leading-5 text-[#6F5B00]">
+                These accounts are waiting for admin review. Check
+                the applicant's information and submitted documents
+                before approving the account.
+              </p>
+            </div>
+          )}
 
-      {}
-      {activeTab === "pending" && (
-        <div className="mb-4 rounded-2xl border border-[#F5D000]/40 bg-[#FFF9D9] px-4 py-3">
-          <p className="text-xs leading-5 text-[#6F5B00]">
-            These accounts are waiting for admin review. Check the
-            applicant's information and submitted documents before
-            approving the account.
-          </p>
-        </div>
-      )}
-
-      {}
-      <div className="overflow-x-auto rounded-2xl">
-        <table className="w-full min-w-[820px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="bg-[#2E3192] text-xs uppercase tracking-wide text-white">
-              <th className="w-10 px-5 py-3">
-                <input
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={toggleAll}
-                  className="h-4 w-4 rounded accent-[#F5D000]"
-                />
-              </th>
-
-              {columns.map((column) => (
-                <th
-                  key={column}
-                  className="px-3 py-3 font-medium"
-                >
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-
-          <tbody>
-            {currentData.map((resident, i) => {
-              const isSelected = selected.includes(resident.id);
-              const isEditingRole =
-                editingRoleId === resident.id;
-
-              return (
-                <tr
-                  key={resident.id}
-                  className={`transition-colors ${
-                    isSelected
-                      ? "bg-[#E4E7F2]"
-                      : i % 2 === 0
-                      ? "bg-white"
-                      : "bg-[#F8F9FC]"
-                  }`}
-                >
-                  <td className="px-5 py-3.5">
+          <div className="overflow-x-auto rounded-2xl">
+            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="bg-[#2E3192] text-xs uppercase tracking-wide text-white">
+                  <th className="w-10 px-5 py-3">
                     <input
                       type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggleOne(resident.id)}
-                      className="h-4 w-4 rounded accent-[#2E3192]"
+                      checked={allSelected}
+                      onChange={toggleAll}
+                      className="h-4 w-4 rounded accent-[#F5D000]"
                     />
-                  </td>
+                  </th>
 
-                  {}
-                  <td className="px-3 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-                        style={{
-                          backgroundColor:
-                            AVATAR_COLORS[
-                              i % AVATAR_COLORS.length
-                            ],
-                        }}
-                      >
-                        {initials(resident.name)}
-                      </div>
-
-                      <span className="whitespace-nowrap font-medium text-[#1A1A2E]">
-                        {resident.name}
-                      </span>
-                    </div>
-                  </td>
-
-                  {}
-                  <td className="px-3 py-3.5 text-gray-500">
-                    {resident.unit}
-                  </td>
-
-                  {}
-                  <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                    {resident.address}
-                  </td>
-
-                  {}
-                  <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                    {resident.registered}
-                  </td>
-
-                  {}
-                  <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                    {resident.phone}
-                  </td>
-
-                  {}
-                  <td className="relative px-3 py-3.5">
-                    <RoleBadge
-                      role={resident.role}
-                      isEditing={isEditingRole}
-                      onClick={() =>
-                        setEditingRoleId(
-                          isEditingRole ? null : resident.id
-                        )
-                      }
-                    />
-
-                    {isEditingRole && (
-                      <RoleDropdown
-                        currentRole={resident.role}
-                        onSelect={(role) =>
-                          updateRole(resident.id, role)
-                        }
-                      />
-                    )}
-                  </td>
-
-                  {}
-                  <td className="px-3 py-3.5">
-                    {activeTab === "pending" ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReviewingResident(resident);
-                          setViewingImage(false);
-                          setEditingRoleId(null);
-                        }}
-                        className="flex items-center gap-1.5 rounded-full bg-[#2E3192] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
-                      >
-                        <Eye size={14} strokeWidth={2} />
-                        Review
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-3 text-gray-400">
-                        <button
-                          type="button"
-                          aria-label="Delete"
-                          className="transition-colors hover:text-rose-600"
-                        >
-                          <Trash2
-                            size={16}
-                            strokeWidth={1.75}
-                          />
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label="Edit"
-                          className="transition-colors hover:text-[#2E3192]"
-                        >
-                          <Pencil
-                            size={16}
-                            strokeWidth={1.75}
-                          />
-                        </button>
-                      </div>
-                    )}
-                  </td>
+                  {columns.map((column) => (
+                    <th
+                      key={column}
+                      className="px-3 py-3 font-medium"
+                    >
+                      {column}
+                    </th>
+                  ))}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
 
-      {}
-      {currentData.length === 0 && (
-        <div className="rounded-2xl bg-white py-12 text-center">
-          <p className="text-sm font-medium text-[#1A1A2E]">
-            No accounts found
-          </p>
+              <tbody>
+                {currentData.map((resident, i) => {
+                  const isSelected = selected.includes(resident.id);
+                  const isEditingRole =
+                    editingRoleId === resident.id;
 
-          <p className="mt-1 text-xs text-gray-500">
-            There are currently no accounts in this section.
-          </p>
-        </div>
-      )}
+                  return (
+                    <tr
+                      key={resident.id}
+                      className={`transition-colors ${
+                        isSelected
+                          ? "bg-[#E4E7F2]"
+                          : i % 2 === 0
+                          ? "bg-white"
+                          : "bg-[#F8F9FC]"
+                      }`}
+                    >
+                      <td className="px-5 py-3.5">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleOne(resident.id)}
+                          className="h-4 w-4 rounded accent-[#2E3192]"
+                        />
+                      </td>
 
-      {}
-      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            aria-label="Previous page"
-            onClick={() =>
-              setPage((p) => Math.max(1, p - 1))
-            }
-            className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-white"
-          >
-            <ChevronLeft size={16} />
-          </button>
+                      <td className="px-3 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+                            style={{
+                              backgroundColor:
+                                AVATAR_COLORS[
+                                  i % AVATAR_COLORS.length
+                                ],
+                            }}
+                          >
+                            {initials(resident.name)}
+                          </div>
 
-          {[1, 2, 3, 4, 5].map((n) => (
+                          <span className="whitespace-nowrap font-medium text-[#1A1A2E]">
+                            {resident.name}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-3.5 text-gray-500">
+                        {resident.unit}
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                        {resident.address}
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                        {resident.registered}
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                        {resident.phone}
+                      </td>
+
+                      <td className="relative px-3 py-3.5">
+                        <RoleBadge
+                          role={resident.role}
+                          isEditing={isEditingRole}
+                          onClick={() =>
+                            setEditingRoleId(
+                              isEditingRole ? null : resident.id
+                            )
+                          }
+                        />
+
+                        {isEditingRole && (
+                          <RoleDropdown
+                            currentRole={resident.role}
+                            onSelect={(role) =>
+                              updateRole(resident.id, role)
+                            }
+                          />
+                        )}
+                      </td>
+
+                      <td className="px-3 py-3.5">
+                        {activeTab === "pending" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReviewingResident(resident);
+                              setViewingImage(false);
+                              setEditingRoleId(null);
+                            }}
+                            className="flex items-center gap-1.5 rounded-full bg-[#2E3192] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
+                          >
+                            <Eye size={14} strokeWidth={2} />
+                            Review
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-3 text-gray-400">
+                            <button
+                              type="button"
+                              aria-label="Delete"
+                              className="transition-colors hover:text-rose-600"
+                            >
+                              <Trash2
+                                size={16}
+                                strokeWidth={1.75}
+                              />
+                            </button>
+
+                            <button
+                              type="button"
+                              aria-label="Edit"
+                              className="transition-colors hover:text-[#2E3192]"
+                            >
+                              <Pencil
+                                size={16}
+                                strokeWidth={1.75}
+                              />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {currentData.length === 0 && (
+            <div className="rounded-2xl bg-white py-12 text-center">
+              <p className="text-sm font-medium text-[#1A1A2E]">
+                No accounts found
+              </p>
+
+              <p className="mt-1 text-xs text-gray-500">
+                There are currently no accounts in this section.
+              </p>
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Previous page"
+                onClick={() =>
+                  setPage((p) => Math.max(1, p - 1))
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-white"
+              >
+                <ChevronLeft size={16} />
+              </button>
+
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  onClick={() => setPage(n)}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
+                    page === n
+                      ? "bg-[#2E3192] text-white"
+                      : "text-gray-500 hover:bg-white"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+
+              <span className="px-1 text-gray-400">
+                &middot;&middot;&middot;
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setPage(100)}
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
+                  page === 100
+                    ? "bg-[#2E3192] text-white"
+                    : "text-gray-500 hover:bg-white"
+                }`}
+              >
+                100
+              </button>
+
+              <button
+                type="button"
+                aria-label="Next page"
+                onClick={() =>
+                  setPage((p) => Math.min(100, p + 1))
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-white"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+
             <button
               type="button"
-              key={n}
-              onClick={() => setPage(n)}
-              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
-                page === n
-                  ? "bg-[#2E3192] text-white"
-                  : "text-gray-500 hover:bg-white"
-              }`}
+              className="flex items-center justify-center gap-1.5 self-end rounded-full bg-white px-3.5 py-2 text-xs text-gray-500 shadow-sm hover:bg-gray-50 sm:self-auto"
             >
-              {n}
+              10 / page
+              <ChevronDown size={14} />
             </button>
-          ))}
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
-          <span className="px-1 text-gray-400">
-            &middot;&middot;&middot;
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setPage(100)}
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
-              page === 100
-                ? "bg-[#2E3192] text-white"
-                : "text-gray-500 hover:bg-white"
-            }`}
-          >
-            100
-          </button>
-
-          <button
-            type="button"
-            aria-label="Next page"
-            onClick={() =>
-              setPage((p) => Math.min(100, p + 1))
-            }
-            className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-white"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className="flex items-center justify-center gap-1.5 self-end rounded-full bg-white px-3.5 py-2 text-xs text-gray-500 shadow-sm hover:bg-gray-50 sm:self-auto"
-        >
-          10 / page
-          <ChevronDown size={14} />
-        </button>
-      </div>
-
-      {}
       {reviewingResident && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
-            {}
             <div className="mb-5 flex items-start justify-between">
               <div>
                 <h3 className="text-lg font-bold text-[#1A1A2E]">
@@ -740,15 +748,13 @@ function ResidentsPanel() {
               </button>
             </div>
 
-            {}
             <div className="mb-5 flex items-center gap-3 rounded-2xl bg-[#F5F6FA] p-4">
               <div
                 className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold text-white"
                 style={{
                   backgroundColor:
                     AVATAR_COLORS[
-                      reviewingResident.id %
-                        AVATAR_COLORS.length
+                      reviewingResident.id % AVATAR_COLORS.length
                     ],
                 }}
               >
@@ -766,7 +772,6 @@ function ResidentsPanel() {
               </div>
             </div>
 
-            {}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
@@ -823,7 +828,6 @@ function ResidentsPanel() {
               </div>
             </div>
 
-            {}
             <div className="mt-5 rounded-2xl border border-[#D6D8E5] bg-[#F8F9FC] p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -854,7 +858,6 @@ function ResidentsPanel() {
               </div>
             </div>
 
-            {}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
                 type="button"
@@ -889,7 +892,6 @@ function ResidentsPanel() {
         </div>
       )}
 
-      {}
       {viewingImage && reviewingResident?.submittedImage && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="relative flex max-h-[90vh] w-full max-w-4xl items-center justify-center rounded-3xl bg-[#111] p-3 shadow-2xl">
@@ -912,8 +914,6 @@ function ResidentsPanel() {
     </div>
   );
 }
-
-
 
 export default function ResidentsListPage() {
   usePageTitle("Admin");
