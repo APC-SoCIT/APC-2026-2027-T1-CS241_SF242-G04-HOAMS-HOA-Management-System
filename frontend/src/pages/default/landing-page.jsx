@@ -300,7 +300,7 @@ function Hero() {
 
   return (
     <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-[#20215E]">
-      {/* Background Image */}
+      {}
       <div
         className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"
         style={{
@@ -309,17 +309,17 @@ function Hero() {
         }}
       />
 
-      {/* Dark Overlay */}
+      {}
       <div className="absolute inset-0 bg-[#17184A]/70" />
 
-      {/* Blue Gradient Overlay */}
+      {}
       <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/80 via-[#2E3192]/55 to-[#4B4FC4]/45" />
 
-      {/* Decorative Glow */}
+      {}
       <div className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#F5D000]/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -left-40 h-[28rem] w-[28rem] rounded-full bg-white/5 blur-3xl" />
 
-      {/* Content */}
+      {}
       <div className="relative z-10 mx-auto w-full max-w-4xl px-6 pb-20 pt-36 text-center sm:pb-24 sm:pt-40">
         <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#F5D000] sm:text-sm">
           Magallanes Village Association
@@ -434,7 +434,7 @@ function FacilitiesCarousel() {
     if (trackRef.current) {
       const firstCard = trackRef.current.querySelector('[data-carousel-card]');
       if (firstCard) {
-        const gap = 20; // Matches gap-5 (20px)
+        const gap = 20; 
         const cardWidth = firstCard.offsetWidth + gap;
         const targetScrollLeft = pageIndex * cardWidth * itemsPerPage;
         trackRef.current.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });

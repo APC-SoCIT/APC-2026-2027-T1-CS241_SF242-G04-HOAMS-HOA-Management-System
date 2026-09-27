@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Home, Bell, CheckCircle2 } from "lucide-react";
-import Sidebar from "../../components/resident/sidebar";
+import Sidebar from "../../components/admin/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
 
 const ANNOUNCEMENTS = [
@@ -85,7 +85,7 @@ const PRIORITY_STYLES = {
   Low: "bg-[#E8EEF9] text-[#365A9B]",
 };
 
-/* ---------------------- Header ---------------------- */
+
 
 function Header({ adminName = "Admin" }) {
   const today = new Date().toLocaleDateString("en-US", {
@@ -125,7 +125,7 @@ function Header({ adminName = "Admin" }) {
   );
 }
 
-/* ---------------------- Cards ---------------------- */
+
 
 function AnnouncementsCard() {
   return (
@@ -295,7 +295,7 @@ function ConcernsCard() {
   );
 }
 
-/* ---------------------- Page ---------------------- */
+
 
 export default function AdminDashboard() {
   usePageTitle("Admin");

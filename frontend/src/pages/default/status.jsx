@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const REVIEW_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+const REVIEW_WINDOW_MS = 24 * 60 * 60 * 1000; 
 
 function formatDuration(ms) {
   if (ms <= 0) return "0h 0m 0s";

@@ -1,4 +1,4 @@
-{/*vibe coded dashboard, please fix*/}
+{}
 
 import { useState } from "react";
 import { Home, Bell, CheckCircle2 } from "lucide-react";
@@ -64,7 +64,7 @@ const PRIORITY_STYLES = {
   Low: "bg-sky-100 text-sky-700",
 };
 
-/* ---------------------- Header ---------------------- */
+
 
 function Header({ residentName = "Resident" }) {
   const today = new Date().toLocaleDateString("en-US", {
@@ -96,7 +96,7 @@ function Header({ residentName = "Resident" }) {
   );
 }
 
-/* ---------------------- Cards ---------------------- */
+
 
 function AnnouncementsCard() {
   return (
@@ -235,7 +235,7 @@ function ConcernsCard() {
   );
 }
 
-/* ---------------------- Page ---------------------- */
+
 
 export default function ResidentDashboard() {
   usePageTitle("Resident");
