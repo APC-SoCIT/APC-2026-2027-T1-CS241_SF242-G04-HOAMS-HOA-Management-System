@@ -916,7 +916,7 @@ function ResidentsPanel() {
 
 
 export default function ResidentsListPage() {
-  usePageTitle("Residents");
+  usePageTitle("Admin");
 
   return (
     <div
