@@ -16,13 +16,13 @@ export default function LoginPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // TODO: wire up to real auth
+    
     console.log("login submit", { ...form, remember });
   };
 
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12">
-      {/* Background Image */}
+      {}
       <div
         className="absolute inset-0 bg-cover bg-center scale-105 blur-sm"
         style={{
@@ -30,17 +30,17 @@ export default function LoginPage() {
         }}
       />
 
-      {/* Background Overlay */}
+      {}
       <div className="absolute inset-0 bg-[#17184A]/70" />
 
-      {/* Additional soft gradient */}
+      {}
       <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/70 via-[#2E3192]/50 to-[#4B4FC4]/40" />
 
-      {/* Decorative background blur elements */}
+      {}
       <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#F5D000]/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
 
-      {/* Back to Home */}
+      {}
       <button
         onClick={() => navigate("/")}
         className="absolute left-6 top-6 z-20 flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white shadow-sm backdrop-blur-md transition-all hover:bg-white/20"
@@ -49,11 +49,11 @@ export default function LoginPage() {
         Back to Home
       </button>
 
-      {/* Login Card */}
+      {}
       <div className="relative z-10 mx-auto w-full max-w-md">
         <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-10">
           <div className="flex flex-col items-center text-center">
-            {/* Logo */}
+            {}
             <div className="mb-4 h-12 w-auto">
               <img
                 src="/public/assets/logo_1.png"
@@ -72,7 +72,7 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
-            {/* Email */}
+            {}
             <div>
               <label
                 htmlFor="email"
@@ -103,7 +103,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Password */}
+            {}
             <div>
               <label
                 htmlFor="password"
@@ -134,7 +134,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Options */}
+            {}
             <div className="flex items-center justify-between text-xs">
               <label className="flex cursor-pointer items-center gap-2 font-medium text-[#1A1A2E]/80">
                 <input
@@ -154,7 +154,7 @@ export default function LoginPage() {
               </a>
             </div>
 
-            {/* Sign In */}
+            {}
             <button
               type="submit"
               className="mt-2 w-full rounded-2xl bg-[#2E3192] py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95"
@@ -162,7 +162,7 @@ export default function LoginPage() {
               Sign In
             </button>
 
-            {/* Register */}
+            {}
             <div className="pt-2 text-center">
               <button
                 type="button"
