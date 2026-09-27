@@ -929,9 +929,16 @@ export default function ResidentsListPage() {
       <div className="sticky flex gap-3 sm:gap-4">
         <Sidebar />
 
-        <main className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
+        <motion.main 
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: 0.25,
+          ease: "easeOut",
+        }}
+        className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
           <ResidentsPanel />
-        </main>
+        </motion.main>
       </div>
     </div>
   );
