@@ -1,0 +1,93 @@
+@startuml
+title Edit Announcement
+
+|Administrative Staff / Board Member|
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+|#E8F5E9|Notification Service|
+
+|Administrative Staff / Board Member|
+start
+
+:Open Announcement Board;
+:Select an existing announcement;
+:Click "Edit";
+
+|System|
+
+:Display pre-filled announcement form;
+
+|Administrative Staff / Board Member|
+
+:Modify announcement fields;
+:Submit edited announcement;
+
+|System|
+
+:Validate announcement input;
+
+if (Input valid?) then (Yes)
+
+    :Save previous version;
+    :Overwrite live announcement;
+    :Record edit details;
+    :Prompt admin to send update notification?;
+
+    if (Send update notification?) then (Yes)
+
+        |Notification Service|
+
+        :Send announcement update
+        via email and text;
+
+        |System|
+
+        :Record notification
+        delivery result;
+
+    else (No)
+
+        |System|
+
+        :Keep notification unsent;
+
+    endif
+
+    :Display updated announcement;
+
+else (No)
+
+    :Display validation error;
+    :Request correction;
+
+    |Administrative Staff / Board Member|
+
+    :Correct announcement fields;
+    :Resubmit edited announcement;
+
+    |System|
+
+    :Validate announcement input;
+
+    if (Input valid?) then (Yes)
+        :Save previous version;
+        :Overwrite live announcement;
+        :Record edit details;
+        :Prompt admin to send update notification?;
+    else (No)
+        :Display validation error;
+    endif
+
+endif
+
+stop
+
+@enduml
