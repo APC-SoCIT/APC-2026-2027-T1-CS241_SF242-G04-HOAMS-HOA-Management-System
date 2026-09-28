@@ -5,7 +5,7 @@ from apps.users import views
 app_name = "users"
 
 urlpatterns = [
-    path("signup/", views.SignupView.as_view(), name="signup"),
+    path("staff/", views.StaffAccountCreateView.as_view(), name="staff-create"),
     path("login/", views.LoginView.as_view(), name="login"),
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("", views.UserListView.as_view(), name="user-list"),

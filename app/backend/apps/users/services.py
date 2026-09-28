@@ -1,5 +1,7 @@
 from django.db import transaction
+from rest_framework.exceptions import ValidationError
 
+from apps.users.models import User, UserRole, UserStatus, RESIDENT_ROLES
 from apps.users.models import User, UserStatus
 
 
@@ -13,6 +15,19 @@ def register_user(*, email, password, first_name="", last_name="", middle_initia
         middle_initial=middle_initial,
         phone=phone,
         role=role,
+    )
+
+
+@transaction.atomic
+def create_staff_account(*, email, password, first_name="", middle_initial="", last_name="", phone=""):
+    return register_user(
+        email=email,
+        password=password,
+        first_name=first_name,
+        middle_initial=middle_initial,
+        last_name=last_name,
+        phone=phone,
+        role=UserRole.ADMINISTRATIVE_STAFF,
     )
 
 
@@ -31,6 +46,15 @@ def update_user(*, user: User, data: dict) -> User:
 
 @transaction.atomic
 def assign_role(*, user: User, role: str) -> User:
+    if (user.role in RESIDENT_ROLES) != (role in RESIDENT_ROLES):
+        raise ValidationError(
+            {
+                "role": "Roles can't be changed between resident-side (resident, board "
+                        "member) and staff-side (administrative staff, user administrator). "
+                        "Residents join through the application flow; staff accounts are "
+                        "created by a user administrator."
+            }
+        )
     user.role = role
     user.save(update_fields=["role", "updated_at"])
     return user

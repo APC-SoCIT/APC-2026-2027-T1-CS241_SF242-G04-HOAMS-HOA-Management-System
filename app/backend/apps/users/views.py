@@ -8,30 +8,23 @@ from apps.users.selectors import get_user_by_id, list_users
 from apps.users.serializers import (
     LoginSerializer,
     RoleUpdateSerializer,
-    SignupSerializer,
+    StaffAccountCreateSerializer,
     UserSerializer,
     UserUpdateSerializer,
 )
 from apps.users.services import assign_role, deactivate_user, update_user
 
 
-class SignupView(generics.CreateAPIView):
-    # AllowAny + defaults role to "resident" is a starting point for getting
-    # auth working end to end. Before this is exposed publicly, restrict who
-    # can create staff/board/admin accounts directly (route residents through
-    # the future registration-application flow instead of this endpoint).
-    serializer_class = SignupSerializer
-    permission_classes = [permissions.AllowAny]
+class StaffAccountCreateView(generics.CreateAPIView):
+    serializer_class = StaffAccountCreateSerializer
+    permission_classes = [IsUserAdministrator]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        token, _ = Token.objects.get_or_create(user=user)
-        return Response(
-            {"user": UserSerializer(user).data, "token": token.key},
-            status=status.HTTP_201_CREATED,
-        )
+        # No token: the account belongs to the new staff member, not the caller.
+        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
 class LoginView(APIView):

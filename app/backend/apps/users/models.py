@@ -10,6 +10,8 @@ class UserRole(models.TextChoices):
     BOARD_MEMBER = "board_member", "Board Member"
     USER_ADMINISTRATOR = "user_administrator", "User Administrator"
 
+RESIDENT_ROLES = frozenset({UserRole.RESIDENT, UserRole.BOARD_MEMBER})
+
 
 class UserStatus(models.TextChoices):
     ACTIVE = "active", "Active"

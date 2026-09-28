@@ -2,7 +2,7 @@ from django.contrib.auth import authenticate
 from rest_framework import serializers
 
 from apps.users.models import User, UserRole
-from apps.users.services import register_user
+from apps.users.services import create_staff_account
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -15,16 +15,15 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class SignupSerializer(serializers.ModelSerializer):
+class StaffAccountCreateSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
 
     class Meta:
         model = User
-        fields = ["email", "password", "first_name", "last_name", "middle_initial", "phone", "role"]
-        extra_kwargs = {"role": {"required": False}}
+        fields = ["email", "password", "first_name", "middle_initial", "last_name", "phone"]
 
     def create(self, validated_data):
-        return register_user(**validated_data)
+        return create_staff_account(**validated_data)
 
 
 class LoginSerializer(serializers.Serializer):
