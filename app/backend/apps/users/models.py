@@ -10,7 +10,6 @@ class UserRole(models.TextChoices):
     BOARD_MEMBER = "board_member", "Board Member"
     USER_ADMINISTRATOR = "user_administrator", "User Administrator"
 
-
 RESIDENT_ROLES = frozenset({UserRole.RESIDENT, UserRole.BOARD_MEMBER})
 
 
@@ -21,6 +20,8 @@ class UserStatus(models.TextChoices):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
+    Role = UserRole
+
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
