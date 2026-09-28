@@ -24,22 +24,25 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(max_length=30, blank=True)
 
     role = models.CharField(max_length=30, choices=UserRole.choices)
-    status = models.CharField(
-        max_length=20, choices=UserStatus.choices, default=UserStatus.ACTIVE
-    )
+    status = models.CharField(max_length=20, choices=UserStatus.choices, default=UserStatus.ACTIVE)
 
     is_active = models.BooleanField(default=True)
-    is_staff = models.BooleanField(default=False)
-    date_joined = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     objects = UserManager()
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
 
+    STAFF_ROLES = {UserRole.ADMINISTRATIVE_STAFF, UserRole.BOARD_MEMBER, UserRole.USER_ADMINISTRATOR}
+
     class Meta:
         db_table = "users"
 
     def __str__(self):
         return self.email
+
+    @property
+    def is_staff(self) -> bool:
+        return self.role in self.STAFF_ROLES
