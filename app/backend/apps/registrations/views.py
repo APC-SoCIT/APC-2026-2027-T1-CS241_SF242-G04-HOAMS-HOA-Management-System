@@ -1,0 +1,98 @@
+from django.http import FileResponse
+from rest_framework import generics, permissions, status
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from apps.registrations.selectors import get_application, list_applications, list_claimable_properties
+from apps.registrations.serializers import (
+    ApplicationReceiptSerializer,
+    ApplicationSerializer,
+    ApplicationSubmitSerializer,
+    ClaimableUnitSerializer,
+    RejectSerializer,
+)
+from apps.registrations.services import (
+    approve_application,
+    reject_application,
+    submit_application,
+)
+from apps.users.permissions import IsStaffRole
+
+
+class ClaimableUnitListView(generics.ListAPIView):
+    # Public. Exposes only id and unit_number of units that have no owner.
+    serializer_class = ClaimableUnitSerializer
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    pagination_class = None
+
+    def get_queryset(self):
+        return list_claimable_properties()
+
+
+class ApplicationSubmitView(APIView):
+    permission_classes = [permissions.AllowAny]
+    # Without this, a stale or invalid Authorization header from the frontend
+    # gets a 401 even though the endpoint is public.
+    authentication_classes = []
+    parser_classes = [MultiPartParser, FormParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "registration_submit"
+
+    def post(self, request):
+        serializer = ApplicationSubmitSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        application = submit_application(**serializer.validated_data)
+        return Response(
+            ApplicationReceiptSerializer(application).data, status=status.HTTP_201_CREATED
+        )
+
+
+class ApplicationListView(generics.ListAPIView):
+    serializer_class = ApplicationSerializer
+    permission_classes = [IsStaffRole]
+
+    def get_queryset(self):
+        return list_applications(status=self.request.query_params.get("status"))
+
+
+class ApplicationDetailView(generics.RetrieveAPIView):
+    serializer_class = ApplicationSerializer
+    permission_classes = [IsStaffRole]
+
+    def get_object(self):
+        return get_application(application_id=self.kwargs["pk"])
+
+
+class ApplicationIdDocumentView(APIView):
+    permission_classes = [IsStaffRole]
+
+    def get(self, request, pk):
+        application = get_application(application_id=pk)
+        response = FileResponse(application.id_document.open("rb"))
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+class ApplicationApproveView(APIView):
+    permission_classes = [IsStaffRole]
+
+    def post(self, request, pk):
+        application = approve_application(application_id=pk, reviewer=request.user)
+        return Response(ApplicationSerializer(application, context={"request": request}).data)
+
+
+class ApplicationRejectView(APIView):
+    permission_classes = [IsStaffRole]
+
+    def post(self, request, pk):
+        serializer = RejectSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        application = reject_application(
+            application_id=pk,
+            reviewer=request.user,
+            reason=serializer.validated_data["reason"],
+        )
+        return Response(ApplicationSerializer(application, context={"request": request}).data)
