@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Home, Bell, CheckCircle2 } from "lucide-react";
 import Sidebar from "../../components/admin/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
@@ -313,7 +314,14 @@ export default function AdminDashboard() {
       <div className="flex gap-3 sm:gap-4">
         <Sidebar active={active} onChange={setActive} />
 
-        <main className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
+        <motion.main 
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: 0.25,
+          ease: "easeOut",
+        }}
+        className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
           <Header residentName="Admin" />
 
           <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
@@ -335,7 +343,7 @@ export default function AdminDashboard() {
               <ConcernsCard />
             </div>
           </div>
-        </main>
+        </motion.main>
       </div>
     </div>
   );
