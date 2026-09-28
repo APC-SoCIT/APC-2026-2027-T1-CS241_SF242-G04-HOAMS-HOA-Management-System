@@ -13,13 +13,16 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import Sidebar from "../../components/admin/sidebar-admin";
+import Sidebar from "../../components/admin_board/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
 
 const RESIDENTS = [
   {
     id: 1,
-    name: "Eleanor Pena",
+    fname: "Eleanor",
+    mi: "M.",
+    lname: "Pena",
+    email: "eleanor.pena@email.com",
     unit: "#01",
     address: "Blk 3 Lot 5, Phase 15",
     registered: "02/05/2024",
@@ -28,7 +31,10 @@ const RESIDENTS = [
   },
   {
     id: 2,
-    name: "Jessia Rose",
+    fname: "Jessia",
+    mi: "R.",
+    lname: "Rose",
+    email: "jessia.rose@email.com",
     unit: "#10",
     address: "Blk 3 Lot 5, Phase 15",
     registered: "03/04/2024",
@@ -37,7 +43,10 @@ const RESIDENTS = [
   },
   {
     id: 3,
-    name: "Jenny Wilson",
+    fname: "Jenny",
+    mi: "L.",
+    lname: "Wilson",
+    email: "jenny.wilson@email.com",
     unit: "#04",
     address: "Blk 4 Lot 2, Phase 17",
     registered: "12/05/2024",
@@ -46,7 +55,10 @@ const RESIDENTS = [
   },
   {
     id: 4,
-    name: "Guy Hawkins",
+    fname: "Guy",
+    mi: "R.",
+    lname: "Hawkins",
+    email: "guy.hawkins@email.com",
     unit: "#03",
     address: "Blk 4 Lot 2, Phase 17",
     registered: "03/05/2024",
@@ -55,7 +67,10 @@ const RESIDENTS = [
   },
   {
     id: 5,
-    name: "Jacob Jones",
+    fname: "Jacob",
+    mi: "J.",
+    lname: "Jones",
+    email: "jacob.jones@email.com",
     unit: "#15",
     address: "Blk 2 Lot 9, Phase 19",
     registered: "12/05/2024",
@@ -64,7 +79,10 @@ const RESIDENTS = [
   },
   {
     id: 6,
-    name: "Cora Bautista",
+    fname: "Cora",
+    mi: "B.",
+    lname: "Bautista",
+    email: "cora.bautista@email.com",
     unit: "#15",
     address: "Blk 2 Lot 9, Phase 19",
     registered: "12/05/2024",
@@ -73,7 +91,10 @@ const RESIDENTS = [
   },
   {
     id: 7,
-    name: "Jane Cooper",
+    fname: "Jane",
+    mi: "C.",
+    lname: "Cooper",
+    email: "jane.cooper@email.com",
     unit: "#01",
     address: "Blk 1 Lot 4, Phase 19",
     registered: "12/03/2024",
@@ -82,7 +103,10 @@ const RESIDENTS = [
   },
   {
     id: 8,
-    name: "Floyd Miles",
+    fname: "Floyd",
+    mi: "M.",
+    lname: "Miles",
+    email: "floyd.miles@email.com",
     unit: "#11",
     address: "Blk 3 Lot 5, Phase 15",
     registered: "03/05/2024",
@@ -91,7 +115,10 @@ const RESIDENTS = [
   },
   {
     id: 9,
-    name: "Andres Reyes",
+    fname: "Andres",
+    mi: "R.",
+    lname: "Reyes",
+    email: "andres.reyes@email.com",
     unit: "#11",
     address: "Blk 3 Lot 5, Phase 15",
     registered: "03/05/2024",
@@ -103,7 +130,10 @@ const RESIDENTS = [
 const PENDING_RESIDENTS = [
   {
     id: 101,
-    name: "John Dela Cruz",
+    fname: "John",
+    mi: "D.",
+    lname: "Dela Cruz",
+    email: "john.delacruz@email.com",
     unit: "#12",
     address: "Blk 3 Lot 8, Phase 15",
     registered: "09/27/2026",
@@ -113,7 +143,10 @@ const PENDING_RESIDENTS = [
   },
   {
     id: 102,
-    name: "Maria Santos",
+    fname: "Maria",
+    mi: "S.",
+    lname: "Santos",
+    email: "maria.santos@email.com",
     unit: "#08",
     address: "Blk 2 Lot 4, Phase 17",
     registered: "09/26/2026",
@@ -122,7 +155,10 @@ const PENDING_RESIDENTS = [
   },
   {
     id: 103,
-    name: "Alex Reyes",
+    fname: "Alex",
+    mi: "R.",
+    lname: "Reyes",
+    email: "alex.reyes@email.com",
     unit: "#21",
     address: "Blk 5 Lot 3, Phase 19",
     registered: "09/26/2026",
@@ -131,7 +167,10 @@ const PENDING_RESIDENTS = [
   },
   {
     id: 104,
-    name: "Sofia Garcia",
+    fname: "Sofia",
+    mi: "G.",
+    lname: "Garcia",
+    email: "sofia.garcia@email.com",
     unit: "#06",
     address: "Blk 1 Lot 7, Phase 21",
     registered: "09/25/2026",
@@ -140,7 +179,10 @@ const PENDING_RESIDENTS = [
   },
   {
     id: 105,
-    name: "Daniel Cruz",
+    fname: "Daniel",
+    mi: "C.",
+    lname: "Cruz",
+    email: "daniel.cruz@email.com",
     unit: "#14",
     address: "Blk 4 Lot 6, Phase 27",
     registered: "09/25/2026",
@@ -151,93 +193,37 @@ const PENDING_RESIDENTS = [
 
 const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
 
-function initials(name) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+function getFullName(resident) {
+  return `${resident.fname} ${resident.mi} ${resident.lname}`;
 }
 
-function RoleBadge({ role, isEditing, onClick }) {
+function initials(resident) {
+  return `${resident.fname?.[0] || ""}${resident.lname?.[0] || ""}`.toUpperCase();
+}
+
+function RoleBadge({ role }) {
   const isAdmin = role === "admin";
+  const isBoard = role === "board";
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`group flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-all ${
+    <div
+      className={`flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium ${
         isAdmin
-          ? "border-[#D8D9F2] bg-[#F0F1FB] text-[#2E3192] hover:border-[#C9CAE9] hover:bg-[#E7E8F7]"
-          : "border-[#E1E3E8] bg-[#F7F8FA] text-gray-600 hover:border-[#D4D6DD] hover:bg-[#F0F1F4]"
+          ? "border-[#D8D9F2] bg-[#F0F1FB] text-[#2E3192]"
+          : isBoard
+          ? "border-[#E8D98A] bg-[#FFF9D9] text-[#6F5B00]"
+          : "border-[#E1E3E8] bg-[#F7F8FA] text-gray-600"
       }`}
     >
-      {isAdmin ? (
+      {isAdmin || isBoard ? (
         <ShieldCheck size={13} strokeWidth={1.8} />
       ) : (
         <UserRound size={13} strokeWidth={1.8} />
       )}
 
-      <span>{isAdmin ? "Admin" : "Resident"}</span>
-
-      <ChevronDown
-        size={12}
-        strokeWidth={2}
-        className={`transition-transform ${
-          isEditing ? "rotate-180" : ""
-        }`}
-      />
-    </button>
-  );
-}
-
-function RoleDropdown({ currentRole, onSelect }) {
-  return (
-    <div className="absolute left-0 top-full z-30 mt-2 w-36 overflow-hidden rounded-2xl border border-[#D9DBE5] bg-white p-1.5 shadow-xl">
-      <button
-        type="button"
-        onClick={() => onSelect("resident")}
-        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${
-          currentRole === "resident"
-            ? "bg-[#F1F2F7] text-[#2E3192]"
-            : "text-gray-600 hover:bg-[#F7F8FA]"
-        }`}
-      >
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-gray-500">
-          <UserRound size={14} />
-        </div>
-
-        <div className="flex-1">
-          <p className="font-medium">Resident</p>
-        </div>
-
-        {currentRole === "resident" && (
-          <Check size={14} className="text-[#2E3192]" />
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelect("admin")}
-        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${
-          currentRole === "admin"
-            ? "bg-[#F1F2F7] text-[#2E3192]"
-            : "text-gray-600 hover:bg-[#F7F8FA]"
-        }`}
-      >
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EEF0FA] text-[#2E3192]">
-          <ShieldCheck size={14} />
-        </div>
-
-        <div className="flex-1">
-          <p className="font-medium">Admin</p>
-        </div>
-
-        {currentRole === "admin" && (
-          <Check size={14} className="text-[#2E3192]" />
-        )}
-      </button>
+      <span>
+        {isAdmin ? "Admin" : isBoard ? "Board" : "Resident"}
+      </span>
     </div>
   );
 }
@@ -252,7 +238,20 @@ function ResidentsPanel() {
   const [page, setPage] = useState(1);
   const [reviewingResident, setReviewingResident] = useState(null);
   const [viewingImage, setViewingImage] = useState(false);
-  const [editingRoleId, setEditingRoleId] = useState(null);
+
+  const [editingResident, setEditingResident] = useState(null);
+  const [deletingResident, setDeletingResident] = useState(null);
+
+  const [editForm, setEditForm] = useState({
+    fname: "",
+    mi: "",
+    lname: "",
+    email: "",
+    unit: "",
+    address: "",
+    registered: "",
+    phone: "",
+  });
 
   const currentData =
     activeTab === "pending" ? pendingResidents : residents;
@@ -275,28 +274,6 @@ function ResidentsPanel() {
         ? prev.filter((x) => x !== id)
         : [...prev, id]
     );
-  };
-
-  const updateRole = (residentId, updatedRole) => {
-    if (activeTab === "pending") {
-      setPendingResidents((prev) =>
-        prev.map((resident) =>
-          resident.id === residentId
-            ? { ...resident, role: updatedRole }
-            : resident
-        )
-      );
-    } else {
-      setResidents((prev) =>
-        prev.map((resident) =>
-          resident.id === residentId
-            ? { ...resident, role: updatedRole }
-            : resident
-        )
-      );
-    }
-
-    setEditingRoleId(null);
   };
 
   const acceptResident = () => {
@@ -347,11 +324,66 @@ function ResidentsPanel() {
     setActiveTab(tab);
     setSelected([]);
     setPage(1);
-    setEditingRoleId(null);
+  };
+
+  const openEdit = (resident) => {
+    setEditingResident(resident);
+
+    setEditForm({
+      fname: resident.fname,
+      mi: resident.mi,
+      lname: resident.lname,
+      email: resident.email,
+      unit: resident.unit,
+      address: resident.address,
+      registered: resident.registered,
+      phone: resident.phone,
+    });
+  };
+
+  const handleEditChange = (field, value) => {
+    setEditForm((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const saveEdit = () => {
+    if (!editingResident) return;
+
+    setResidents((prev) =>
+      prev.map((resident) =>
+        resident.id === editingResident.id
+          ? {
+              ...resident,
+              ...editForm,
+            }
+          : resident
+      )
+    );
+
+    setEditingResident(null);
+  };
+
+  const confirmDelete = () => {
+    if (!deletingResident) return;
+
+    setResidents((prev) =>
+      prev.filter(
+        (resident) => resident.id !== deletingResident.id
+      )
+    );
+
+    setSelected((prev) =>
+      prev.filter((id) => id !== deletingResident.id)
+    );
+
+    setDeletingResident(null);
   };
 
   const columns = [
     "RESIDENT NAME",
+    "EMAIL ADDRESS",
     "UNIT NO.",
     "ADDRESS",
     "DATE REGISTERED",
@@ -489,7 +521,7 @@ function ResidentsPanel() {
           )}
 
           <div className="overflow-x-auto rounded-2xl">
-            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
               <thead>
                 <tr className="bg-[#2E3192] text-xs uppercase tracking-wide text-white">
                   <th className="w-10 px-5 py-3">
@@ -515,8 +547,6 @@ function ResidentsPanel() {
               <tbody>
                 {currentData.map((resident, i) => {
                   const isSelected = selected.includes(resident.id);
-                  const isEditingRole =
-                    editingRoleId === resident.id;
 
                   return (
                     <tr
@@ -549,13 +579,24 @@ function ResidentsPanel() {
                                 ],
                             }}
                           >
-                            {initials(resident.name)}
+                            {initials(resident)}
                           </div>
 
-                          <span className="whitespace-nowrap font-medium text-[#1A1A2E]">
-                            {resident.name}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="block whitespace-nowrap font-medium text-[#1A1A2E]">
+                              {getFullName(resident)}
+                            </span>
+
+                            <span className="text-[10px] text-gray-400">
+                              {resident.fname} {resident.mi}{" "}
+                              {resident.lname}
+                            </span>
+                          </div>
                         </div>
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                        {resident.email}
                       </td>
 
                       <td className="px-3 py-3.5 text-gray-500">
@@ -574,25 +615,8 @@ function ResidentsPanel() {
                         {resident.phone}
                       </td>
 
-                      <td className="relative px-3 py-3.5">
-                        <RoleBadge
-                          role={resident.role}
-                          isEditing={isEditingRole}
-                          onClick={() =>
-                            setEditingRoleId(
-                              isEditingRole ? null : resident.id
-                            )
-                          }
-                        />
-
-                        {isEditingRole && (
-                          <RoleDropdown
-                            currentRole={resident.role}
-                            onSelect={(role) =>
-                              updateRole(resident.id, role)
-                            }
-                          />
-                        )}
+                      <td className="px-3 py-3.5">
+                        <RoleBadge role={resident.role} />
                       </td>
 
                       <td className="px-3 py-3.5">
@@ -602,7 +626,6 @@ function ResidentsPanel() {
                             onClick={() => {
                               setReviewingResident(resident);
                               setViewingImage(false);
-                              setEditingRoleId(null);
                             }}
                             className="flex items-center gap-1.5 rounded-full bg-[#2E3192] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
                           >
@@ -614,6 +637,9 @@ function ResidentsPanel() {
                             <button
                               type="button"
                               aria-label="Delete"
+                              onClick={() =>
+                                setDeletingResident(resident)
+                              }
                               className="transition-colors hover:text-rose-600"
                             >
                               <Trash2
@@ -625,6 +651,7 @@ function ResidentsPanel() {
                             <button
                               type="button"
                               aria-label="Edit"
+                              onClick={() => openEdit(resident)}
                               className="transition-colors hover:text-[#2E3192]"
                             >
                               <Pencil
@@ -758,12 +785,12 @@ function ResidentsPanel() {
                     ],
                 }}
               >
-                {initials(reviewingResident.name)}
+                {initials(reviewingResident)}
               </div>
 
               <div>
                 <p className="font-semibold text-[#1A1A2E]">
-                  {reviewingResident.name}
+                  {getFullName(reviewingResident)}
                 </p>
 
                 <p className="text-xs text-gray-500">
@@ -775,11 +802,51 @@ function ResidentsPanel() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  First Name
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
+                  {reviewingResident.fname}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Middle Initial
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
+                  {reviewingResident.mi}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Last Name
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
+                  {reviewingResident.lname}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
                   Unit No.
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
                   {reviewingResident.unit}
+                </p>
+              </div>
+
+              <div className="sm:col-span-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Email Address
+                </p>
+
+                <p className="mt-1 break-all text-sm font-medium text-[#1A1A2E]">
+                  {reviewingResident.email}
                 </p>
               </div>
 
@@ -793,6 +860,16 @@ function ResidentsPanel() {
                 </p>
               </div>
 
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Phone
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
+                  {reviewingResident.phone}
+                </p>
+              </div>
+
               <div className="sm:col-span-2">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
                   Address
@@ -803,27 +880,13 @@ function ResidentsPanel() {
                 </p>
               </div>
 
-              <div className="sm:col-span-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                  Phone
-                </p>
-
-                <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.phone}
-                </p>
-              </div>
-
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
                   Role
                 </p>
 
                 <div className="mt-1">
-                  <RoleBadge
-                    role={reviewingResident.role}
-                    isEditing={false}
-                    onClick={() => {}}
-                  />
+                  <RoleBadge role={reviewingResident.role} />
                 </div>
               </div>
             </div>
@@ -905,12 +968,290 @@ function ResidentsPanel() {
 
             <img
               src={reviewingResident.submittedImage}
-              alt={`Submitted document of ${reviewingResident.name}`}
+              alt={`Submitted document of ${getFullName(
+                reviewingResident
+              )}`}
               className="max-h-[82vh] max-w-full rounded-2xl object-contain"
             />
           </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {editingResident && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl"
+            >
+              <div className="mb-5 flex items-start justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-[#1A1A2E]">
+                    Edit Account
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    Update the resident's account information.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setEditingResident(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    First Name
+                  </label>
+
+                  <input
+                    value={editForm.fname}
+                    onChange={(e) =>
+                      handleEditChange("fname", e.target.value)
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Middle Initial
+                  </label>
+
+                  <input
+                    value={editForm.mi}
+                    onChange={(e) =>
+                      handleEditChange("mi", e.target.value)
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Last Name
+                  </label>
+
+                  <input
+                    value={editForm.lname}
+                    onChange={(e) =>
+                      handleEditChange("lname", e.target.value)
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Unit No.
+                  </label>
+
+                  <input
+                    value={editForm.unit}
+                    onChange={(e) =>
+                      handleEditChange("unit", e.target.value)
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Email Address
+                  </label>
+
+                  <input
+                    type="email"
+                    value={editForm.email}
+                    onChange={(e) =>
+                      handleEditChange("email", e.target.value)
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Address
+                  </label>
+
+                  <input
+                    value={editForm.address}
+                    onChange={(e) =>
+                      handleEditChange("address", e.target.value)
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Date Registered
+                  </label>
+
+                  <input
+                    value={editForm.registered}
+                    onChange={(e) =>
+                      handleEditChange(
+                        "registered",
+                        e.target.value
+                      )
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Phone
+                  </label>
+
+                  <input
+                    value={editForm.phone}
+                    onChange={(e) =>
+                      handleEditChange("phone", e.target.value)
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                    Role
+                  </label>
+
+                  <div className="mt-1">
+                    <RoleBadge role={editingResident.role} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setEditingResident(null)}
+                  className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={saveEdit}
+                  className="rounded-full bg-[#2E3192] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {deletingResident && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+            >
+              <div className="mb-5 flex items-start justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-[#1A1A2E]">
+                    Delete Account
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    This action will permanently remove the account.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDeletingResident(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="rounded-2xl bg-[#F5F6FA] p-4">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold text-white"
+                    style={{
+                      backgroundColor:
+                        AVATAR_COLORS[
+                          deletingResident.id %
+                            AVATAR_COLORS.length
+                        ],
+                    }}
+                  >
+                    {initials(deletingResident)}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-[#1A1A2E]">
+                      {getFullName(deletingResident)}
+                    </p>
+
+                    <p className="truncate text-xs text-gray-500">
+                      {deletingResident.email}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-4 text-xs leading-5 text-gray-500">
+                Are you sure you want to delete this account? The
+                resident will be removed from the registered
+                residents list.
+              </p>
+
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setDeletingResident(null)}
+                  className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={confirmDelete}
+                  className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700"
+                >
+                  <Trash2 size={14} />
+                  Delete Account
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -929,14 +1270,15 @@ export default function ResidentsListPage() {
       <div className="sticky flex gap-3 sm:gap-4">
         <Sidebar />
 
-        <motion.main 
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          duration: 0.25,
-          ease: "easeOut",
-        }}
-        className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
+        <motion.main
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.25,
+            ease: "easeOut",
+          }}
+          className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6"
+        >
           <ResidentsPanel />
         </motion.main>
       </div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Home, Bell, CheckCircle2 } from "lucide-react";
-import Sidebar from "../../components/admin/sidebar-admin";
+import Sidebar from "../../components/admin_board/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
 
 const ANNOUNCEMENTS = [
