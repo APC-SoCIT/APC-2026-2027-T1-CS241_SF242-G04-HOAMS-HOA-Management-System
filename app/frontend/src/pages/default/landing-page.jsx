@@ -352,6 +352,13 @@ function Hero() {
           >
             Register Account
           </button>
+
+          <button
+            onClick={() => navigate("/registration-status")}
+            className="w-full rounded-md border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 sm:w-auto"
+          >
+            Registration Status
+          </button>
         </div>
       </div>
     </section>

@@ -238,7 +238,6 @@ function PasswordStep({ data, setData, onNext, onBack, isPasswordLocked }) {
         <button
           type="button"
           onClick={onBack}
-          /* REMOVED disabled={isPasswordLocked} from here */
           className="w-full rounded-2xl border border-gray-200 bg-white px-8 py-3.5 text-sm font-bold text-gray-500 transition-colors hover:bg-gray-50 sm:w-auto"
         >
           Back
