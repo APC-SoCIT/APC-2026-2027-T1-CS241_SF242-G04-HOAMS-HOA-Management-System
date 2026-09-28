@@ -42,9 +42,14 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'apps.users',
+    'apps.units',
+    'apps.residents',
+    'apps.registrations',
 ]
 
 AUTH_USER_MODEL = "users.User"
+
+PRIVATE_MEDIA_ROOT = f"https://{config('PROJECT_ID')}.supabase.co/storage/v1/object/authenticated"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -53,6 +58,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "DEFAULT_THROTTLE_RATES": {
+        "registration_submit": "5/hour",
+    },
 }
 
 MIDDLEWARE = [
