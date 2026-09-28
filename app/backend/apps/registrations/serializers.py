@@ -20,6 +20,7 @@ class ClaimableUnitSerializer(serializers.ModelSerializer):
 class ApplicationSubmitSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
+    middle_initial = serializers.CharField(max_length=4)
     email = serializers.EmailField()
     phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     password = serializers.CharField(
@@ -36,9 +37,7 @@ class ApplicationSubmitSerializer(serializers.Serializer):
         if get_user_by_email(email=value) is not None:
             raise serializers.ValidationError("An account with this email already exists.")
         if pending_application_exists(email=value):
-            raise serializers.ValidationError(
-                "An application for this email is already pending review."
-            )
+            raise serializers.ValidationError("An application for this email is already pending review.")
         return value
 
     def validate_password(self, value):
@@ -61,7 +60,7 @@ class ApplicationReceiptSerializer(serializers.ModelSerializer):
 
 
 class ApplicationSerializer(serializers.ModelSerializer):
-    """What staff see. Never exposes password_hash or the raw file path."""
+    """What staff see. Never exposes password or the raw file path."""
 
     unit = serializers.SerializerMethodField()
     reviewed_by = serializers.SerializerMethodField()
@@ -70,7 +69,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
     class Meta:
         model = RegistrationApplication
         fields = [
-            "id", "first_name", "last_name", "email", "phone", "unit",
+            "id", "first_name", "last_name", "middle_initial", "email", "phone", "unit",
             "id_document_url", "status", "submitted_at",
             "reviewed_by", "reviewed_at", "rejection_reason",
         ]
@@ -87,9 +86,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
     def get_id_document_url(self, obj):
         # Points at the staff-only download endpoint, not at the file itself.
         request = self.context["request"]
-        return request.build_absolute_uri(
-            reverse("registrations:application-id-document", args=[obj.pk])
-        )
+        return request.build_absolute_uri(reverse("registrations:application-id-document", args=[obj.pk]))
 
 
 class RejectSerializer(serializers.Serializer):

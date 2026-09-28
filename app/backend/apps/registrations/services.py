@@ -18,12 +18,13 @@ def _ensure_pending(application: RegistrationApplication) -> None:
 
 @transaction.atomic
 def submit_application(
-    *, first_name, last_name, email, password, unit, id_document, phone=""
+    *, first_name, last_name, middle_initial, email, password, unit, id_document, phone=""
 ) -> RegistrationApplication:
     try:
         return RegistrationApplication.objects.create(
             first_name=first_name,
             last_name=last_name,
+            middle_initial=middle_initial
             email=email,
             phone=phone,
             password_hash=make_password(password),
@@ -59,6 +60,7 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
         password=None,
         first_name=application.first_name,
         last_name=application.last_name,
+        middle_initial=application.middle_initial,
         phone=application.phone,
         role=UserRole.RESIDENT,
     )
@@ -91,7 +93,5 @@ def reject_application(*, application_id: int, reviewer: User, reason: str) -> R
     application.reviewed_by = reviewer
     application.reviewed_at = timezone.now()
     application.rejection_reason = reason
-    application.save(
-        update_fields=["status", "reviewed_by", "reviewed_at", "rejection_reason"]
-    )
+    application.save(update_fields=["status", "reviewed_by", "reviewed_at", "rejection_reason"])
     return application

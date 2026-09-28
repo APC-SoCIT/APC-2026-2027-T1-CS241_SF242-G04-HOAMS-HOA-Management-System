@@ -19,8 +19,9 @@ class UserStatus(models.TextChoices):
 
 class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
-    first_name = models.CharField(max_length=150, blank=True)
-    last_name = models.CharField(max_length=150, blank=True)
+    first_name = models.CharField(max_length=150)
+    last_name = models.CharField(max_length=150)
+    middle_initial = models.CharField(max_length=4, blank=True)
     phone = models.CharField(max_length=30, blank=True)
 
     role = models.CharField(max_length=30, choices=UserRole.choices)

@@ -4,12 +4,13 @@ from apps.users.models import User, UserStatus
 
 
 @transaction.atomic
-def register_user(*, email, password, first_name="", last_name="", phone="", role="resident"):
+def register_user(*, email, password, first_name="", last_name="", middle_initial="", phone="", role="resident"):
     return User.objects.create_user(
         email=email,
         password=password,
         first_name=first_name,
         last_name=last_name,
+        middle_initial=middle_initial
         phone=phone,
         role=role,
     )
@@ -17,7 +18,7 @@ def register_user(*, email, password, first_name="", last_name="", phone="", rol
 
 @transaction.atomic
 def update_user(*, user: User, data: dict) -> User:
-    allowed_fields = ["first_name", "last_name", "phone"]
+    allowed_fields = ["first_name", "last_name", "middle_initial", "phone"]
     updated_fields = []
     for field in allowed_fields:
         if field in data:

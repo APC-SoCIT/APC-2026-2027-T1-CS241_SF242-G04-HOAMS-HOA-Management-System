@@ -23,6 +23,7 @@ def id_document_upload_to(instance, filename):
 class RegistrationApplication(models.Model):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
+    middle_initial = models.CharField(max_length=4, blank=True)
     email = models.EmailField()
     phone = models.CharField(max_length=30, blank=True)
     password = models.CharField(max_length=255)
@@ -30,9 +31,7 @@ class RegistrationApplication(models.Model):
     unit = models.ForeignKey("properties.Unit", null=True, blank=True, on_delete=models.SET_NULL, related_name="registration_applications")
     id_document = models.ImageField(upload_to=id_document_upload_to, storage=get_private_storage, max_length=500)
 
-    status = models.CharField(
-        max_length=20, choices=ApplicationStatus.choices, default=ApplicationStatus.PENDING
-    )
+    status = models.CharField(max_length=20, choices=ApplicationStatus.choices, default=ApplicationStatus.PENDING)
     submitted_at = models.DateTimeField(auto_now_add=True)
     # PROTECT: users are deactivated, never hard-deleted, so review history stays intact.
     reviewed_by = models.ForeignKey(

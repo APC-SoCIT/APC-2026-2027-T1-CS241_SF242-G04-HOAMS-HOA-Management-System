@@ -9,7 +9,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "email", "first_name", "last_name", "phone",
+            "id", "email", "first_name", "last_name", "middle_initial", "phone",
             "role", "status", "is_active", "date_joined",
         ]
         read_only_fields = fields
@@ -20,7 +20,7 @@ class SignupSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["email", "password", "first_name", "last_name", "phone", "role"]
+        fields = ["email", "password", "first_name", "last_name", "middle_initial", "phone", "role"]
         extra_kwargs = {"role": {"required": False}}
 
     def create(self, validated_data):
