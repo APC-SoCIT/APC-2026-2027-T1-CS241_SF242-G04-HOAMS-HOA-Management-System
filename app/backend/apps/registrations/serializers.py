@@ -11,10 +11,10 @@ from apps.users.selectors import get_user_by_email
 MAX_ID_DOCUMENT_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
-class ClaimableUnitSerializer(serializers.ModelSerializer):
+class ClaimablePropertySerializer(serializers.ModelSerializer):
     class Meta:
         model = Property
-        fields = ["id", "unit_number"]
+        fields = ["id", "block_and_lot"]
 
 
 class ApplicationSubmitSerializer(serializers.Serializer):
@@ -78,7 +78,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
     def get_unit(self, obj):
         if obj.unit is None:
             return None
-        return {"id": obj.unit_id, "unit_number": obj.unit.unit_number}
+        return {"id": obj.unit, "block_and_lot": obj.unit.block_and_lot}
 
     def get_reviewed_by(self, obj):
         return obj.reviewed_by.email if obj.reviewed_by else None

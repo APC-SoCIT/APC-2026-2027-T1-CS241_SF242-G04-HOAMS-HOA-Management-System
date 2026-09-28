@@ -5,7 +5,7 @@ from apps.registrations.models import ApplicationStatus, RegistrationApplication
 
 
 def list_claimable_properties():
-    return Property.objects.filter(owner__isnull=True).order_by("unit_number")
+    return Property.objects.filter(owner__isnull=True).order_by("block_and_lot")
 
 
 def pending_application_exists(*, email: str) -> bool:

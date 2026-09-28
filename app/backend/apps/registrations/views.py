@@ -10,7 +10,7 @@ from apps.registrations.serializers import (
     ApplicationReceiptSerializer,
     ApplicationSerializer,
     ApplicationSubmitSerializer,
-    ClaimableUnitSerializer,
+    ClaimablePropertySerializer,
     RejectSerializer,
 )
 from apps.registrations.services import (
@@ -23,7 +23,7 @@ from apps.users.permissions import IsStaffRole
 
 class ClaimableUnitListView(generics.ListAPIView):
     # Public. Exposes only id and unit_number of units that have no owner.
-    serializer_class = ClaimableUnitSerializer
+    serializer_class = ClaimablePropertySerializer
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
     pagination_class = None

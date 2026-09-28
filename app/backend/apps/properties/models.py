@@ -7,8 +7,8 @@ class OccupancyStatus(models.TextChoices):
 
 
 class Property(models.Model):
-    unit_number = models.CharField(max_length=20)
-    address = models.TextField()
+    block_and_lot = models.CharField(max_length=20)
+    street_address = models.TextField()
     owner = models.ForeignKey(
         "residents.Resident",
         null=True,
@@ -26,4 +26,4 @@ class Property(models.Model):
         db_table = "properties"
 
     def __str__(self):
-        return self.unit_number
+        return self.block_and_lot
