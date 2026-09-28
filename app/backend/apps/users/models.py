@@ -29,8 +29,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(max_length=30, blank=True)
 
     status = models.CharField(max_length=20, choices=UserStatus.choices, default=UserStatus.ACTIVE)
-
-    is_active = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -52,6 +50,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.role_assignments.filter(
             role__in=self.STAFF_ROLES
         ).exists()
+
+    @property
+    def is_active(self) -> bool:
+        return self.status == UserStatus.ACTIVE
 
 
 class UserRoleAssignment(models.Model):

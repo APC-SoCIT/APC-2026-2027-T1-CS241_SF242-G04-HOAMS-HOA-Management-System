@@ -7,8 +7,6 @@ class UserManager(BaseUserManager):
     def _create_user(self, email, password, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
-
-        extra_fields.pop("is_staff", None)
         
         email = self.normalize_email(email)
         user = self.model(email=email, **extra_fields)
