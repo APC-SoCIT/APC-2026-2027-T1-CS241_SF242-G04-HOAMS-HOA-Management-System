@@ -56,13 +56,15 @@ Table users {
   email varchar(255) [not null, unique]
   phone varchar(30) [unique]
   password varchar(255) [not null]
-  role role_name [not null]
   status user_status [not null, default: 'active']
   is_active boolean [default: true]
   created_at timestamp [not null, default: `now()`]
   updated_at timestamp [not null, default: `now()`]
+}
 
-  Note: 'One account table for every actor: resident, administrative staff, board member, and user administrator. role is a single value per account. Only resident and board_member roles live in the HOA and get a matching row in residents; administrative_staff and user_administrator are staff-side roles with no residency and are never linked as a unit owner or ticket filer.'
+Table user_roles {
+  user_id integer [not null]
+  role role_name [not null]
 }
 
 Table residents {
@@ -74,8 +76,6 @@ Table residents {
   move_in_date date
   created_at timestamp [not null, default: `now()`]
   updated_at timestamp [not null, default: `now()`]
-
-  Note: 'Extension table for the subset of users who live in the HOA: role resident or role board_member. administrative_staff and user_administrator accounts never get a row here and can never be set as units.owner_id or concern_tickets.resident_id. registration_application_id links back to the approved application that established this residency and is nullable to allow for residents or board members entered without going through that flow. mailing_address, move_in_date, emergency_contact_name, and emergency_contact_phone are resident-specific fields with no equivalent on the staff-side users row; the source document does not enumerate them, so treat this as a placeholder set to confirm with stakeholders. Staff review of a registration_applications row happens first: only once it is approved does the system create the users row (role resident) and this residents row together, so there is never a residents row for a pending or rejected application.'
 }
 
 Table registration_applications {
@@ -92,8 +92,6 @@ Table registration_applications {
   reviewed_by_id integer
   reviewed_at timestamp
   rejection_reason text
-
-  Note: 'Register User and Approve User Registration. unit_id links to the property or unit the applicant claims to own, matched against existing unit records. Approval creates a users row with role resident and a matching residents row, see residents.registration_application_id. Rejection and resubmission handling is not detailed in the source document.'
 }
 
 //// ------------------------------------------------------------
@@ -114,8 +112,6 @@ Table units {
   indexes {
     (unit_number, address) [unique]
   }
-
-  Note: 'Create Unit Record, Edit Unit Information, Delete Unit Record, and Register Unit For Rent, covered by is_for_rent, monthly_rent, and rent_listed_at. owner_id references residents, not users directly, since only people who live in the HOA (role resident or board_member) can own a unit. Deletion is permanent and would be recorded in audit_logs (commented out for now, see the Audit section).'
 }
 
 //// ------------------------------------------------------------
@@ -132,8 +128,6 @@ Table announcements {
   created_by_id integer [not null]
   created_at timestamp [not null, default: `now()`]
   updated_at timestamp [not null, default: `now()`]
-
-  Note: 'Create Announcements. Medium or high priority triggers the Notification Service on create; low priority publishes with no notification attempt. image_urls holds every attached image. Delivery logs live with the email and SMS providers rather than in this schema.'
 }
 
 Table announcement_versions {
@@ -146,8 +140,6 @@ Table announcement_versions {
   image_urls text[]
   edited_by_id integer [not null]
   edited_at timestamp [not null, default: `now()`]
-
-  Note: 'Snapshot of the announcement content, including image_urls, taken right before an edit overwrites the live row: the audit trail called for in Edit Announcements, alongside who made the change and when.'
 }
 
 Table announcement_views {
@@ -160,8 +152,6 @@ Table announcement_views {
   indexes {
     (announcement_id, user_id) [unique]
   }
-
-  Note: 'One row per resident per announcement, capturing the viewed flag and an optional reaction from View Announcements. Unregistered or external reads are not logged, per the source document.'
 }
 
 //// ------------------------------------------------------------
@@ -181,8 +171,6 @@ Table concern_tickets {
   created_at timestamp [not null, default: `now()`]
   updated_at timestamp [not null, default: `now()`]
   resolved_at timestamp
-
-  Note: 'Submit Concern Ticket and Update Concern Ticket. resident_id references residents, since only people living in the HOA file concern tickets; board members can file these too, in their capacity as residents. ai_suggested_category, ai_suggested_priority, and ai_analysis_summary capture the Generative AI output from Analyze and Categorize Concern; category and priority are the operative values staff route and resolve on. status and resolved_at reflect the current state; the full remarks and status history lives in ticket_updates. The specific bylaw sections the AI retrieved to reach ai_suggested_category/priority are recorded in concern_ticket_bylaw_citations. Resolution notifications go straight to the email and SMS providers rather than through a table in this schema.'
 }
 
 Table ticket_updates {
@@ -192,8 +180,6 @@ Table ticket_updates {
   remarks text [not null]
   status ticket_status [not null]
   created_at timestamp [not null, default: `now()`]
-
-  Note: 'Resolution history and thread for a concern ticket: one row per Save Updates or Mark as Resolved action, each with its own remarks and the status set at that point. Resolution-stage photographic proof attaches here, see ticket_attachments.update_id, rather than to the ticket as a whole, since a ticket can go through more than one round of updates.'
 }
 
 Table ticket_attachments {
@@ -202,8 +188,6 @@ Table ticket_attachments {
   update_id integer
   file_url varchar(500) [not null]
   uploaded_at timestamp [not null, default: `now()`]
-
-  Note: 'Covers the optional images or files a resident attaches at submission, ticket_id set and update_id null, and the photographic proof of resolution a staff member uploads with a specific update, update_id set and ticket_id null. Exactly one of ticket_id or update_id is expected to be set per row.'
 }
 
 //// ------------------------------------------------------------
@@ -219,8 +203,6 @@ Table bylaws {
   source_document_id integer
   created_at timestamp [not null, default: `now()`]
   updated_at timestamp [not null, default: `now()`]
-
-  Note: 'RAG knowledge base behind Analyze and Categorize Concern: HOA bylaws split into retrievable sections/chunks, each carrying a vector embedding so the Generative AI service can semantically match a submitted ticket against the relevant bylaw language instead of relying on keyword search. embedding assumes the pgvector extension; the dimension (1536 here) should match whatever embedding model actually produces them. source_document_id optionally points at the published bylaws file in documents, if the same source text is also stored there for residents to read.'
 }
 
 Table concern_ticket_bylaw_citations {
@@ -233,8 +215,6 @@ Table concern_ticket_bylaw_citations {
   indexes {
     (ticket_id, bylaw_id) [unique]
   }
-
-  Note: 'Join table recording which bylaws rows the RAG retrieval step surfaced as relevant for a given ticket during Analyze and Categorize Concern, plus the similarity/relevance score behind each match. Lets staff check concern_tickets.ai_suggested_category, ai_suggested_priority, and ai_analysis_summary against the actual bylaw text the AI cited, rather than just trusting the summary.'
 }
 
 //// ------------------------------------------------------------
@@ -277,6 +257,8 @@ Table documents {
 //// RELATIONSHIPS
 //// ------------------------------------------------------------
 
+Ref: user_roles.user_id > users.id
+
 Ref: residents.user_id - users.id
 Ref: residents.registration_application_id - registration_applications.id
 
@@ -312,6 +294,7 @@ Ref: documents.uploaded_by_id > users.id
 
 TableGroup "User Accounts" {
   users
+  user_roles
   residents
   registration_applications
 }
