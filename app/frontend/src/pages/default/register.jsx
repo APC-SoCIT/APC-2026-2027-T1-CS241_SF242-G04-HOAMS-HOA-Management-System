@@ -5,7 +5,15 @@ import LoadingScreen from "./loading";
 import ApplicationStatus from "./status";
 import { usePageTitle } from "../../hooks/pageTitle";
 
-const STEPS = ["Basic Info", "ID Validation", "Verification"];
+const STEPS = ["Basic Info", "Set Password", "ID Validation", "Verification"];
+
+// Dummy data: Replace this later with an API call to backend 
+const BLOCK_LOT_OPTIONS = [
+  "BLK 1 LOT 1", "BLK 1 LOT 2", "BLK 1 LOT 3", "BLK 1 LOT 4",
+  "BLK 2 LOT 1", "BLK 2 LOT 2", "BLK 2 LOT 3", "BLK 2 LOT 4",
+  "BLK 3 LOT 1", "BLK 3 LOT 2", "BLK 3 LOT 3", "BLK 3 LOT 5",
+  "BLK 4 LOT 1", "BLK 4 LOT 2", "BLK 4 LOT 3", "BLK 4 LOT 4"
+];
 
 /* ---------------- Step indicator ---------------- */
 
@@ -72,9 +80,9 @@ function RegisterHeader({ current }) {
   );
 }
 
-/* ---------------- Shared field ---------------- */
+/* ---------------- Shared fields ---------------- */
 
-function Field({ label, value, onChange, className = "", type = "text" }) {
+function Field({ label, value, onChange, className = "", type = "text", disabled = false, placeholder = "" }) {
   return (
     <div className={className}>
       {label && (
@@ -86,16 +94,73 @@ function Field({ label, value, onChange, className = "", type = "text" }) {
       <input
         type={type}
         value={value}
+        disabled={disabled}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
+        className={`w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all duration-200 ${
+          disabled
+            ? "border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed"
+            : "border-[#2E3192]/20 bg-white text-[#1A1A2E] placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
+        }`}
+      />
+    </div>
+  );
+}
+
+function SearchDropdownField({ label, value, onChange, options, className = "", placeholder = "" }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Filter options based on user input
+  const filteredOptions = options.filter((opt) =>
+    opt.toLowerCase().includes(value.toLowerCase())
+  );
+
+  return (
+    <div className={`relative ${className}`}>
+      {label && (
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
+          {label}
+        </label>
+      )}
+
+      <input
+        type="text"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setIsOpen(true);
+        }}
+        onFocus={() => setIsOpen(true)}
+        onBlur={() => setIsOpen(false)}
         className="w-full rounded-2xl border border-[#2E3192]/20 bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
       />
+
+      {/* Dropdown Menu */}
+      {isOpen && filteredOptions.length > 0 && (
+        <ul className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-gray-100 bg-white py-1 shadow-lg shadow-black/5">
+          {filteredOptions.map((opt, i) => (
+            <li
+              key={i}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onChange(opt);
+                setIsOpen(false);
+              }}
+              className="cursor-pointer px-4 py-2.5 text-sm text-[#1A1A2E] transition-colors hover:bg-[#2E3192]/5"
+            >
+              {opt}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
 /* ---------------- Step 1: Basic Info ---------------- */
 
-function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
+function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }) {
   return (
     <div className="flex flex-col gap-8">
       {/* Personal Info */}
@@ -107,12 +172,14 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
               className="min-w-0 flex-1"
               label="First Name"
               value={data.firstName}
+              placeholder="e.g. Juan"
               onChange={(v) => setData({ ...data, firstName: v })}
             />
             <Field
               className="min-w-0 flex-1"
               label="Last Name"
               value={data.lastName}
+              placeholder="e.g. Dela Cruz"
               onChange={(v) => setData({ ...data, lastName: v })}
             />
           </div>
@@ -121,13 +188,16 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
               className="w-full sm:w-32"
               label="M.I."
               value={data.middleInitial}
+              placeholder="e.g. A"
               onChange={(v) => setData({ ...data, middleInitial: v })}
             />
-            <Field
+            <SearchDropdownField
               className="min-w-0 flex-1"
               label="Block & Lot No."
               value={data.blockLot}
+              placeholder="e.g. BLK 1 LOT 1"
               onChange={(v) => setData({ ...data, blockLot: v })}
+              options={BLOCK_LOT_OPTIONS}
             />
           </div>
         </div>
@@ -143,6 +213,7 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
             type="email"
             label="Email Address"
             value={data.email}
+            placeholder="name@example.com"
             onChange={(v) => setData({ ...data, email: v })}
           />
           <Field
@@ -150,22 +221,36 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
             type="tel"
             label="Phone Number"
             value={data.phone}
+            placeholder="0912 345 6789"
             onChange={(v) => setData({ ...data, phone: v })}
           />
         </div>
       </div>
 
       <div className="mt-2 flex flex-col-reverse items-center justify-between gap-4 sm:flex-row sm:gap-6">
-        <button
-          type="button"
-          onClick={onGoToLogin}
-          className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
-        >
-          Already have an account?{" "}
-          <span className="font-bold text-[#2E3192] underline underline-offset-2">
-            Login here
-          </span>
-        </button>
+        <div className="flex flex-col items-start gap-1">
+          <button
+            type="button"
+            onClick={onGoToLogin}
+            className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
+          >
+            Already have an account?{" "}
+            <span className="font-bold text-[#2E3192] underline underline-offset-2">
+              Login here
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onGoToCheckStatus}
+            className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
+          >
+            Already registered an account?{" "}
+            <span className="font-bold text-[#2E3192] underline underline-offset-2">
+              Check status here
+            </span>
+          </button>
+        </div>
 
         <button
           type="button"
@@ -179,7 +264,67 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin }) {
   );
 }
 
-/* ---------------- Step 2: ID Validation ---------------- */
+/* ---------------- Step 2: Add Password ---------------- */
+
+function PasswordStep({ data, setData, onNext, onBack, isPasswordLocked }) {
+  const isPasswordValid = data.password && data.password === data.confirmPassword;
+
+  return (
+    <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+      <h2 className="text-xl font-bold text-[#1A1A2E]">Set Your Password</h2>
+      <p className="mt-2 text-sm text-[#1A1A2E]/60">
+        {isPasswordLocked 
+          ? "Your password has already been set and is securely locked for your application review."
+          : "Create a secure password to protect your account and sign in later."}
+      </p>
+
+      <div className="mt-8 flex w-full flex-col gap-4 text-left">
+        <Field
+          label="Password"
+          type="password"
+          value={data.password}
+          placeholder="Enter a secure password"
+          disabled={isPasswordLocked}
+          onChange={(v) => setData({ ...data, password: v })}
+        />
+        <Field
+          label="Confirm Password"
+          type="password"
+          value={data.confirmPassword}
+          placeholder="Re-enter your password"
+          disabled={isPasswordLocked}
+          onChange={(v) => setData({ ...data, confirmPassword: v })}
+        />
+        {!isPasswordLocked && data.confirmPassword && data.password !== data.confirmPassword && (
+          <p className="text-xs text-rose-500 font-medium">
+            Passwords do not match.
+          </p>
+        )}
+      </div>
+
+      <div className="mt-10 flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
+        <button
+          type="button"
+          onClick={onBack}
+          className="w-full rounded-2xl border border-gray-200 bg-white px-8 py-3.5 text-sm font-bold text-gray-500 transition-colors hover:bg-gray-50 sm:w-auto"
+        >
+          Back
+        </button>
+
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!isPasswordValid}
+          className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 sm:w-auto"
+        >
+          Next Step
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Step 3: ID Validation ---------------- */
 
 function IDValidationStep({ data, setData, onNext, onBack }) {
   const handleFile = (e) => {
@@ -193,7 +338,7 @@ function IDValidationStep({ data, setData, onNext, onBack }) {
     <div className="mx-auto flex max-w-xl flex-col items-center text-center">
       <h2 className="text-xl font-bold text-[#1A1A2E]">ID Verification</h2>
       <p className="mt-2 text-sm text-[#1A1A2E]/60">
-        Upload a clear photo of a valid government ID to verify your residency.
+        Upload a clear photo of a valid government ID.
       </p>
 
       <label className="mt-8 w-full cursor-pointer">
@@ -244,7 +389,7 @@ function IDValidationStep({ data, setData, onNext, onBack }) {
   );
 }
 
-/* ---------------- Step 3: Verification / status ---------------- */
+/* ---------------- Step 4: Verification / status ---------------- */
 
 function VerificationStep({ onProceedToDashboard, onRetryRegistration }) {
   const [verifying, setVerifying] = useState(true);
@@ -255,8 +400,6 @@ function VerificationStep({ onProceedToDashboard, onRetryRegistration }) {
     const timer = setTimeout(() => {
       setVerifying(false);
       
-      // For demonstration purposes, this randomly approves or rejects the application 
-      // so you can test both the automatic redirect and the denial steps.
       const isApproved = Math.random() > 0.5;
       setStatus(isApproved ? "approved" : "rejected");
     }, 2000);
@@ -304,6 +447,7 @@ export default function RegisterFlow() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState(0);
+  const [isPasswordLocked, setIsPasswordLocked] = useState(false);
   const [data, setData] = useState({
     firstName: "",
     lastName: "",
@@ -311,6 +455,8 @@ export default function RegisterFlow() {
     blockLot: "",
     email: "",
     phone: "",
+    password: "",
+    confirmPassword: "",
     idFile: null,
   });
 
@@ -336,7 +482,7 @@ export default function RegisterFlow() {
         Back to Home
       </button>
 
-      <div className="relative z-10 mx-auto w-full max-w-2xl">
+      <div className="relative z-10 mx-auto w-full max-w-4xl">
         <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-12">
           
           <RegisterHeader current={step} />
@@ -348,22 +494,36 @@ export default function RegisterFlow() {
                 setData={setData}
                 onNext={() => setStep(1)}
                 onGoToLogin={() => navigate("/login")}
+                onGoToCheckStatus={() => navigate("/registration-status")}
               />
             )}
 
             {step === 1 && (
-              <IDValidationStep
+              <PasswordStep
                 data={data}
                 setData={setData}
                 onNext={() => setStep(2)}
                 onBack={() => setStep(0)}
+                isPasswordLocked={isPasswordLocked}
               />
             )}
 
             {step === 2 && (
+              <IDValidationStep
+                data={data}
+                setData={setData}
+                onNext={() => setStep(3)}
+                onBack={() => setStep(1)}
+              />
+            )}
+
+            {step === 3 && (
               <VerificationStep 
                 onProceedToDashboard={() => navigate("/resident-dashboard")} 
-                onRetryRegistration={() => setStep(0)} 
+                onRetryRegistration={() => {
+                  setIsPasswordLocked(true);
+                  setStep(0);
+                }} 
               />
             )}
           </main>
