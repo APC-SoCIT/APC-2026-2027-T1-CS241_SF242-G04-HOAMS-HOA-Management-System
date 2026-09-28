@@ -1,34 +1,37 @@
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
-from apps.users.models import User, UserRole, UserStatus, RESIDENT_ROLES
-from apps.users.models import User, UserStatus
+from apps.users.models import User, UserRole, UserStatus, RESIDENT_ROLES, UserRoleAssignment
 
 
 @transaction.atomic
-def register_user(*, email, password, first_name="", last_name="", middle_initial="", phone="", role="resident"):
-    return User.objects.create_user(
+def register_user(*, email, password, first_name="", last_name="", middle_initial="", phone=""):
+    user = User.objects.create_user(
         email=email,
         password=password,
         first_name=first_name,
-        last_name=last_name,
         middle_initial=middle_initial,
+        last_name=last_name,
         phone=phone,
-        role=role,
     )
+    # Assign default resident role
+    UserRoleAssignment.objects.create(user=user, role=UserRole.RESIDENT)
+    return user
 
 
 @transaction.atomic
 def create_staff_account(*, email, password, first_name="", middle_initial="", last_name="", phone=""):
-    return register_user(
+    user = User.objects.create_user(
         email=email,
         password=password,
         first_name=first_name,
         middle_initial=middle_initial,
         last_name=last_name,
         phone=phone,
-        role=UserRole.ADMINISTRATIVE_STAFF,
     )
+    # Assign administrative staff role to staff accounts
+    UserRoleAssignment.objects.create(user=user, role=UserRole.ADMINISTRATIVE_STAFF)
+    return user
 
 
 @transaction.atomic
@@ -46,7 +49,9 @@ def update_user(*, user: User, data: dict) -> User:
 
 @transaction.atomic
 def assign_role(*, user: User, role: str) -> User:
-    if (user.role in RESIDENT_ROLES) != (role in RESIDENT_ROLES):
+    if (user.role_assignments.filter(
+        role__in=RESIDENT_ROLES
+    ).exists()) != (UserRole(role).role in RESIDENT_ROLES):
         raise ValidationError(
             {
                 "role": "Roles can't be changed between resident-side (resident, board "
@@ -55,8 +60,9 @@ def assign_role(*, user: User, role: str) -> User:
                         "created by a user administrator."
             }
         )
-    user.role = role
-    user.save(update_fields=["role", "updated_at"])
+    # Remove existing role assignments and assign new one
+    user.role_assignments.all().delete()
+    UserRoleAssignment.objects.create(user=user, role=role)
     return user
 
 

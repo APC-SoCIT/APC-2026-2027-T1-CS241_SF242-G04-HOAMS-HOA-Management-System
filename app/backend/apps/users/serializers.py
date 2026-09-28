@@ -10,7 +10,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "email", "first_name", "last_name", "middle_initial", "phone",
-            "role", "status", "is_active",
+            "status", "is_active",
         ]
         read_only_fields = fields
 
@@ -52,3 +52,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
 class RoleUpdateSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=UserRole.choices)
+
+    def save(self, **kwargs):
+        # The view is responsible for calling assign_role with the validated data
+        return self.validated_data

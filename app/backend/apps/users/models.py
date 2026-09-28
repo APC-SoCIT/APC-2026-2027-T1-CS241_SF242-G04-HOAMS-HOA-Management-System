@@ -10,6 +10,7 @@ class UserRole(models.TextChoices):
     BOARD_MEMBER = "board_member", "Board Member"
     USER_ADMINISTRATOR = "user_administrator", "User Administrator"
 
+
 RESIDENT_ROLES = frozenset({UserRole.RESIDENT, UserRole.BOARD_MEMBER})
 
 
@@ -26,7 +27,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     middle_initial = models.CharField(max_length=4, blank=True)
     phone = models.CharField(max_length=30, blank=True)
 
-    role = models.CharField(max_length=30, choices=UserRole.choices)
     status = models.CharField(max_length=20, choices=UserStatus.choices, default=UserStatus.ACTIVE)
 
     is_active = models.BooleanField(default=True)
@@ -48,4 +48,15 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_staff(self) -> bool:
-        return self.role in self.STAFF_ROLES
+        return self.role_assignments.filter(
+            role__in=self.STAFF_ROLES
+        ).exists()
+
+
+class UserRoleAssignment(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="role_assignments")
+    role = models.CharField(max_length=30, choices=UserRole.choices)
+
+    class Meta:
+        db_table = "user_roles"
+        unique_together = ["user", "role"]
