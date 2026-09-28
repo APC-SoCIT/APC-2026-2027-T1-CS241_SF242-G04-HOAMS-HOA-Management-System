@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 
-from apps.registrations.storage import get_private_storage
+from apps.common.storage import get_resident_id_storage, id_document_upload_to
 
 
 class ApplicationStatus(models.TextChoices):
@@ -28,8 +28,8 @@ class RegistrationApplication(models.Model):
     phone = models.CharField(max_length=30, blank=True)
     password = models.CharField(max_length=255)
 
-    unit = models.ForeignKey("properties.Unit", null=True, blank=True, on_delete=models.SET_NULL, related_name="registration_applications")
-    id_document = models.ImageField(upload_to=id_document_upload_to, storage=get_private_storage, max_length=500)
+    unit = models.ForeignKey("properties.Property", null=True, blank=True, on_delete=models.SET_NULL, related_name="registration_applications")
+    id_document = models.ImageField(upload_to=id_document_upload_to, storage=get_resident_id_storage, max_length=500)
 
     status = models.CharField(max_length=20, choices=ApplicationStatus.choices, default=ApplicationStatus.PENDING)
     submitted_at = models.DateTimeField(auto_now_add=True)

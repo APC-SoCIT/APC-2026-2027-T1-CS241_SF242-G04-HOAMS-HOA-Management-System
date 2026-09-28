@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.registrations.selectors import get_application, list_applications, list_claimable_units
+from apps.registrations.selectors import get_application, list_applications, list_claimable_properties
 from apps.registrations.serializers import (
     ApplicationReceiptSerializer,
     ApplicationSerializer,
@@ -29,7 +29,7 @@ class ClaimableUnitListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return list_claimable_units()
+        return list_claimable_properties()
 
 
 class ApplicationSubmitView(APIView):

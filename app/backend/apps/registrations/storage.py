@@ -3,4 +3,4 @@ from django.core.files.storage import FileSystemStorage
 
 
 def get_private_storage():
-    return FileSystemStorage(location=f"{settings.PRIVATE_MEDIA_ROOT}/id-registration")
+    return FileSystemStorage(location=f"id-registration")

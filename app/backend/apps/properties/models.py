@@ -6,10 +6,10 @@ class OccupancyStatus(models.TextChoices):
     VACANT = "vacant", "Vacant"
 
 
-class Unit(models.Model):
+class Property(models.Model):
     unit_number = models.CharField(max_length=20)
     address = models.TextField()
-    owner_id = models.ForeignKey(
+    owner = models.ForeignKey(
         "residents.Resident",
         null=True,
         blank=True,
@@ -23,7 +23,7 @@ class Unit(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = "units"
+        db_table = "properties"
 
     def __str__(self):
         return self.unit_number

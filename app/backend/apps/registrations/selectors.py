@@ -1,11 +1,11 @@
 from django.shortcuts import get_object_or_404
 
-from apps.units.models import Unit
+from apps.properties.models import Property
 from apps.registrations.models import ApplicationStatus, RegistrationApplication
 
 
-def list_claimable_units():
-    return Unit.objects.filter(owner__isnull=True).order_by("unit_number")
+def list_claimable_properties():
+    return Property.objects.filter(owner__isnull=True).order_by("unit_number")
 
 
 def pending_application_exists(*, email: str) -> bool:

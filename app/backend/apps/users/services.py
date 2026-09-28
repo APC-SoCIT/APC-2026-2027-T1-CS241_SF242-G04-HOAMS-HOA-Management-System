@@ -10,7 +10,7 @@ def register_user(*, email, password, first_name="", last_name="", middle_initia
         password=password,
         first_name=first_name,
         last_name=last_name,
-        middle_initial=middle_initial
+        middle_initial=middle_initial,
         phone=phone,
         role=role,
     )

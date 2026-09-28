@@ -3,7 +3,7 @@ from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from apps.units.models import Unit
+from apps.properties.models import Property
 from apps.registrations.exceptions import ApplicationConflict
 from apps.registrations.models import ApplicationStatus, RegistrationApplication
 from apps.residents.models import Resident
@@ -24,10 +24,10 @@ def submit_application(
         return RegistrationApplication.objects.create(
             first_name=first_name,
             last_name=last_name,
-            middle_initial=middle_initial
+            middle_initial=middle_initial,
             email=email,
             phone=phone,
-            password_hash=make_password(password),
+            password=make_password(password),
             unit=unit,
             id_document=id_document,
         )
@@ -44,10 +44,10 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
     if User.objects.filter(email__iexact=application.email).exists():
         raise ApplicationConflict("An account with this email already exists.")
 
-    unit = Unit.objects.select_for_update().filter(pk=application.unit_id).first()
+    unit = Property.objects.select_for_update().filter(pk=application.unit_id).first()
     if unit is None:
         raise ApplicationConflict("The unit on this application no longer exists.")
-    if unit.owner_id is not None:
+    if unit.owner is not None:
         raise ApplicationConflict("This unit already has an owner.")
 
     now = timezone.now()
@@ -64,7 +64,7 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
         phone=application.phone,
         role=UserRole.RESIDENT,
     )
-    user.password = application.password_hash
+    user.password = application.password
     user.save(update_fields=["password", "updated_at"])
 
     resident = Resident.objects.create(

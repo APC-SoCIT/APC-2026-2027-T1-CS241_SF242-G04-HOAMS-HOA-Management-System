@@ -42,14 +42,19 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'apps.users',
-    'apps.units',
+    'apps.properties',
     'apps.residents',
     'apps.registrations',
 ]
 
 AUTH_USER_MODEL = "users.User"
 
-PRIVATE_MEDIA_ROOT = f"https://{config('PROJECT_ID')}.supabase.co/storage/v1/object/authenticated"
+SUPABASE_S3_ENDPOINT_URL = config("SUPABASE_S3_ENDPOINT_URL")
+SUPABASE_S3_REGION = config("SUPABASE_S3_REGION")
+SUPABASE_S3_ACCESS_KEY_ID = config("SUPABASE_S3_ACCESS_KEY_ID")
+SUPABASE_S3_SECRET_ACCESS_KEY = config("SUPABASE_S3_SECRET_ACCESS_KEY")
+
+ID_DOCUMENT_URL_TTL_SECONDS = 300
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

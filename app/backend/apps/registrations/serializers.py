@@ -3,9 +3,9 @@ from django.core.validators import FileExtensionValidator
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
-from apps.units.models import Unit
+from apps.properties.models import Property
 from apps.registrations.models import RegistrationApplication
-from apps.registrations.selectors import list_claimable_units, pending_application_exists
+from apps.registrations.selectors import list_claimable_properties, pending_application_exists
 from apps.users.selectors import get_user_by_email
 
 MAX_ID_DOCUMENT_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -13,7 +13,7 @@ MAX_ID_DOCUMENT_BYTES = 5 * 1024 * 1024  # 5 MB
 
 class ClaimableUnitSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Unit
+        model = Property
         fields = ["id", "unit_number"]
 
 
@@ -27,7 +27,7 @@ class ApplicationSubmitSerializer(serializers.Serializer):
         write_only=True, min_length=8, style={"input_type": "password"}
     )
     # Only units without an owner are valid choices.
-    unit = serializers.PrimaryKeyRelatedField(queryset=list_claimable_units())
+    unit = serializers.PrimaryKeyRelatedField(queryset=list_claimable_properties())
     # ImageField makes Pillow open the file, so a renamed .exe fails here.
     id_document = serializers.ImageField(
         validators=[FileExtensionValidator(["jpg", "jpeg", "png"])]
