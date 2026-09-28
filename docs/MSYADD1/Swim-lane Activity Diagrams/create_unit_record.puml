@@ -1,0 +1,52 @@
+@startuml
+title Create Unit Records
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+' ---------- 1. Open the unit form ----------
+|Administrative Staff / Board Member|
+start
+:Click "Add Unit" on the\nProperty Management page;
+
+|System|
+:Display the unit creation form;
+
+' ---------- 2. Fill in, submit, and validate ----------
+repeat
+  |Administrative Staff / Board Member|
+  :Enter or correct the unit information\nin the input fields;
+
+  :Submit the form by clicking the "Register Unit" button;
+
+  |System|
+  :Validate the inputs (frontend)\n(required fields filled, valid formats);
+
+  if (Frontend validation failed?) then (yes)
+    :Display the validation errors;
+  else (no)
+    :Send the form data to the server;
+
+    :Validate the inputs again (backend)\n(including that the unit is not\nalready registered);
+
+    if (Backend validation failed?) then (yes)
+      :Display the validation errors;
+    else (no)
+      ' ---------- 3. Save and confirm ----------
+      :Save the new unit record to the database;
+
+      :Display a "Success" message and the\nupdated list of unit records;
+      stop
+    endif
+  endif
+repeat while ()
+
+@enduml

@@ -1,0 +1,85 @@
+@startuml
+title Update Concern Ticket
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+' ---------- 1. Select a ticket ----------
+|Administrative Staff / Board Member|
+start
+:Open the Resident Concerns page;
+
+|System|
+:Display the list of concern tickets;
+
+|Administrative Staff / Board Member|
+:Select an ongoing concern ticket;
+
+|System|
+:Retrieve the ticket details;
+
+if (Ticket already\nresolved?) then (yes)
+  :Display uneditable ticket information\nand resolution history thread;
+  stop
+else (no)
+endif
+
+|System|
+:Display the ticket details and\nAI analysis (if available);
+
+' ---------- 2. Review + extension point: AI Ticket Analysis (collapsed) ----------
+|Administrative Staff / Board Member|
+:Review the ticket details;
+
+' ---------- 3. Progress update and resolution decision ----------
+if (Progress on concern\nticket made?) then (yes)
+  :Post a new message on the resolution history thread\nand update the ticket status if needed;
+
+  |System|
+  :Save the message and status update,\nand display the updated thread;
+else (no)
+endif
+
+|Administrative Staff / Board Member|
+if (Concern fixed and\nready to be resolved?) then (no)
+  :Leave the ticket open;
+  stop
+else (yes)
+endif
+
+' ---------- 4. Provide resolution, submit, validate (retry loop) ----------
+repeat
+  |Administrative Staff / Board Member|
+  fork
+    :Enter resolution remarks;
+  fork again
+    :Attach or replace the photo proof\nof the completed work;
+  end fork
+
+  :Submit the resolution\n("Mark as Resolved");
+
+  |System|
+  :Validate the remarks and image of proof;
+backward :Display the validation errors;
+repeat while (Inputs valid?) is (no) not (yes)
+
+' ---------- 5. Save, confirm, and notify ----------
+:Save the remarks and proof, set the ticket status\nto "Resolved", and log the resolution\n(resolved by, date and time);
+
+fork
+  :Display a "Success" message;
+fork again
+  :Send a resolution notification to the\nresident who filed the ticket;
+end fork
+
+stop
+
+@enduml
