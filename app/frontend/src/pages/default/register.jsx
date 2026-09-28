@@ -7,6 +7,14 @@ import { usePageTitle } from "../../hooks/pageTitle";
 
 const STEPS = ["Basic Info", "Set Password", "ID Validation", "Verification"];
 
+// Dummy data: Replace this later with an API call to backend 
+const BLOCK_LOT_OPTIONS = [
+  "BLK 1 LOT 1", "BLK 1 LOT 2", "BLK 1 LOT 3", "BLK 1 LOT 4",
+  "BLK 2 LOT 1", "BLK 2 LOT 2", "BLK 2 LOT 3", "BLK 2 LOT 4",
+  "BLK 3 LOT 1", "BLK 3 LOT 2", "BLK 3 LOT 3", "BLK 3 LOT 5",
+  "BLK 4 LOT 1", "BLK 4 LOT 2", "BLK 4 LOT 3", "BLK 4 LOT 4"
+];
+
 /* ---------------- Step indicator ---------------- */
 
 function StepIndicator({ current }) {
@@ -72,11 +80,9 @@ function RegisterHeader({ current }) {
   );
 }
 
-/* ---------------- Shared field ---------------- */
+/* ---------------- Shared fields ---------------- */
 
-/* ---------------- Shared field ---------------- */
-
-function Field({ label, value, onChange, className = "", type = "text", disabled = false }) {
+function Field({ label, value, onChange, className = "", type = "text", disabled = false, placeholder = "" }) {
   return (
     <div className={className}>
       {label && (
@@ -88,7 +94,8 @@ function Field({ label, value, onChange, className = "", type = "text", disabled
       <input
         type={type}
         value={value}
-        disabled={disabled} /* <-- This line actually locks the input */
+        disabled={disabled}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         className={`w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all duration-200 ${
           disabled
@@ -99,6 +106,58 @@ function Field({ label, value, onChange, className = "", type = "text", disabled
     </div>
   );
 }
+
+function SearchDropdownField({ label, value, onChange, options, className = "", placeholder = "" }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Filter options based on user input
+  const filteredOptions = options.filter((opt) =>
+    opt.toLowerCase().includes(value.toLowerCase())
+  );
+
+  return (
+    <div className={`relative ${className}`}>
+      {label && (
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
+          {label}
+        </label>
+      )}
+
+      <input
+        type="text"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setIsOpen(true);
+        }}
+        onFocus={() => setIsOpen(true)}
+        onBlur={() => setIsOpen(false)}
+        className="w-full rounded-2xl border border-[#2E3192]/20 bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
+      />
+
+      {/* Dropdown Menu */}
+      {isOpen && filteredOptions.length > 0 && (
+        <ul className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-gray-100 bg-white py-1 shadow-lg shadow-black/5">
+          {filteredOptions.map((opt, i) => (
+            <li
+              key={i}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onChange(opt);
+                setIsOpen(false);
+              }}
+              className="cursor-pointer px-4 py-2.5 text-sm text-[#1A1A2E] transition-colors hover:bg-[#2E3192]/5"
+            >
+              {opt}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /* ---------------- Step 1: Basic Info ---------------- */
 
 function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }) {
@@ -113,12 +172,14 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }
               className="min-w-0 flex-1"
               label="First Name"
               value={data.firstName}
+              placeholder="e.g. Juan"
               onChange={(v) => setData({ ...data, firstName: v })}
             />
             <Field
               className="min-w-0 flex-1"
               label="Last Name"
               value={data.lastName}
+              placeholder="e.g. Dela Cruz"
               onChange={(v) => setData({ ...data, lastName: v })}
             />
           </div>
@@ -127,13 +188,16 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }
               className="w-full sm:w-32"
               label="M.I."
               value={data.middleInitial}
+              placeholder="e.g. A"
               onChange={(v) => setData({ ...data, middleInitial: v })}
             />
-            <Field
+            <SearchDropdownField
               className="min-w-0 flex-1"
               label="Block & Lot No."
               value={data.blockLot}
+              placeholder="e.g. BLK 1 LOT 1"
               onChange={(v) => setData({ ...data, blockLot: v })}
+              options={BLOCK_LOT_OPTIONS}
             />
           </div>
         </div>
@@ -149,6 +213,7 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }
             type="email"
             label="Email Address"
             value={data.email}
+            placeholder="name@example.com"
             onChange={(v) => setData({ ...data, email: v })}
           />
           <Field
@@ -156,6 +221,7 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }
             type="tel"
             label="Phone Number"
             value={data.phone}
+            placeholder="0912 345 6789"
             onChange={(v) => setData({ ...data, phone: v })}
           />
         </div>
@@ -217,6 +283,7 @@ function PasswordStep({ data, setData, onNext, onBack, isPasswordLocked }) {
           label="Password"
           type="password"
           value={data.password}
+          placeholder="Enter a secure password"
           disabled={isPasswordLocked}
           onChange={(v) => setData({ ...data, password: v })}
         />
@@ -224,6 +291,7 @@ function PasswordStep({ data, setData, onNext, onBack, isPasswordLocked }) {
           label="Confirm Password"
           type="password"
           value={data.confirmPassword}
+          placeholder="Re-enter your password"
           disabled={isPasswordLocked}
           onChange={(v) => setData({ ...data, confirmPassword: v })}
         />
@@ -414,7 +482,7 @@ export default function RegisterFlow() {
         Back to Home
       </button>
 
-      <div className="relative z-10 mx-auto w-full max-w-2xl">
+      <div className="relative z-10 mx-auto w-full max-w-4xl">
         <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-12">
           
           <RegisterHeader current={step} />
