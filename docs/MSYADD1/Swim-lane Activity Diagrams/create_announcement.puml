@@ -1,0 +1,62 @@
+@startuml
+title Create Announcement
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+|#E8F5E9|Notification Service|
+
+' ---------- 1. Open Create Announcement ----------
+|Administrative Staff / Board Member|
+start
+:Navigate to the "Create Announcement" page;
+
+|System|
+:Display the announcement creation form;
+
+' ---------- 2. Enter Information ----------
+|Administrative Staff / Board Member|
+:Enter the announcement title, content,\ncategory, and priority level;
+:Upload an image (Optional);
+:Review the information and approve\nthe announcement for publication;
+
+' ---------- 3. Validation & Publishing ----------
+|System|
+:Validate the submitted information;
+
+if (Is the information complete and valid?) then (Yes)
+    
+    :Save and publish the announcement\non the community board;
+    
+    ' ---------- 4. Priority Routing ----------
+    if (Is the priority level Medium or High?) then (Yes)
+        
+        |Notification Service|
+        if (Is the service online and available?) then (Yes)
+            :Send the announcement via email\nand text message to residents;
+            
+            |System|
+            :Record successful delivery status\nin the digital log;
+        else (No)
+            |System|
+            :Record notification failure\nin the digital log;
+        endif
+        
+    else (No - Low Priority)
+        |System|
+        :Publish the announcement without\nsending email or text notifications;
+    endif
+
+else (No)
+    |System|
+    :Display an error message prompting\nthe user to correct the information;
+endif
+
+stop
+@enduml
