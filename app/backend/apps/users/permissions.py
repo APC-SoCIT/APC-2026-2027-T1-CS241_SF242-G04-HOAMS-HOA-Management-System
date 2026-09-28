@@ -21,3 +21,14 @@ class IsSelfOrUserAdministrator(BasePermission):
         if request.user.role == UserRole.USER_ADMINISTRATOR:
             return True
         return obj.id == request.user.id
+
+
+class IsStaffRole(BasePermission):
+    """administrative_staff, board_member, or user_administrator.
+
+    Relies on request.user.is_staff, which works whether is_staff is a real
+    field or the property derived from role.
+    """
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and request.user.is_staff)
