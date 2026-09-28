@@ -1,5 +1,5 @@
 @startuml
-title Create Unit Records
+title Create Property Records
 
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -12,20 +12,21 @@ skinparam ActivityBorderColor #333333
 |#E3F2FD|Administrative Staff / Board Member|
 |#FFF3E0|System|
 
-' ---------- 1. Open the unit form ----------
+' ---------- 1. Open the property form ----------
 |Administrative Staff / Board Member|
 start
-:Click "Add Unit" on the\nProperty Management page;
+:Navigate to the Property Management page;
+:Click the "Add Property" button;
 
 |System|
-:Display the unit creation form;
+:Display the property creation form;
 
 ' ---------- 2. Fill in, submit, and validate ----------
 repeat
   |Administrative Staff / Board Member|
-  :Enter or correct the unit information\nin the input fields;
+  :Enter or correct the property information\nin the input fields;
 
-  :Submit the form by clicking the "Register Unit" button;
+  :Submit the form by clicking the "Register Property" button;
 
   |System|
   :Validate the inputs (frontend)\n(required fields filled, valid formats);
@@ -35,15 +36,15 @@ repeat
   else (no)
     :Send the form data to the server;
 
-    :Validate the inputs again (backend)\n(including that the unit is not\nalready registered);
+    :Validate the inputs again (backend)\n(including that the property is not\nalready registered);
 
     if (Backend validation failed?) then (yes)
       :Display the validation errors;
     else (no)
       ' ---------- 3. Save and confirm ----------
-      :Save the new unit record to the database;
+      :Save the new property record to the database;
 
-      :Display a "Success" message and the\nupdated list of unit records;
+      :Display a "Success" message and the\nupdated list of property records;
       stop
     endif
   endif

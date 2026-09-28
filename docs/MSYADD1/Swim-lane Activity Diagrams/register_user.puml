@@ -1,0 +1,100 @@
+@startuml
+title Register User
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Resident|
+|#FFF3E0|System|
+|#E8F5E9|Administrative Staff / Board Member|
+
+' ---------- 1. Open the registration page ----------
+|Resident|
+
+start
+
+:Open Membership Registration page;
+
+|System|
+
+:Display the registration form;
+
+' ---------- 2. Enter and submit registration information ----------
+|Resident|
+
+:Enter required personal and property information;
+:Upload an identification document;
+:Submit the registration application;
+
+|System|
+
+' ---------- 3. Validate registration information ----------
+:Validate the submitted information;
+
+if (Information valid?) then (Yes)
+
+    :Validate the identification document;
+
+    if (Identification document valid?) then (Yes)
+
+        ' ---------- 4. Record and route the application ----------
+        :Record the registration application;
+        :Set registration status to "Pending Review";
+        :Route the application for manual review;
+
+        |Administrative Staff / Board Member|
+
+        :Review the registration application;
+        :Review the identification document;
+
+        if (Approve registration?) then (Yes)
+
+            |System|
+
+            :Activate the resident account;
+            :Record the approved registration status;
+            :Display registration success message;
+
+        else (No)
+
+            |System|
+
+            :Record the rejected registration status;
+            :Display registration rejection message;
+
+        endif
+
+    else (No)
+
+        |System|
+
+        :Display identification document\nvalidation error;
+        :Request a valid identification document;
+
+        |Resident|
+
+        :Upload a valid identification document;
+        :Resubmit the registration application;
+
+    endif
+
+else (No)
+
+    :Display validation errors;
+    :Request correction;
+
+    |Resident|
+
+    :Correct the registration information;
+    :Resubmit the registration application;
+
+endif
+
+stop
+
+@enduml
