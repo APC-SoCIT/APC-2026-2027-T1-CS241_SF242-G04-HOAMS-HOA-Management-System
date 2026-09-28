@@ -75,7 +75,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_unit(self, obj):
+    def get_property(self, obj):
         if obj.unit is None:
             return None
         return {"id": obj.unit, "block_and_lot": obj.unit.block_and_lot}

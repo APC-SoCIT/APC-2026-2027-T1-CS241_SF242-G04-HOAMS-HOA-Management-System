@@ -44,11 +44,11 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
     if User.objects.filter(email__iexact=application.email).exists():
         raise ApplicationConflict("An account with this email already exists.")
 
-    unit = Property.objects.select_for_update().filter(pk=application.unit_id).first()
+    unit = Property.objects.select_for_update().filter(pk=application.unit).first()
     if unit is None:
-        raise ApplicationConflict("The unit on this application no longer exists.")
+        raise ApplicationConflict("The property on this application no longer exists.")
     if unit.owner is not None:
-        raise ApplicationConflict("This unit already has an owner.")
+        raise ApplicationConflict("This property already has an owner.")
 
     now = timezone.now()
 
