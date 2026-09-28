@@ -24,7 +24,7 @@ function formatClock(date) {
 
 export default function ApplicationStatus({
   status = "pending",
-  rejection = "Your submitted identification does not match the HOA master list records.",
+  rejection = "", //ADMIN REJECTION MESSAGE
   onProceed,
   onRetry,
 }) {
