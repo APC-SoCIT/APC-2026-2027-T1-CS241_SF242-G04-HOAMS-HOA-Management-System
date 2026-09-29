@@ -12,4 +12,5 @@ urlpatterns = [
     path("<int:pk>/id-document/", views.ApplicationIdDocumentView.as_view(), name="application-id-document"),
     path("<int:pk>/approve/", views.ApplicationApproveView.as_view(), name="application-approve"),
     path("<int:pk>/reject/", views.ApplicationRejectView.as_view(), name="application-reject"),
+    path("<str:reference_no>/", views.ApplicationByReferenceView.as_view(), name="application-by-reference"),
 ]

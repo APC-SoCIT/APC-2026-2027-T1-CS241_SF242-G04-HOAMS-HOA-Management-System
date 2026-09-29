@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.registrations.models import RegistrationApplication
 from apps.registrations.selectors import get_application, list_applications, list_claimable_properties
 from apps.registrations.serializers import (
     ApplicationReceiptSerializer,
@@ -19,6 +20,23 @@ from apps.registrations.services import (
     submit_application,
 )
 from apps.users.permissions import IsStaffRole
+
+
+class ApplicationByReferenceView(APIView):
+    """Get application by reference_no. Public endpoint."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request, reference_no):
+        try:
+            application = RegistrationApplication.objects.get(reference_no=reference_no)
+            serializer = ApplicationReceiptSerializer(application)
+            return Response(serializer.data)
+        except RegistrationApplication.DoesNotExist:
+            return Response(
+                {"error": "Application not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
 
 class ClaimableUnitListView(generics.ListAPIView):
