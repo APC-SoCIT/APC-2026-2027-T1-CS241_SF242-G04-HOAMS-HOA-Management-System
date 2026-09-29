@@ -19,7 +19,14 @@ from apps.registrations.services import (
     reject_application,
     submit_application,
 )
-from apps.users.permissions import IsStaffRole
+from apps.users.permissions import (
+    RequireHigherPrivilege,
+    IsSelfRole,
+    IsResidentRole,
+    IsBoardMemberRole,
+    IsAdministrativeStaffRole,
+    IsUserAdministratorRole
+)
 
 
 class ApplicationByReferenceView(APIView):
@@ -52,8 +59,6 @@ class ClaimableUnitListView(generics.ListAPIView):
 
 class ApplicationSubmitView(APIView):
     permission_classes = [permissions.AllowAny]
-    # Without this, a stale or invalid Authorization header from the frontend
-    # gets a 401 even though the endpoint is public.
     authentication_classes = []
     parser_classes = [MultiPartParser, FormParser]
     throttle_classes = [ScopedRateThrottle]
@@ -70,7 +75,7 @@ class ApplicationSubmitView(APIView):
 
 class ApplicationListView(generics.ListAPIView):
     serializer_class = ApplicationSerializer
-    permission_classes = [IsStaffRole]
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
 
     def get_queryset(self):
         return list_applications(status=self.request.query_params.get("status"))
@@ -78,14 +83,14 @@ class ApplicationListView(generics.ListAPIView):
 
 class ApplicationDetailView(generics.RetrieveAPIView):
     serializer_class = ApplicationSerializer
-    permission_classes = [IsStaffRole]
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
 
     def get_object(self):
         return get_application(application_id=self.kwargs["pk"])
 
 
 class ApplicationIdDocumentView(APIView):
-    permission_classes = [IsStaffRole]
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
 
     def get(self, request, pk):
         application = get_application(application_id=pk)
@@ -95,7 +100,7 @@ class ApplicationIdDocumentView(APIView):
 
 
 class ApplicationApproveView(APIView):
-    permission_classes = [IsStaffRole]
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
 
     def post(self, request, pk):
         application = approve_application(application_id=pk, reviewer=request.user)
@@ -103,7 +108,7 @@ class ApplicationApproveView(APIView):
 
 
 class ApplicationRejectView(APIView):
-    permission_classes = [IsStaffRole]
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
 
     def post(self, request, pk):
         serializer = RejectSerializer(data=request.data)

@@ -3,7 +3,14 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.users.permissions import IsSelfOrUserAdministrator, IsUserAdministrator
+from apps.users.permissions import (
+    RequireHigherPrivilege,
+    IsSelfRole,
+    IsResidentRole,
+    IsBoardMemberRole,
+    IsAdministrativeStaffRole,
+    IsUserAdministratorRole
+)
 from apps.users.selectors import get_user_by_id, list_users
 from apps.users.serializers import (
     LoginSerializer,
@@ -17,7 +24,7 @@ from apps.users.services import assign_role, deactivate_user, update_user
 
 class StaffAccountCreateView(generics.CreateAPIView):
     serializer_class = StaffAccountCreateSerializer
-    permission_classes = [IsUserAdministrator]
+    permission_classes = [IsUserAdministratorRole]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -46,7 +53,7 @@ class LogoutView(APIView):
 
 class UserListView(generics.ListAPIView):
     serializer_class = UserSerializer
-    permission_classes = [IsUserAdministrator]
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole | IsUserAdministratorRole]
 
     def get_queryset(self):
         return list_users(
@@ -57,7 +64,7 @@ class UserListView(generics.ListAPIView):
 
 class UserDetailView(generics.RetrieveAPIView):
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSelfOrUserAdministrator]
+    permission_classes = [permissions.IsAuthenticated, IsSelfRole | IsAdministrativeStaffRole | IsBoardMemberRole | IsUserAdministratorRole]
 
     def get_object(self):
         user = get_user_by_id(user_id=self.kwargs["pk"])
@@ -66,7 +73,7 @@ class UserDetailView(generics.RetrieveAPIView):
 
 
 class UserUpdateView(APIView):
-    permission_classes = [permissions.IsAuthenticated, IsSelfOrUserAdministrator]
+    permission_classes = [permissions.IsAuthenticated, RequireHigherPrivilege]
 
     def patch(self, request, pk):
         user = get_user_by_id(user_id=pk)
@@ -81,7 +88,7 @@ class RoleAssignView(APIView):
     # Deliberately admin-only: only a user_administrator can change a role,
     # matching "assigning/removing user roles" from the original spec. Since
     # role is a single field now, assign and remove are the same operation.
-    permission_classes = [IsUserAdministrator]
+    permission_classes = [IsUserAdministratorRole]
 
     def patch(self, request, pk):
         user = get_user_by_id(user_id=pk)
@@ -92,7 +99,7 @@ class RoleAssignView(APIView):
 
 
 class UserDeleteView(APIView):
-    permission_classes = [IsUserAdministrator]
+    permission_classes = [RequireHigherPrivilege]
 
     def delete(self, request, pk):
         user = get_user_by_id(user_id=pk)
