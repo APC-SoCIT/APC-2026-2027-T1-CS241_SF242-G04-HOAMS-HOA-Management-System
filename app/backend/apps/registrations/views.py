@@ -21,8 +21,6 @@ from apps.registrations.services import (
 )
 from apps.users.permissions import (
     RequireHigherPrivilege,
-    IsSelfRole,
-    IsResidentRole,
     IsBoardMemberRole,
     IsAdministrativeStaffRole,
     IsUserAdministratorRole

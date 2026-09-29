@@ -6,7 +6,6 @@ from rest_framework.views import APIView
 from apps.users.permissions import (
     RequireHigherPrivilege,
     IsSelfRole,
-    IsResidentRole,
     IsBoardMemberRole,
     IsAdministrativeStaffRole,
     IsUserAdministratorRole
