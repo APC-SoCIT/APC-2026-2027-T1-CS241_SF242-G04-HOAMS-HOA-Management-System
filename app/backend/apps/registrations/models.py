@@ -1,3 +1,4 @@
+import datetime
 import uuid
 from pathlib import Path
 
@@ -7,6 +8,13 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 
 from apps.common.storage import get_resident_id_storage, id_document_upload_to
+
+
+def generate_reference_no() -> str:
+    """Generate reference number in format: MVA-{year}-{8 character random code}"""
+    year = datetime.date.today().year
+    random_code = uuid.uuid4().hex[:8].upper()
+    return f"MVA-{year}-{random_code}"
 
 
 class ApplicationStatus(models.TextChoices):
@@ -21,6 +29,13 @@ def id_document_upload_to(instance, filename):
 
 
 class RegistrationApplication(models.Model):
+    reference_no = models.CharField(
+        max_length=20,
+        unique=True,
+        editable=False,
+        default=generate_reference_no,
+        help_text="Reference number in format: MVA-{year}-{8 char random code}"
+    )
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
     middle_initial = models.CharField(max_length=4, blank=True)
