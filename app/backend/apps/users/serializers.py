@@ -58,8 +58,31 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
 
 class RoleUpdateSerializer(serializers.Serializer):
-    role = serializers.ChoiceField(choices=UserRole.choices)
+    roles = serializers.ListField(
+        child=serializers.ChoiceField(choices=UserRole.choices),
+        allow_empty=False,
+    )
+
+    def validate_roles(self, value):
+        roles_set = set(value)
+
+        # 1. Prevent assigning User Administrator role
+        admin_role_values = {UserRole.USER_ADMINISTRATOR, "user_administrator"}
+        if roles_set.intersection(admin_role_values):
+            raise serializers.ValidationError(
+                "Assigning the User Administrator role is not allowed."
+            )
+
+        # 2. Prevent simultaneous Board Member and Administrative Staff roles
+        has_board = bool(roles_set.intersection({UserRole.BOARD_MEMBER, "board_member"}))
+        has_staff = bool(roles_set.intersection({UserRole.ADMINISTRATIVE_STAFF, "administrative_staff"}))
+
+        if has_board and has_staff:
+            raise serializers.ValidationError(
+                "A user cannot simultaneously be both a Board Member and Administrative Staff."
+            )
+
+        return list(roles_set)
 
     def save(self, **kwargs):
-        # The view is responsible for calling assign_role with the validated data
         return self.validated_data
