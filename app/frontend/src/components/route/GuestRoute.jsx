@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
+import { getDashboardPath } from '../../utils/navigation.js';
 
 export const GuestRoute = () => {
   const { user, isLoading } = useAuth();
@@ -10,11 +11,7 @@ export const GuestRoute = () => {
 
   // If user is already logged in, redirect them to their dashboard
   if (user) {
-    const isStaffOrBoard = user.roles?.some((role) =>
-      ['administrative_staff', 'board_member'].includes(role)
-    );
-
-    return <Navigate to={isStaffOrBoard ? '/admin-dashboard' : '/resident-dashboard'} replace />;
+    return <Navigate to={getDashboardPath(user)} replace />;
   }
 
   // User is not logged in; allow access to login/register pages

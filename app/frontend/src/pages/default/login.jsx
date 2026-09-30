@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { Mail, Lock, ArrowLeft } from "lucide-react";
 import { login } from "../../api/users";
+import { getDashboardPath } from "../../utils/navigation.js";
 
 export default function LoginPage() {
   usePageTitle("Login");
@@ -19,26 +20,7 @@ export default function LoginPage() {
 
     try {
       const res = await login(form);
-      const roles = res.user.roles || [];
-      const rolePriority = {
-        user_administrator: 3,
-        board_member: 2,
-        administrative_staff: 2,
-        resident: 1,
-      };
-      const roleToPage = {
-        user_administrator: "/user-admin/dashboard",
-        board_member: "/admin/dashboard",
-        administrative_staff: "/admin/dashboard",
-        resident: "/resident/dashboard"
-      }
-
-      const highestRole = roles.reduce((prev, role) =>
-        rolePriority[role] > rolePriority[prev] ? role : prev,
-        roles[0] || ""
-      );
-
-      navigate(roleToPage[highestRole]);
+      navigate(getDashboardPath(res.user || {roles: []}));
 
     } catch (err) {
       console.error("Login failed", err);
