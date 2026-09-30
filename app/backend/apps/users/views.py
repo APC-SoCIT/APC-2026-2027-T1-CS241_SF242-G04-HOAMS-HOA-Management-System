@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import generics, permissions, status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -41,13 +42,36 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         token, _ = Token.objects.get_or_create(user=user)
-        return Response({"user": UserSerializer(user).data, "token": token.key})
+
+        # 1. Omit token from the JSON body
+        response = Response({
+            "user": UserSerializer(user).data,
+            "message": "Login successful"
+        })
+
+        # 2. Attach token in an HttpOnly cookie
+        response.set_cookie(
+            key="auth_token",
+            value=token.key,
+            httponly=True,              # Prevents JavaScript reading (XSS protection)
+            secure=not settings.DEBUG,  # HTTPS only in production
+            samesite="Lax",             # Prevents CSRF on cross-site requests
+            max_age=60 * 60 * 24 * 7,   # Cookie lifetime in seconds (7 days)
+        )
+        return response
 
 
 class LogoutView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def post(self, request):
+        # 1. Delete token from database
         request.user.auth_token.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+
+        # 2. Remove cookie from browser
+        response = Response({"message": "Logout successful"})
+        response.delete_cookie("auth_token")
+        return response
 
 
 class UserListView(generics.ListAPIView):
