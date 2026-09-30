@@ -12,11 +12,17 @@ import {
   X,
   ShieldCheck,
   UserRound,
+  Loader2,
 } from "lucide-react";
 import Sidebar from "../../components/admin_board/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { listResidents } from "../../api/residents.js";
-import { listApplications, getApplicationIdImage, approveApplication, rejectApplication } from "../../api/registrations.js";
+import {
+  listApplications,
+  getApplicationIdImage,
+  approveApplication,
+  rejectApplication,
+} from "../../api/registrations.js";
 import { getNormalizedDate } from "../../utils/date.js";
 
 const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
@@ -35,7 +41,7 @@ function RoleBadge({ role }) {
 
   return (
     <div
-      className={`flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium ${
+      className={`flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
         isAdmin
           ? "border-[#D8D9F2] bg-[#F0F1FB] text-[#2E3192]"
           : isBoard
@@ -44,21 +50,51 @@ function RoleBadge({ role }) {
       }`}
     >
       {isAdmin || isBoard ? (
-        <ShieldCheck size={13} strokeWidth={1.8} />
+        <ShieldCheck size={12} strokeWidth={1.8} />
       ) : (
-        <UserRound size={13} strokeWidth={1.8} />
+        <UserRound size={12} strokeWidth={1.8} />
       )}
 
-      <span>
-        {isAdmin ? "Admin" : isBoard ? "Board" : "Resident"}
-      </span>
+      <span>{isAdmin ? "Admin" : isBoard ? "Board" : "Resident"}</span>
     </div>
+  );
+}
+
+function TableSkeleton({ columnsCount = 8, rowsCount = 5 }) {
+  return (
+    <tbody>
+      {Array.from({ length: rowsCount }).map((_, rowIndex) => (
+        <tr
+          key={rowIndex}
+          className={rowIndex % 2 === 0 ? "bg-white" : "bg-[#F8F9FC]"}
+        >
+          <td className="px-5 py-3.5">
+            <div className="h-4 w-4 rounded bg-gray-200 animate-pulse" />
+          </td>
+          <td className="px-3 py-3.5">
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-8 shrink-0 rounded-full bg-gray-200 animate-pulse" />
+              <div className="space-y-1.5">
+                <div className="h-3 w-28 rounded bg-gray-200 animate-pulse" />
+                <div className="h-2 w-20 rounded bg-gray-200 animate-pulse" />
+              </div>
+            </div>
+          </td>
+          {Array.from({ length: columnsCount - 2 }).map((_, colIndex) => (
+            <td key={colIndex} className="px-3 py-3.5">
+              <div className="h-3 w-20 rounded bg-gray-200 animate-pulse" />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
   );
 }
 
 function ResidentsPanel() {
   const [residents, setResidents] = useState([]);
   const [pendingResidents, setPendingResidents] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const [activeTab, setActiveTab] = useState("residents");
   const [selected, setSelected] = useState([]);
@@ -76,14 +112,17 @@ function ResidentsPanel() {
 
   useEffect(() => {
     async function fetchData() {
+      setLoading(true);
       try {
-        const residents = await listResidents();
-        setResidents(residents);
-        
+        const residentsData = await listResidents();
+        setResidents(residentsData);
+
         const applications = await listApplications("pending");
         setPendingResidents(applications);
       } catch (error) {
         console.error("Failed to load resident data:", error);
+      } finally {
+        setLoading(false);
       }
     }
 
@@ -101,26 +140,20 @@ function ResidentsPanel() {
     phone: "",
   });
 
-  const currentData =
-    activeTab === "pending" ? pendingResidents : residents;
+  const currentData = activeTab === "pending" ? pendingResidents : residents;
 
   const allSelected =
-    currentData.length > 0 &&
-    selected.length === currentData.length;
+    currentData.length > 0 && selected.length === currentData.length;
 
   const toggleAll = () => {
     setSelected(
-      allSelected
-        ? []
-        : currentData.map((resident) => resident.id)
+      allSelected ? [] : currentData.map((resident) => resident.id)
     );
   };
 
   const toggleOne = (id) => {
     setSelected((prev) =>
-      prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
   };
 
@@ -133,19 +166,15 @@ function ResidentsPanel() {
       ...prev,
       {
         ...reviewingResident,
-        role: reviewingResident.role || "resident",
+        roles: reviewingResident.roles || ["resident"],
       },
     ]);
 
     setPendingResidents((prev) =>
-      prev.filter(
-        (resident) => resident.id !== reviewingResident.id
-      )
+      prev.filter((resident) => resident.id !== reviewingResident.id)
     );
 
-    setSelected((prev) =>
-      prev.filter((id) => id !== reviewingResident.id)
-    );
+    setSelected((prev) => prev.filter((id) => id !== reviewingResident.id));
 
     setReviewingResident(null);
     setViewingImage(false);
@@ -176,14 +205,10 @@ function ResidentsPanel() {
     await rejectApplication(reviewingResident.id, remark);
 
     setPendingResidents((prev) =>
-      prev.filter(
-        (resident) => resident.id !== reviewingResident.id
-      )
+      prev.filter((resident) => resident.id !== reviewingResident.id)
     );
 
-    setSelected((prev) =>
-      prev.filter((id) => id !== reviewingResident.id)
-    );
+    setSelected((prev) => prev.filter((id) => id !== reviewingResident.id));
 
     closeRejectModal();
     setReviewingResident(null);
@@ -199,7 +224,6 @@ function ResidentsPanel() {
   };
 
   const openEdit = (resident) => {
-    console.log(resident);
     setEditingResident(resident);
 
     setEditForm({
@@ -207,8 +231,8 @@ function ResidentsPanel() {
       middle_initial: resident.middle_initial,
       last_name: resident.last_name,
       email: resident.email,
-      block_and_lot: resident.unit.block_and_lot,
-      address: resident.unit.address,
+      block_and_lot: resident.unit?.block_and_lot || "",
+      address: resident.unit?.address || "",
       registered: getNormalizedDate(resident.created_at),
       phone: resident.phone,
     });
@@ -242,14 +266,10 @@ function ResidentsPanel() {
     if (!deletingResident) return;
 
     setResidents((prev) =>
-      prev.filter(
-        (resident) => resident.id !== deletingResident.id
-      )
+      prev.filter((resident) => resident.id !== deletingResident.id)
     );
 
-    setSelected((prev) =>
-      prev.filter((id) => id !== deletingResident.id)
-    );
+    setSelected((prev) => prev.filter((id) => id !== deletingResident.id));
 
     setDeletingResident(null);
   };
@@ -268,13 +288,10 @@ function ResidentsPanel() {
   return (
     <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
       <div className="mb-5">
-        <h2 className="text-lg font-bold text-[#1A1A2E]">
-          Residents
-        </h2>
+        <h2 className="text-lg font-bold text-[#1A1A2E]">Residents</h2>
 
         <p className="mt-1 text-xs text-gray-500">
-          Manage registered residents and review new account
-          applications.
+          Manage registered residents and review new account applications.
         </p>
       </div>
 
@@ -289,7 +306,6 @@ function ResidentsPanel() {
           }`}
         >
           All Residents
-
           {activeTab === "residents" && (
             <motion.span
               layoutId="residentTabIndicator"
@@ -313,7 +329,6 @@ function ResidentsPanel() {
           }`}
         >
           Pending Review
-
           <span
             className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold transition-colors ${
               activeTab === "pending"
@@ -323,7 +338,6 @@ function ResidentsPanel() {
           >
             {pendingResidents.length}
           </span>
-
           {activeTab === "pending" && (
             <motion.span
               layoutId="residentTabIndicator"
@@ -386,9 +400,8 @@ function ResidentsPanel() {
           {activeTab === "pending" && (
             <div className="mb-4 rounded-2xl border border-[#F5D000]/40 bg-[#FFF9D9] px-4 py-3">
               <p className="text-xs leading-5 text-[#6F5B00]">
-                These accounts are waiting for admin review. Check
-                the applicant's information and submitted documents
-                before approving the account.
+                These accounts are waiting for admin review. Check the applicant's
+                information and submitted documents before approving the account.
               </p>
             </div>
           )}
@@ -407,145 +420,151 @@ function ResidentsPanel() {
                   </th>
 
                   {columns.map((column) => (
-                    <th
-                      key={column}
-                      className="px-3 py-3 font-medium"
-                    >
+                    <th key={column} className="px-3 py-3 font-medium">
                       {column}
                     </th>
                   ))}
                 </tr>
               </thead>
 
-              <tbody>
-                {currentData.map((resident, i) => {
-                  const isSelected = selected.includes(resident.id);
+              {loading ? (
+                <TableSkeleton columnsCount={columns.length} rowsCount={5} />
+              ) : (
+                <tbody>
+                  {currentData.map((resident, i) => {
+                    const isSelected = selected.includes(resident.id);
 
-                  return (
-                    <tr
-                      key={resident.id}
-                      className={`transition-colors ${
-                        isSelected
-                          ? "bg-[#E4E7F2]"
-                          : i % 2 === 0
-                          ? "bg-white"
-                          : "bg-[#F8F9FC]"
-                      }`}
-                    >
-                      <td className="px-5 py-3.5">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleOne(resident.id)}
-                          className="h-4 w-4 rounded accent-[#2E3192]"
-                        />
-                      </td>
+                    return (
+                      <tr
+                        key={resident.id}
+                        className={`transition-colors ${
+                          isSelected
+                            ? "bg-[#E4E7F2]"
+                            : i % 2 === 0
+                            ? "bg-white"
+                            : "bg-[#F8F9FC]"
+                        }`}
+                      >
+                        <td className="px-5 py-3.5">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleOne(resident.id)}
+                            className="h-4 w-4 rounded accent-[#2E3192]"
+                          />
+                        </td>
 
-                      <td className="px-3 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-                            style={{
-                              backgroundColor:
-                                AVATAR_COLORS[
-                                  i % AVATAR_COLORS.length
-                                ],
-                            }}
-                          >
-                            {initials(resident)}
+                        <td className="px-3 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+                              style={{
+                                backgroundColor:
+                                  AVATAR_COLORS[i % AVATAR_COLORS.length],
+                              }}
+                            >
+                              {initials(resident)}
+                            </div>
+
+                            <div className="min-w-0">
+                              <span className="block whitespace-nowrap font-medium text-[#1A1A2E]">
+                                {getFullName(resident)}
+                              </span>
+
+                              <span className="text-[10px] text-gray-400">
+                                {resident.first_name}{" "}
+                                {resident.middle_initial}{" "}
+                                {resident.last_name}
+                              </span>
+                            </div>
                           </div>
+                        </td>
 
-                          <div className="min-w-0">
-                            <span className="block whitespace-nowrap font-medium text-[#1A1A2E]">
-                              {getFullName(resident)}
-                            </span>
+                        <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                          {resident.email}
+                        </td>
 
-                            <span className="text-[10px] text-gray-400">
-                              {resident.first_name} {resident.middle_initial}{" "}
-                              {resident.last_name}
-                            </span>
+                        <td className="px-3 py-3.5 text-gray-500">
+                          {resident.unit?.block_and_lot}
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                          {resident.unit?.address}
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                          {getNormalizedDate(
+                            activeTab === "residents"
+                              ? resident.created_at
+                              : resident.submitted_at
+                          )}
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
+                          {resident.phone}
+                        </td>
+
+                        <td className="px-3 py-3.5">
+                          <div className="flex flex-col gap-1">
+                            {activeTab === "residents" ? (
+                              Array.isArray(resident.roles) &&
+                              resident.roles.length > 0 ? (
+                                resident.roles.map((role, idx) => (
+                                  <RoleBadge key={idx} role={role} />
+                                ))
+                              ) : (
+                                <RoleBadge role="resident" />
+                              )
+                            ) : (
+                              <RoleBadge role="resident" />
+                            )}
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                        {resident.email}
-                      </td>
-
-                      <td className="px-3 py-3.5 text-gray-500">
-                        {resident.unit.block_and_lot}
-                      </td>
-
-                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                        {resident.unit.address}
-                      </td>
-
-                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                        {getNormalizedDate(activeTab === "residents" ? resident.created_at : resident.submitted_at)}
-                      </td>
-
-                      <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                        {resident.phone}
-                      </td>
-
-                      <td className="px-3 py-3.5">
-                        { activeTab === "residents" ?
-                          resident.roles.map(role => <RoleBadge role={role} />)
-                          : <RoleBadge role="Resident" />
-                        }
-                      </td>
-
-                      <td className="px-3 py-3.5">
-                        {activeTab === "pending" ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReviewingResident(resident);
-                              setViewingImage(false);
-                            }}
-                            className="flex items-center gap-1.5 rounded-full bg-[#2E3192] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
-                          >
-                            <Eye size={14} strokeWidth={2} />
-                            Review
-                          </button>
-                        ) : (
-                          <div className="flex items-center gap-3 text-gray-400">
+                        <td className="px-3 py-3.5">
+                          {activeTab === "pending" ? (
                             <button
                               type="button"
-                              aria-label="Delete"
-                              onClick={() =>
-                                setDeletingResident(resident)
-                              }
-                              className="transition-colors hover:text-rose-600"
+                              onClick={() => {
+                                setReviewingResident(resident);
+                                setViewingImage(false);
+                              }}
+                              className="flex items-center gap-1.5 rounded-full bg-[#2E3192] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
                             >
-                              <Trash2
-                                size={16}
-                                strokeWidth={1.75}
-                              />
+                              <Eye size={14} strokeWidth={2} />
+                              Review
                             </button>
+                          ) : (
+                            <div className="flex items-center gap-3 text-gray-400">
+                              <button
+                                type="button"
+                                aria-label="Delete"
+                                onClick={() => setDeletingResident(resident)}
+                                className="transition-colors hover:text-rose-600"
+                              >
+                                <Trash2 size={16} strokeWidth={1.75} />
+                              </button>
 
-                            <button
-                              type="button"
-                              aria-label="Edit"
-                              onClick={() => openEdit(resident)}
-                              className="transition-colors hover:text-[#2E3192]"
-                            >
-                              <Pencil
-                                size={16}
-                                strokeWidth={1.75}
-                              />
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+                              <button
+                                type="button"
+                                aria-label="Edit"
+                                onClick={() => openEdit(resident)}
+                                className="transition-colors hover:text-[#2E3192]"
+                              >
+                                <Pencil size={16} strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              )}
             </table>
           </div>
 
-          {currentData.length === 0 && (
+          {!loading && currentData.length === 0 && (
             <div className="rounded-2xl bg-white py-12 text-center">
               <p className="text-sm font-medium text-[#1A1A2E]">
                 No accounts found
@@ -562,9 +581,7 @@ function ResidentsPanel() {
               <button
                 type="button"
                 aria-label="Previous page"
-                onClick={() =>
-                  setPage((p) => Math.max(1, p - 1))
-                }
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-white"
               >
                 <ChevronLeft size={16} />
@@ -585,9 +602,7 @@ function ResidentsPanel() {
                 </button>
               ))}
 
-              <span className="px-1 text-gray-400">
-                &middot;&middot;&middot;
-              </span>
+              <span className="px-1 text-gray-400">&middot;&middot;&middot;</span>
 
               <button
                 type="button"
@@ -604,9 +619,7 @@ function ResidentsPanel() {
               <button
                 type="button"
                 aria-label="Next page"
-                onClick={() =>
-                  setPage((p) => Math.min(100, p + 1))
-                }
+                onClick={() => setPage((p) => Math.min(100, p + 1))}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-white"
               >
                 <ChevronRight size={16} />
@@ -635,8 +648,7 @@ function ResidentsPanel() {
                 </h3>
 
                 <p className="mt-1 text-xs text-gray-500">
-                  Review the applicant's information before making
-                  a decision.
+                  Review the applicant's information before making a decision.
                 </p>
               </div>
 
@@ -670,9 +682,7 @@ function ResidentsPanel() {
                   {getFullName(reviewingResident)}
                 </p>
 
-                <p className="text-xs text-gray-500">
-                  Account application
-                </p>
+                <p className="text-xs text-gray-500">Account application</p>
               </div>
             </div>
 
@@ -713,7 +723,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.unit.block_and_lot}
+                  {reviewingResident.unit?.block_and_lot}
                 </p>
               </div>
 
@@ -753,7 +763,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.unit.address}
+                  {reviewingResident.unit?.address}
                 </p>
               </div>
             </div>
@@ -766,8 +776,7 @@ function ResidentsPanel() {
                   </p>
 
                   <p className="mt-1 text-[11px] text-gray-500">
-                    Review the applicant's submitted identification
-                    document.
+                    Review the applicant's submitted identification document.
                   </p>
                 </div>
 
@@ -831,9 +840,7 @@ function ResidentsPanel() {
             <img
               src={getApplicationIdImage(reviewingResident.id)}
               crossOrigin="use-credentials"
-              alt={`Submitted document of ${getFullName(
-                reviewingResident
-              )}`}
+              alt={`Submitted document of ${getFullName(reviewingResident)}`}
               className="max-h-[82vh] max-w-full rounded-2xl object-contain"
             />
           </div>
@@ -908,9 +915,7 @@ function ResidentsPanel() {
 
               <div className="mt-1 flex items-center justify-between">
                 <p className="text-[11px] text-rose-600">
-                  {rejectError
-                    ? "Please enter a reason for rejection."
-                    : ""}
+                  {rejectError ? "Please enter a reason for rejection." : ""}
                 </p>
 
                 <p className="text-[10px] text-gray-400">
@@ -1071,10 +1076,7 @@ function ResidentsPanel() {
                   <input
                     value={editForm.registered}
                     onChange={(e) =>
-                      handleEditChange(
-                        "registered",
-                        e.target.value
-                      )
+                      handleEditChange("registered", e.target.value)
                     }
                     className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
                   />
@@ -1099,8 +1101,14 @@ function ResidentsPanel() {
                     Role
                   </label>
 
-                  <div className="mt-1">
-                    <RoleBadge role={editingResident.role} />
+                  <div className="mt-1 flex flex-col gap-1">
+                    {Array.isArray(editingResident.roles) ? (
+                      editingResident.roles.map((r, i) => (
+                        <RoleBadge key={i} role={r} />
+                      ))
+                    ) : (
+                      <RoleBadge role={editingResident.role} />
+                    )}
                   </div>
                 </div>
               </div>
@@ -1170,8 +1178,7 @@ function ResidentsPanel() {
                     style={{
                       backgroundColor:
                         AVATAR_COLORS[
-                          deletingResident.id %
-                            AVATAR_COLORS.length
+                          deletingResident.id % AVATAR_COLORS.length
                         ],
                     }}
                   >
@@ -1191,9 +1198,8 @@ function ResidentsPanel() {
               </div>
 
               <p className="mt-4 text-xs leading-5 text-gray-500">
-                Are you sure you want to delete this account? The
-                resident will be removed from the registered
-                residents list.
+                Are you sure you want to delete this account? The resident
+                will be removed from the registered residents list.
               </p>
 
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
