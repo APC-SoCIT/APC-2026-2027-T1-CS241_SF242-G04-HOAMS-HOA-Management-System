@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import LoadingScreen from '../../pages/default/loading.jsx';
 import { useAuth } from '../../context/AuthContext';
 
 export const ProtectedRoute = ({ allowedRoles = [] }) => {
@@ -7,7 +8,7 @@ export const ProtectedRoute = ({ allowedRoles = [] }) => {
 
   // 1. Prevent UI flickers or false redirects while checking session
   if (isLoading) {
-    return <div className="spinner">Verifying access...</div>;
+    return <LoadingScreen/>;
   }
 
   // 2. Redirect unauthenticated users to /login
