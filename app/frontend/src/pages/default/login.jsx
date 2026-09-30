@@ -2,10 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { Mail, Lock, ArrowLeft } from "lucide-react";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { login } from "../../api/users";
+import { getDashboardPath } from "../../utils/navigation.js";
 
 export default function LoginPage() {
   usePageTitle("Login");
   const navigate = useNavigate();
+  const { setUser } = useAuth();
 
   const [remember, setRemember] = useState(false);
   const [form, setForm] = useState({
@@ -13,11 +17,18 @@ export default function LoginPage() {
     password: "",
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    
-    console.log("login submit", { ...form, remember });
+    try {
+      const res = await login(form);
+      setUser(res.user || null);
+      navigate(getDashboardPath(res.user || {roles: []}));
+
+    } catch (err) {
+      console.error("Login failed", err);
+      // Optionally display a UI error message
+    }
   };
 
   return (
@@ -169,7 +180,7 @@ export default function LoginPage() {
                 onClick={() => navigate("/register")}
                 className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
               >
-                Don't have an account yet?{" "}
+                Don\'t have an account yet? {" "}
                 <span className="font-bold text-[#2E3192] underline underline-offset-2">
                   Register here
                 </span>

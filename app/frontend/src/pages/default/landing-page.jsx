@@ -9,6 +9,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import SiteHeader from "../../components/default/site-header";
 import { usePageTitle } from "../../hooks/pageTitle";
+import { useAuth } from "../../context/AuthContext";
+import { getDashboardPath } from "../../utils/navigation.js";
 
 const NAV_LINKS = [
   { href: "#about", label: "About Us" },
@@ -253,6 +255,7 @@ function MobileNavLink({ link, onNavigate }) {
 
 function Navbar() {
   const navigate = useNavigate();
+  const { user, handleLogout } = useAuth();
   const [open, setOpen] = useState(false);
 
   const mobilePanel = (
@@ -274,11 +277,11 @@ function Navbar() {
           <button
             onClick={() => {
               setOpen(false);
-              navigate("/login");
+              user ? handleLogout() : navigate("/login");
             }}
             className="mt-3 w-full rounded-md bg-[#2E3192] px-5 py-3 text-sm font-semibold text-white"
           >
-            Login
+            {user ? "Logout" : "Login"}
           </button>
         </nav>
       </div>
@@ -296,10 +299,10 @@ function Navbar() {
         ))}
 
         <button
-          onClick={() => navigate("/login")}
+          onClick={() => (user ? handleLogout() : navigate("/login"))}
           className="rounded-md bg-[#2E3192] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#25276F]"
         >
-          Login
+          {user ? "Logout" : "Login"}
         </button>
       </nav>
 
@@ -316,6 +319,7 @@ function Navbar() {
 
 function Hero() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   return (
     <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-[#20215E]">
@@ -359,25 +363,29 @@ function Hero() {
 
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
           <button
-            onClick={() => navigate("/login")}
+            onClick={() => navigate(user ? getDashboardPath(user) : "/login")}
             className="w-full rounded-md bg-[#F5D000] px-7 py-3.5 text-sm font-bold text-[#1A1A2E] shadow-lg transition-all hover:scale-[1.02] hover:bg-[#FFD91A] sm:w-auto"
           >
             Access Dashboard
           </button>
 
+          { !user &&
           <button
             onClick={() => navigate("/register")}
             className="w-full rounded-md border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 sm:w-auto"
           >
             Register Account
           </button>
+          }
 
+          { !user &&
           <button
             onClick={() => navigate("/registration-status")}
             className="w-full rounded-md border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 sm:w-auto"
           >
             Registration Status
           </button>
+          }
         </div>
       </div>
     </section>
@@ -460,7 +468,7 @@ function FacilitiesCarousel() {
     if (trackRef.current) {
       const firstCard = trackRef.current.querySelector('[data-carousel-card]');
       if (firstCard) {
-        const gap = 20; 
+        const gap = 20;
         const cardWidth = firstCard.offsetWidth + gap;
         const targetScrollLeft = pageIndex * cardWidth * itemsPerPage;
         trackRef.current.scrollTo({ left: targetScrollLeft, behavior: 'smooth' });
@@ -540,7 +548,7 @@ function FacilitiesCarousel() {
         </div>
 
         <div className="mt-10 overflow-hidden">
-          <div 
+          <div
             ref={trackRef}
             onScroll={handleScroll}
             className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] scroll-smooth"

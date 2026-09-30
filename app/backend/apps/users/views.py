@@ -1,7 +1,9 @@
+from django.conf import settings
 from rest_framework import generics, permissions, status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.db.models import prefetch_related_objects
 
 from apps.users.permissions import (
     RequireHigherPrivilege,
@@ -40,14 +42,60 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
+
+        # 1. Fetch related roles for the existing user instance (1 query instead of 2)
+        prefetch_related_objects([user], "role_assignments")
+
+        # 2. Retrieve or create the authentication token
         token, _ = Token.objects.get_or_create(user=user)
-        return Response({"user": UserSerializer(user).data, "token": token.key})
+
+        # 3. Construct JSON response payload
+        response = Response({
+            "user": UserSerializer(user).data,
+            "message": "Login successful"
+        })
+
+        is_prod = not settings.DEBUG
+
+        # 4. Set HttpOnly cookie
+        response.set_cookie(
+            key="auth_token",
+            value=token.key,
+            httponly=True,                          # Prevents JavaScript reading (XSS protection)
+            secure=is_prod,                         # HTTPS only in production
+            samesite="None" if is_prod else "Lax",  # Prevents CSRF on cross-site requests
+            max_age=60 * 60 * 24 * 7,               # Cookie lifetime in seconds (7 days)
+        )
+        return response
 
 
 class LogoutView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def post(self, request):
+        # 1. Delete token from database
         request.user.auth_token.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+
+        # 2. Remove cookie from browser
+        response = Response({"message": "Logout successful"})
+        response.delete_cookie("auth_token")
+        return response
+
+
+class UserMeView(APIView):
+    """
+    GET /api/users/me/
+    Returns the current authenticated user's profile and roles.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        # Efficiently fetch roles for serializer
+        prefetch_related_objects([user], "role_assignments")
+
+        return Response(UserSerializer(user).data)
 
 
 class UserListView(generics.ListAPIView):

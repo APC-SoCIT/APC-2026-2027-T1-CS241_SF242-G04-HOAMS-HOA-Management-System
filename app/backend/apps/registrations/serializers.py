@@ -76,10 +76,10 @@ class ApplicationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_property(self, obj):
+    def get_unit(self, obj):
         if obj.unit is None:
             return None
-        return {"id": obj.unit, "block_and_lot": obj.unit.block_and_lot}
+        return {"id": obj.unit.id, "block_and_lot": obj.unit.block_and_lot, "address": obj.unit.street_address}
 
     def get_reviewed_by(self, obj):
         return obj.reviewed_by.email if obj.reviewed_by else None

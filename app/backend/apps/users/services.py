@@ -1,7 +1,8 @@
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
-from apps.users.models import User, UserRole, UserStatus, RESIDENT_ROLES, UserRoleAssignment
+from apps.users.models import User, UserRole, UserStatus, RESIDENT_ROLES, STAFF_ROLES, UserRoleAssignment
+from apps.residents.models import Resident
 
 
 @transaction.atomic
@@ -49,20 +50,16 @@ def update_user(*, user: User, data: dict) -> User:
 
 @transaction.atomic
 def assign_role(*, user: User, role: str) -> User:
-    if (user.role_assignments.filter(
-        role__in=RESIDENT_ROLES
-    ).exists()) != (UserRole(role).role in RESIDENT_ROLES):
+    target_role = role.value if hasattr(role, "value") else str(role)
+    resident_roles = [r.value if hasattr(r, "value") else r for r in RESIDENT_ROLES]
+
+    # Require an existing Resident record if assigning any resident-side role
+    if target_role in resident_roles and not Resident.objects.filter(user=user).exists():
         raise ValidationError(
-            {
-                "role": "Roles can't be changed between resident-side (resident, board "
-                        "member) and staff-side (administrative staff, user administrator). "
-                        "Residents join through the application flow; staff accounts are "
-                        "created by a user administrator."
-            }
+            {"role": "Cannot assign a resident role to a user without a profile in the residents table."}
         )
-    # Remove existing role assignments and assign new one
-    user.role_assignments.all().delete()
-    UserRoleAssignment.objects.create(user=user, role=role)
+
+    UserRoleAssignment.objects.create(user=user, role=target_role)
     return user
 
 
