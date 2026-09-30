@@ -50,12 +50,12 @@ export const updateUser = async (id, data) => {
   });
 };
 
-// Assign a role to a user
-export const assignRole = async (id, role) => {
+// Update a user's role
+export const updateRole = async (id, roles) => {
   return apiClient(`/users/${id}/role/`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role }),
+    body: JSON.stringify({ roles }),
   });
 };
 
