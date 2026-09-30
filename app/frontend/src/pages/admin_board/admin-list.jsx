@@ -16,7 +16,8 @@ import {
 import Sidebar from "../../components/admin_board/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { listResidents } from "../../api/residents.js";
-import { listApplications } from "../../api/registrations.js";
+import { listApplications, getApplicationIdImage } from "../../api/registrations.js";
+import { getNormalizedDate } from "../../utils/date.js";
 
 const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
 
@@ -90,11 +91,11 @@ function ResidentsPanel() {
   }, []);
 
   const [editForm, setEditForm] = useState({
-    fname: "",
-    mi: "",
-    lname: "",
+    first_name: "",
+    middle_initial: "",
+    last_name: "",
     email: "",
-    unit: "",
+    block_and_lot: "",
     address: "",
     registered: "",
     phone: "",
@@ -198,16 +199,17 @@ function ResidentsPanel() {
   };
 
   const openEdit = (resident) => {
+    console.log(resident);
     setEditingResident(resident);
 
     setEditForm({
-      fname: resident.fname,
-      mi: resident.mi,
-      lname: resident.lname,
+      first_name: resident.first_name,
+      middle_initial: resident.middle_initial,
+      last_name: resident.last_name,
       email: resident.email,
-      unit: resident.unit,
-      address: resident.address,
-      registered: resident.registered,
+      block_and_lot: resident.unit.block_and_lot,
+      address: resident.unit.address,
+      registered: getNormalizedDate(resident.created_at),
       phone: resident.phone,
     });
   };
@@ -479,7 +481,7 @@ function ResidentsPanel() {
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                        {new Date(activeTab === "residents" ? resident.created_at : resident.submitted_at).toLocaleString('en-PH')}
+                        {getNormalizedDate(activeTab === "residents" ? resident.created_at : resident.submitted_at)}
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
@@ -731,7 +733,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.created_at}
+                  {getNormalizedDate(reviewingResident.submitted_at)}
                 </p>
               </div>
 
@@ -751,18 +753,8 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.address}
+                  {reviewingResident.unit.address}
                 </p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                  Role
-                </p>
-
-                <div className="mt-1">
-                  <RoleBadge role={reviewingResident.user_role} />
-                </div>
               </div>
             </div>
 
@@ -779,20 +771,14 @@ function ResidentsPanel() {
                   </p>
                 </div>
 
-                {reviewingResident.submittedImage ? (
-                  <button
-                    type="button"
-                    onClick={() => setViewingImage(true)}
-                    className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-medium text-[#2E3192] shadow-sm transition-colors hover:bg-[#EEF0F7]"
-                  >
-                    <Eye size={14} />
-                    View Image
-                  </button>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-gray-100 px-3 py-2 text-[11px] text-gray-400">
-                    No image
-                  </span>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setViewingImage(true)}
+                  className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-medium text-[#2E3192] shadow-sm transition-colors hover:bg-[#EEF0F7]"
+                >
+                  <Eye size={14} />
+                  View Image
+                </button>
               </div>
             </div>
 
@@ -831,7 +817,7 @@ function ResidentsPanel() {
       )}
 
       {/* Submitted image viewer */}
-      {viewingImage && reviewingResident?.submittedImage && (
+      {viewingImage && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="relative flex max-h-[90vh] w-full max-w-4xl items-center justify-center rounded-3xl bg-[#111] p-3 shadow-2xl">
             <button
@@ -843,7 +829,8 @@ function ResidentsPanel() {
             </button>
 
             <img
-              src={reviewingResident.submittedImage}
+              src={getApplicationIdImage(reviewingResident.id)}
+              crossOrigin="use-credentials"
               alt={`Submitted document of ${getFullName(
                 reviewingResident
               )}`}
@@ -997,9 +984,9 @@ function ResidentsPanel() {
                   </label>
 
                   <input
-                    value={editForm.fname}
+                    value={editForm.first_name}
                     onChange={(e) =>
-                      handleEditChange("fname", e.target.value)
+                      handleEditChange("first_name", e.target.value)
                     }
                     className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
                   />
@@ -1011,9 +998,9 @@ function ResidentsPanel() {
                   </label>
 
                   <input
-                    value={editForm.mi}
+                    value={editForm.middle_initial}
                     onChange={(e) =>
-                      handleEditChange("mi", e.target.value)
+                      handleEditChange("middle_initial", e.target.value)
                     }
                     className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
                   />
@@ -1025,9 +1012,9 @@ function ResidentsPanel() {
                   </label>
 
                   <input
-                    value={editForm.lname}
+                    value={editForm.last_name}
                     onChange={(e) =>
-                      handleEditChange("lname", e.target.value)
+                      handleEditChange("last_name", e.target.value)
                     }
                     className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
                   />
@@ -1039,9 +1026,9 @@ function ResidentsPanel() {
                   </label>
 
                   <input
-                    value={editForm.unit}
+                    value={editForm.block_and_lot}
                     onChange={(e) =>
-                      handleEditChange("unit", e.target.value)
+                      handleEditChange("block_and_lot", e.target.value)
                     }
                     className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
                   />
