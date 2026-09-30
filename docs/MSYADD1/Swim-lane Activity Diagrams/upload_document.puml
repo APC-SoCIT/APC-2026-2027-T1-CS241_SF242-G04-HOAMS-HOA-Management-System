@@ -1,0 +1,62 @@
+@startuml
+title Upload Document
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+|Administrative Staff / Board Member|
+start
+:Open HOA Documents page;
+
+|System|
+:Display categorized HOA documents;
+
+|Administrative Staff / Board Member|
+if (Selected action?) then (upload new)
+  :Select upload option;
+elseif (Selected action?) then (replace existing)
+  :Choose to replace existing document;
+  |System|
+  :Allow update of document\nmetadata or file;
+else (remove existing)
+  |System|
+  :Ask for confirmation to delete document;
+  |Administrative Staff / Board Member|
+  if (Confirm deletion?) then (no)
+    |System|
+    :Cancel deletion and return\nto HOA Documents page;
+    stop
+  else (yes)
+    |System|
+    :Delete document;
+    :Update document repository;
+    :Show confirmation;
+    stop
+  endif
+endif
+
+repeat
+  |Administrative Staff / Board Member|
+  :Select file from device;
+  :Enter document title and category;
+  :Submit document for upload;
+
+  |System|
+  :Validate metadata and check\nfile format and size;
+backward:Show error message or file constraints\nand prompt user to correct;
+repeat while (Metadata and file valid?) is (no) not (yes)
+
+|System|
+:Securely store document\nand its information;
+:Update document repository;
+:Show successful upload confirmation;
+stop
+
+@enduml
