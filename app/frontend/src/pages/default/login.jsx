@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { Mail, Lock, ArrowLeft } from "lucide-react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { login } from "../../api/users";
 import { getDashboardPath } from "../../utils/navigation.js";
 
 export default function LoginPage() {
   usePageTitle("Login");
   const navigate = useNavigate();
+  const { setUser } = useAuth();
 
   const [remember, setRemember] = useState(false);
   const [form, setForm] = useState({
@@ -20,6 +22,7 @@ export default function LoginPage() {
 
     try {
       const res = await login(form);
+      setUser(res.user || null);
       navigate(getDashboardPath(res.user || {roles: []}));
 
     } catch (err) {
