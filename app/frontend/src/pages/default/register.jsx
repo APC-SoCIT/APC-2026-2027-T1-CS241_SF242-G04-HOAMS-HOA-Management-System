@@ -5,15 +5,9 @@ import LoadingScreen from "./loading";
 import ApplicationStatus from "./status";
 import { usePageTitle } from "../../hooks/pageTitle";
 
-const STEPS = ["Basic Info", "Set Password", "ID Validation", "Verification"];
+import { getClaimableUnits } from "../../api/registrations.js";
 
-// Dummy data: Replace this later with an API call to backend 
-const BLOCK_LOT_OPTIONS = [
-  "BLK 1 LOT 1", "BLK 1 LOT 2", "BLK 1 LOT 3", "BLK 1 LOT 4",
-  "BLK 2 LOT 1", "BLK 2 LOT 2", "BLK 2 LOT 3", "BLK 2 LOT 4",
-  "BLK 3 LOT 1", "BLK 3 LOT 2", "BLK 3 LOT 3", "BLK 3 LOT 5",
-  "BLK 4 LOT 1", "BLK 4 LOT 2", "BLK 4 LOT 3", "BLK 4 LOT 4"
-];
+const STEPS = ["Basic Info", "Set Password", "ID Validation", "Verification"];
 
 /* ---------------- Step indicator ---------------- */
 
@@ -162,6 +156,17 @@ function SearchDropdownField({ label, value, onChange, options, className = "", 
 /* ---------------- Step 1: Basic Info ---------------- */
 
 function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }) {
+  const [blockAndLotOptions, setBlockAndLotOptions] = useState([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      let claimableUnits = await getClaimableUnits();
+      claimableUnits = claimableUnits.map((unit) => unit.block_and_lot);
+      setBlockAndLotOptions(claimableUnits);
+    };
+    fetchData();
+  }, []);
+
   return (
     <div className="flex flex-col gap-8">
       {/* Personal Info */}
@@ -198,7 +203,7 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }
               value={data.blockLot}
               placeholder="e.g. BLK 1 LOT 1"
               onChange={(v) => setData({ ...data, blockLot: v })}
-              options={BLOCK_LOT_OPTIONS}
+              options={blockAndLotOptions}
             />
           </div>
         </div>
