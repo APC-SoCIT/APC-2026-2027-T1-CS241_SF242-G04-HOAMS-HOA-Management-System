@@ -819,7 +819,7 @@ function ResidentsPanel() {
       {/* Submitted image viewer */}
       {viewingImage && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="relative flex max-h-[90vh] w-full max-w-4xl items-center justify-center rounded-3xl bg-[#111] p-3 shadow-2xl">
+          <div className="relative flex min-h-[300px] min-w-[300px] max-h-[90vh] w-full max-w-4xl items-center justify-center rounded-3xl bg-[#111] p-3 shadow-2xl">
             <button
               type="button"
               onClick={() => setViewingImage(false)}
