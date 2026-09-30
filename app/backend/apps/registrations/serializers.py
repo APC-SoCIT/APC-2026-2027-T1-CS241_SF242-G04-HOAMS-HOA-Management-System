@@ -55,7 +55,7 @@ class ApplicationReceiptSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = RegistrationApplication
-        fields = ["id", "status", "submitted_at", "reference_no"]
+        fields = ["id", "status", "submitted_at", "reference_no", "rejection_reason"]
         read_only_fields = fields
 
 

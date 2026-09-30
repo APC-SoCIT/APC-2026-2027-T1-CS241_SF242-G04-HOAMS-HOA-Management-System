@@ -188,8 +188,7 @@ export default function RegistrationStatus() {
                 <h3 className="text-xl font-bold text-[#1A1A2E]">Application Denied</h3>
                 <div className="mt-4 w-full rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left">
                   <p className="text-sm text-rose-600">
-                    {statusResult?.remark ||
-                      statusResult?.reason ||
+                    {statusResult?.rejection_reason ||
                       "Your application could not be verified. Please review your submitted details and ensure your uploaded ID photo is clear and valid."}
                   </p>
                 </div>
