@@ -20,6 +20,10 @@ export const getApplication = async (id) => {
   return apiClient(`/registrations/${id}/`);
 };
 
+export const checkApplicationStatus = async (referenceNo) => {
+  return apiClient(`/registrations/${encodeURIComponent(referenceNo)}/`);
+};
+
 export const getApplicationIdImage = (id) => {
   return getBaseUrl(`/registrations/${id}/id-document/`);
 }

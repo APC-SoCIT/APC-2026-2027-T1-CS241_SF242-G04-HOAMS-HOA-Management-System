@@ -17,9 +17,10 @@ export const getBaseUrl = (endpoint) => {
 
 export const apiClient = async (endpoint, options = {}) => {
   const csrfToken = getCookie('csrftoken');
+  const isFormData = options.body instanceof FormData;
 
   const defaultHeaders = {
-    'Content-Type': 'application/json',
+    ...(!isFormData && { 'Content-Type': 'application/json' }),
     ...(csrfToken && { 'X-CSRFToken': csrfToken }), // Only attach header if token exists
   };
 
