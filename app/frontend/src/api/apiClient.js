@@ -1,3 +1,5 @@
+const API_BASE_URL =  import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8000/api';
+
 // Inline helper to read cookie values from document.cookie
 const getCookie = (name) => {
   if (typeof document === 'undefined' || !document.cookie) return null;
@@ -16,7 +18,10 @@ export const apiClient = async (endpoint, options = {}) => {
     ...(csrfToken && { 'X-CSRFToken': csrfToken }), // Only attach header if token exists
   };
 
-  const response = await fetch(`/api${endpoint}`, {
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const url = `${API_BASE_URL}${normalizedEndpoint}`;
+
+  const response = await fetch(url, {
     ...options,
     credentials: 'include', // Sends HttpOnly auth cookie on every request
     headers: {
