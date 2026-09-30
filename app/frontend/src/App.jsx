@@ -47,7 +47,7 @@ export default function App() {
 
           {/* ================= USER ADMINISTRATOR ROUTES ================= */}
           <Route path="/user-admin" element={ <ProtectedRoute allowedRoles={['user_administrator']} />}>
-            <Route path="dashboard" element={<ResidentsListPage_User />} />
+            <Route path="list" element={<ResidentsListPage_User />} />
             <Route path="register-staff" element={<CreateAdminPage />} />+
           </Route>
 

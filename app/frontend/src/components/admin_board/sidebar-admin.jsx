@@ -11,11 +11,11 @@ import {
 } from "lucide-react";
 
 export const DEFAULT_NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: "/admin-dashboard" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: "/admin/dashboard" },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
   { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
   { id: "units", label: "My Units", icon: Home, path: "#" },
-  { id: "usermanage", label: "User Management", icon: UserPen, path: "/admin-list" },
+  { id: "usermanage", label: "User Management", icon: UserPen, path: "/admin/list" },
 ];
 
 function SidebarButton({ icon: Icon, label, active, onClick }) {

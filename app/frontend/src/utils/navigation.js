@@ -6,7 +6,7 @@ const ROLE_PRIORITY = {
 };
 
 const ROLE_TO_PAGE_MAPPING = {
-  user_administrator: "/user-admin/dashboard",
+  user_administrator: "/user-admin/list",
   board_member: "/admin/dashboard",
   administrative_staff: "/admin/dashboard",
   resident: "/resident/dashboard"

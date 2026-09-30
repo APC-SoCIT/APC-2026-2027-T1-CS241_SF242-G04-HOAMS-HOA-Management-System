@@ -8,8 +8,8 @@ import {
 } from "lucide-react";
 
 export const DEFAULT_NAV_ITEMS = [
-  { id: "usermanage", label: "User Management", icon: UserPen, path: "/userAd-list" },
-  { id: "useradd", label: "Admin Creation", icon: UserPlus, path: "/userAd-reg" },
+  { id: "usermanage", label: "User Management", icon: UserPen, path: "/user-admin/list" },
+  { id: "useradd", label: "Admin Creation", icon: UserPlus, path: "/user-admin/register-staff" },
 ];
 
 function SidebarButton({ icon: Icon, label, active, onClick }) {
