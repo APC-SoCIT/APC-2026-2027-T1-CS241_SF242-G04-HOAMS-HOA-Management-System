@@ -1,0 +1,40 @@
+import { createContext, useContext, useState, useEffect } from 'react';
+import { apiClient } from '../api/apiClient.js';
+
+const AuthContext = createContext(null);
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Restore session on initial page load / refresh
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      try {
+        const userData = await apiClient('/users/me/');
+        setUser(userData);
+      } catch (err) {
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchCurrentUser();
+  }, []);
+
+  // Check if user has ANY of the specified roles
+  const hasAnyRole = (requiredRoles = []) => {
+    if (!user || !user.roles) return false;
+    if (requiredRoles.length === 0) return true; // No specific role required
+    
+    return requiredRoles.some((role) => user.roles.includes(role));
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, setUser, isLoading, hasAnyRole }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => useContext(AuthContext);
