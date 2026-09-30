@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Mail,
-  MapPin,
+  Phone,
   LockKeyhole,
   Eye,
   EyeOff,
@@ -10,12 +10,13 @@ import {
   Copy,
   Check,
   ShieldCheck,
-  ArrowLeft,
   Bell,
+  Loader2,
 } from "lucide-react";
 
 import Sidebar from "../../components/user_admin/sidebar-user";
 import { usePageTitle } from "../../hooks/pageTitle";
+import { createStaffAccount } from "../../api/users";
 
 const generatePassword = (length = 12) => {
   const characters =
@@ -41,7 +42,7 @@ function Header() {
         </h1>
 
         <p className="mt-1 text-xs text-white">
-                Creation of admin and board member accounts
+          Creation of admin and board member accounts
         </p>
       </div>
 
@@ -108,7 +109,7 @@ export default function CreateAdminPage() {
     fname: "",
     mi: "",
     lname: "",
-    address: "",
+    phone: "",
   });
 
   const [password, setPassword] = useState(() => generatePassword());
@@ -150,7 +151,7 @@ export default function CreateAdminPage() {
       fname: "",
       mi: "",
       lname: "",
-      address: "",
+      phone: "",
     });
 
     setPassword(generatePassword());
@@ -167,32 +168,33 @@ export default function CreateAdminPage() {
 
     const adminData = {
       email: form.email.trim(),
+      first_name: form.fname.trim(),
+      middle_initial: form.mi.trim(),
+      last_name: form.lname.trim(),
       fname: form.fname.trim(),
       mi: form.mi.trim(),
       lname: form.lname.trim(),
-      address: form.address.trim(),
+      phone: form.phone.trim(),
+      phone_number: form.phone.trim(),
       password,
-      role: "admin",
     };
 
-    console.log("Admin account:", adminData);
-
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await createStaffAccount(adminData);
 
       alert("Admin account created successfully!");
 
       resetForm();
     } catch (error) {
       console.error("Failed to create admin account:", error);
-      alert("Something went wrong while creating the account.");
+      const message =
+        error.response?.data?.detail ||
+        error.message ||
+        "Something went wrong while creating the account.";
+      alert(message);
     } finally {
       setIsCreating(false);
     }
-  };
-
-  const handleCancel = () => {
-    resetForm();
   };
 
   return (
@@ -215,7 +217,7 @@ export default function CreateAdminPage() {
           }}
           className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6"
         >
-          <Header adminName="Admin" />
+          <Header />
 
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -316,12 +318,13 @@ export default function CreateAdminPage() {
                     </div>
 
                     <InputField
-                      label="Address"
-                      name="address"
-                      value={form.address}
+                      label="Phone Number"
+                      name="phone"
+                      value={form.phone}
                       onChange={handleChange}
-                      placeholder="House/Unit, Street, Phase"
-                      icon={MapPin}
+                      placeholder="+63 917 000 0000"
+                      icon={Phone}
+                      type="tel"
                     />
                   </div>
                 </motion.section>
@@ -432,17 +435,22 @@ export default function CreateAdminPage() {
                 }}
                 className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
               >
-
                 <button
                   type="submit"
                   disabled={isCreating}
                   className="flex items-center justify-center gap-1.5 rounded-full bg-[#2E3192] px-5 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#252879] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <ShieldCheck size={14} />
-
-                  {isCreating
-                    ? "Creating Account..."
-                    : "Create Admin Account"}
+                  {isCreating ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      Creating Account...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck size={14} />
+                      Create Admin Account
+                    </>
+                  )}
                 </button>
               </motion.div>
             </form>
