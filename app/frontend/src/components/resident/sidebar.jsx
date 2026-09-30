@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react";
 import {
   LayoutGrid,
   MessageSquareWarning,
@@ -47,6 +47,9 @@ export default function Sidebar({
   const active = isControlled ? activeProp : internalActive;
 
   const { handleLogout } = useAuth();
+
+  const isActive = (path) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   const setActive = (id) => {
     if (!isControlled) setInternalActive(id);
