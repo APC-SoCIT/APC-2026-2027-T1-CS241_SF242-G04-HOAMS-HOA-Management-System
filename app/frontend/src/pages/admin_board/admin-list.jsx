@@ -242,6 +242,11 @@ function ResidentsPanel() {
   const [editingResident, setEditingResident] = useState(null);
   const [deletingResident, setDeletingResident] = useState(null);
 
+  // Reject remark popup
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectRemark, setRejectRemark] = useState("");
+  const [rejectError, setRejectError] = useState(false);
+
   const [editForm, setEditForm] = useState({
     fname: "",
     mi: "",
@@ -301,8 +306,31 @@ function ResidentsPanel() {
     setViewingImage(false);
   };
 
+  const openRejectModal = () => {
+    setRejectRemark("");
+    setRejectError(false);
+    setShowRejectModal(true);
+  };
+
+  const closeRejectModal = () => {
+    setShowRejectModal(false);
+    setRejectRemark("");
+    setRejectError(false);
+  };
+
   const rejectResident = () => {
     if (!reviewingResident) return;
+
+    const remark = rejectRemark.trim();
+
+    if (!remark) {
+      setRejectError(true);
+      return;
+    }
+
+    // TODO: send the reason to your backend / email the registrant
+    // e.g. await api.rejectResident(reviewingResident.id, remark);
+    console.log("Rejected:", reviewingResident.id, "Reason:", remark);
 
     setPendingResidents((prev) =>
       prev.filter(
@@ -314,6 +342,7 @@ function ResidentsPanel() {
       prev.filter((id) => id !== reviewingResident.id)
     );
 
+    closeRejectModal();
     setReviewingResident(null);
     setViewingImage(false);
   };
@@ -748,6 +777,7 @@ function ResidentsPanel() {
         </motion.div>
       </AnimatePresence>
 
+      {/* Review modal */}
       {reviewingResident && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
@@ -935,7 +965,7 @@ function ResidentsPanel() {
 
               <button
                 type="button"
-                onClick={rejectResident}
+                onClick={openRejectModal}
                 className="flex items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-5 py-2.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-100"
               >
                 <X size={14} />
@@ -955,6 +985,7 @@ function ResidentsPanel() {
         </div>
       )}
 
+      {/* Submitted image viewer */}
       {viewingImage && reviewingResident?.submittedImage && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="relative flex max-h-[90vh] w-full max-w-4xl items-center justify-center rounded-3xl bg-[#111] p-3 shadow-2xl">
@@ -977,6 +1008,108 @@ function ResidentsPanel() {
         </div>
       )}
 
+      {/* Reject remark popup */}
+      <AnimatePresence>
+        {showRejectModal && reviewingResident && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+            >
+              <div className="mb-5 flex items-start justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-[#1A1A2E]">
+                    Reject Application
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    Provide a reason for rejecting{" "}
+                    <span className="font-medium text-[#1A1A2E]">
+                      {getFullName(reviewingResident)}
+                    </span>
+                    .
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeRejectModal}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                Remarks
+              </label>
+
+              <textarea
+                value={rejectRemark}
+                onChange={(e) => {
+                  setRejectRemark(e.target.value);
+                  if (rejectError) setRejectError(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    rejectResident();
+                  }
+                }}
+                rows={4}
+                maxLength={300}
+                placeholder="e.g. The submitted ID is unclear or does not match the provided details."
+                className={`mt-1 w-full resize-none rounded-xl border bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:ring-2 ${
+                  rejectError
+                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10"
+                    : "border-[#D6D8E5] focus:border-[#2E3192] focus:ring-[#2E3192]/10"
+                }`}
+              />
+
+              <div className="mt-1 flex items-center justify-between">
+                <p className="text-[11px] text-rose-600">
+                  {rejectError
+                    ? "Please enter a reason for rejection."
+                    : ""}
+                </p>
+
+                <p className="text-[10px] text-gray-400">
+                  {rejectRemark.length}/300
+                </p>
+              </div>
+
+              <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={closeRejectModal}
+                  className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
+                >
+                  Back
+                </button>
+
+                <button
+                  type="button"
+                  onClick={rejectResident}
+                  className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700"
+                >
+                  <X size={14} />
+                  Confirm Reject
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit modal */}
       <AnimatePresence>
         {editingResident && (
           <motion.div
@@ -1162,6 +1295,7 @@ function ResidentsPanel() {
         )}
       </AnimatePresence>
 
+      {/* Delete modal */}
       <AnimatePresence>
         {deletingResident && (
           <motion.div

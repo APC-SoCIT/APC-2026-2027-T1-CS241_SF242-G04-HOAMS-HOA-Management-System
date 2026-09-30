@@ -1,22 +1,20 @@
-import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutGrid,
   MessageSquareWarning,
   IdCard,
   Home,
-  FileSearch,
+  UserPen,
   Settings,
   LogOut,
   User,
 } from "lucide-react";
 
-
 export const DEFAULT_NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutGrid },
-  { id: "concerns", label: "Concerns", icon: MessageSquareWarning },
-  { id: "announcement", label: "Announcements", icon: IdCard },
-  { id: "units", label: "My Units", icon: Home },
-  { id: "documents", label: "Documents", icon: FileSearch},
+  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: "/resident-dashboard" },
+  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
+  { id: "units", label: "My Units", icon: Home, path: "#" },
 ];
 
 function SidebarButton({ icon: Icon, label, active, onClick }) {
@@ -37,19 +35,16 @@ function SidebarButton({ icon: Icon, label, active, onClick }) {
   );
 }
 
-export default function Sidebar({
-  items = DEFAULT_NAV_ITEMS,
-  active: activeProp,
-  onChange,
-  onLogout,
-}) {
-  const [internalActive, setInternalActive] = useState(items[0]?.id ?? "dashboard");
-  const isControlled = activeProp !== undefined;
-  const active = isControlled ? activeProp : internalActive;
+export default function Sidebar({ items = DEFAULT_NAV_ITEMS, onLogout }) {
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const setActive = (id) => {
-    if (!isControlled) setInternalActive(id);
-    onChange?.(id);
+  const isActive = (path) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
+
+  const handleLogout = () => {
+    onLogout?.();
+    navigate("/login");
   };
 
   return (
@@ -83,8 +78,8 @@ export default function Sidebar({
             key={item.id}
             icon={item.icon}
             label={item.label}
-            active={active === item.id}
-            onClick={() => setActive(item.id)}
+            active={isActive(item.path)}
+            onClick={() => navigate(item.path)}
           />
         ))}
       </nav>
@@ -93,25 +88,25 @@ export default function Sidebar({
         <SidebarButton
           icon={Settings}
           label="Settings"
-          active={active === "settings"}
-          onClick={() => setActive("settings")}
+          active={isActive("/settings")}
+          onClick={() => navigate("#")}
         />
         <SidebarButton
           icon={LogOut}
           label="Log out"
-          active={active === "logout"}
-          onClick={() => {
-            setActive("logout");
-            onLogout?.();
-          }}
+          active={false}
+          onClick={handleLogout}
         />
-        
+
         <button
         aria-label="Profile"
         title="Profile"
+        onClick={() => navigate("#")}
         className={[
             "flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150",
-            "bg-neutral-300/70 text-neutral-600 hover:bg-neutral-300",
+            isActive("/admin/profile")
+              ? "bg-[#4652A3] text-white"
+              : "bg-neutral-300/70 text-neutral-600 hover:bg-neutral-300",
         ].join(" ")}
         >
         <User size={18} strokeWidth={1.75} />

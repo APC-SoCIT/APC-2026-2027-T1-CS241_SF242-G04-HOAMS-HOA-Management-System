@@ -42,40 +42,56 @@ const FACILITIES = [
   {
     id: 1,
     name: "Clubhouse",
+    image: "/assets/facilities/clubhouse.jpg",
     tag: "Facility",
     blurb: "Function hall available for resident events and gatherings.",
   },
   {
     id: 2,
     name: "Swimming Pool",
+    image: "/assets/facilities/swimming-pool.jpg",
     tag: "Facility",
     blurb: "Open daily for residents and their registered guests.",
   },
   {
     id: 3,
     name: "Basketball Court",
+    image: "/assets/facilities/basketball-court.jpg",
     tag: "Facility",
     blurb: "Covered court open for scheduled games and practice.",
   },
   {
     id: 4,
     name: "Community Garden",
+    image: "/assets/facilities/community-garden.jpg",
     tag: "Facility",
     blurb: "Shared green space maintained by resident volunteers.",
   },
   {
     id: 5,
     name: "Sports Fest",
+    image: "/assets/facilities/sports-fest.jpg",
     tag: "Event",
     blurb: "Annual inter-phase sports competition every summer.",
   },
   {
     id: 6,
     name: "Community Day",
+    image: "/assets/facilities/community-day.jpg",
     tag: "Event",
     blurb: "A day of activities, food, and games for all residents.",
   },
 ];
+
+const FEATURED_ANNOUNCEMENT = {
+  category: "Featured Notice",
+  title: "Important Guidelines for Community Residents & Visitors",
+  date: "October 14, 2026",
+  author: "Management",
+  image: "/assets/announcement/announcement1.jpg",
+  description:
+    "Please review the latest community guidelines and reminders regarding residents, visitors, and access to shared community areas.",
+};
 
 const SIDE_ANNOUNCEMENTS = [
   {
@@ -84,6 +100,7 @@ const SIDE_ANNOUNCEMENTS = [
     title: "Annual General Assembly Meeting Schedule",
     date: "Oct 12, 2026",
     author: "HOA Board",
+    image: "/assets/announcement/announcement.jpg",
   },
   {
     id: 2,
@@ -91,6 +108,7 @@ const SIDE_ANNOUNCEMENTS = [
     title: "Updated RFID Gate Pass Guidelines for Vehicles",
     date: "Oct 08, 2026",
     author: "Security Team",
+    image: "/assets/announcement/announcement.jpg",
   },
   {
     id: 3,
@@ -98,6 +116,7 @@ const SIDE_ANNOUNCEMENTS = [
     title: "Scheduled Water Service Interruption Advisory",
     date: "Oct 01, 2026",
     author: "Management",
+    image: "/assets/announcement/announcement.jpg",
   },
 ];
 
@@ -532,10 +551,12 @@ function FacilitiesCarousel() {
                 data-carousel-card
                 className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-13.33px)] flex-shrink-0 snap-start border border-gray-200 bg-white"
               >
-                <div className="aspect-4/3 bg-[#E9EBF5]">
-                  <div className="flex h-full items-center justify-center px-6 text-center text-sm font-semibold text-[#2E3192]">
-                    {facility.name}
-                  </div>
+                <div className="aspect-[4/3] overflow-hidden bg-[#E9EBF5]">
+                  <img
+                    src={facility.image}
+                    alt={facility.name}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
 
                 <div className="p-5">
@@ -600,12 +621,12 @@ function RecentAnnouncements() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <article className="border border-gray-200 bg-white lg:col-span-2">
-            <div className="aspect-[16/9] bg-[#E9EBF5]">
-              <div className="flex h-full items-center justify-center px-4 text-center">
-                <span className="text-sm font-semibold text-[#2E3192]">
-                  Community Announcement
-                </span>
-              </div>
+            <div className="aspect-[16/9] overflow-hidden bg-[#E9EBF5]">
+              <img
+                src={FEATURED_ANNOUNCEMENT.image}
+                alt={FEATURED_ANNOUNCEMENT.title}
+                className="h-full w-full object-cover"
+              />
             </div>
 
             <div className="p-5 sm:p-7">
@@ -642,10 +663,12 @@ function RecentAnnouncements() {
                 key={item.id}
                 className="group flex gap-3 border-b border-gray-200 py-4 sm:gap-4"
               >
-                <div className="h-20 w-20 shrink-0 bg-[#E9EBF5] sm:h-24 sm:w-24">
-                  <div className="flex h-full items-center justify-center px-2 text-center text-[10px] font-semibold text-[#2E3192]">
-                    {item.category}
-                  </div>
+                <div className="h-20 w-20 shrink-0 overflow-hidden bg-[#E9EBF5] sm:h-24 sm:w-24">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
 
                 <div className="min-w-0">

@@ -127,6 +127,7 @@ function SearchDropdownField({ label, value, onChange, options, className = "", 
         type="text"
         value={value}
         placeholder={placeholder}
+        data-dropdown-field
         onChange={(e) => {
           onChange(e.target.value);
           setIsOpen(true);
@@ -460,8 +461,37 @@ export default function RegisterFlow() {
     idFile: null,
   });
 
+  const handleEnterKey = (e) => {
+    if (e.key !== "Enter") return;
+
+    // Don't trigger while interacting with the block & lot dropdown
+    if (e.target.closest("[data-dropdown-field]")) return;
+
+    e.preventDefault();
+
+    if (step === 0) {
+      setStep(1);
+    } else if (step === 1) {
+      const isPasswordValid =
+        data.password && data.password === data.confirmPassword;
+
+      if (isPasswordValid && !isPasswordLocked) {
+        setStep(2);
+      } else if (isPasswordValid && isPasswordLocked) {
+        setStep(2);
+      }
+    } else if (step === 2) {
+      if (data.idFile) {
+        setStep(3);
+      }
+    }
+  };
+
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12">
+    <div
+      onKeyDown={handleEnterKey}
+      className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12"
+    >
       <div
         className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"
         style={{
