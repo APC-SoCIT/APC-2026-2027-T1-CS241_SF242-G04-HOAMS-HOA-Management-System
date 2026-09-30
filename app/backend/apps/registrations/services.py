@@ -44,7 +44,7 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
     if User.objects.filter(email__iexact=application.email).exists():
         raise ApplicationConflict("An account with this email already exists.")
 
-    unit = Property.objects.select_for_update().filter(pk=application.unit).first()
+    unit = Property.objects.select_for_update().filter(pk=application.unit_id).first()
     if unit is None:
         raise ApplicationConflict("The property on this application no longer exists.")
     if unit.owner is not None:
@@ -62,7 +62,6 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
         last_name=application.last_name,
         middle_initial=application.middle_initial,
         phone=application.phone,
-        role=UserRole.RESIDENT,
     )
     user.password = application.password
     user.save(update_fields=["password", "updated_at"])
@@ -70,8 +69,8 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
     resident = Resident.objects.create(
         user=user,
         registration_application=application,
-        approved_by=reviewer,
-        approved_at=now,
+        unit=application.unit,
+        id_document=application.id_document,
     )
 
     unit.owner = resident
