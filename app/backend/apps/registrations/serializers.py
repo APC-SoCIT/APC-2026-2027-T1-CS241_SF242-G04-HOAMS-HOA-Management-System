@@ -64,13 +64,12 @@ class ApplicationSerializer(serializers.ModelSerializer):
 
     unit = serializers.SerializerMethodField()
     reviewed_by = serializers.SerializerMethodField()
-    id_document_url = serializers.SerializerMethodField()
 
     class Meta:
         model = RegistrationApplication
         fields = [
-            "id", "first_name", "last_name", "middle_initial", "email", "phone", "unit",
-            "id_document_url", "status", "submitted_at",
+            "id", "first_name", "last_name", "middle_initial",
+            "email", "phone", "unit", "status", "submitted_at",
             "reviewed_by", "reviewed_at", "rejection_reason",
             "reference_no",
         ]
@@ -83,11 +82,6 @@ class ApplicationSerializer(serializers.ModelSerializer):
 
     def get_reviewed_by(self, obj):
         return obj.reviewed_by.email if obj.reviewed_by else None
-
-    def get_id_document_url(self, obj):
-        # Points at the staff-only download endpoint, not at the file itself.
-        request = self.context["request"]
-        return request.build_absolute_uri(reverse("registrations:application-id-document", args=[obj.pk]))
 
 
 class RejectSerializer(serializers.Serializer):
