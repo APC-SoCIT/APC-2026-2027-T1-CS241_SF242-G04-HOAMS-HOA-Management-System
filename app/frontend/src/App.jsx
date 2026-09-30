@@ -1,7 +1,8 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { AuthProvider } from './context/AuthContext.jsx';
-import { ProtectedRoute } from './components/ProtectedRoute.jsx';
+import { ProtectedRoute } from './components/route/ProtectedRoute.jsx';
+import { GuestRoute } from './components/route/GuestRoute.jsx';
 
 import LandingPage from "./pages/default/landing-page.jsx";
 import ResidentDashboard from "./pages/resident/resident-dashboard.jsx";
@@ -24,10 +25,14 @@ export default function App() {
         <Routes>
           {/* ================= PUBLIC ROUTES ================= */}
           <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterFlow />} />
-          <Route path="/registration/status" element={<RegistrationStatus />} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+          {/* ================= GUEST ONLY ROUTES ================= */}
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterFlow />} />
+            <Route path="/registration/status" element={<RegistrationStatus />} />
+          </Route>
 
           {/* ================= RESIDENT ROUTES ================= */}
           <Route path="/resident" element={<ProtectedRoute allowedRoles={['resident']} />}>
