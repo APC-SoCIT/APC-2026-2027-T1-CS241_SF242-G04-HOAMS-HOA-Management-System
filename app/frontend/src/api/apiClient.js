@@ -10,6 +10,11 @@ const getCookie = (name) => {
   return null;
 };
 
+export const getBaseUrl = (endpoint) => {
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  return `${API_BASE_URL}${normalizedEndpoint}`
+}
+
 export const apiClient = async (endpoint, options = {}) => {
   const csrfToken = getCookie('csrftoken');
 

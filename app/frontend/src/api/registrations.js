@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient, getBaseUrl } from './apiClient';
 
 export const getClaimableUnits = async () => {
   return apiClient('/registrations/claimable-units/');
@@ -19,6 +19,10 @@ export const listApplications = async (status) => {
 export const getApplication = async (id) => {
   return apiClient(`/registrations/${id}/`);
 };
+
+export const getApplicationIdImage = (id) => {
+  return getBaseUrl(`/registrations/${id}/id-document/`);
+}
 
 export const downloadIdDocument = async (id) => {
   return apiClient(`/registrations/${id}/id-document/`);
