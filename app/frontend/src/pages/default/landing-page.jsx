@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import SiteHeader from "../../components/default/site-header";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { useAuth } from "../../context/AuthContext";
+import { getDashboardPath } from "../../utils/navigation.js";
 
 const NAV_LINKS = [
   { href: "#about", label: "About Us" },
@@ -299,6 +300,7 @@ function Navbar() {
 
 function Hero() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   return (
     <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-[#20215E]">
@@ -342,25 +344,29 @@ function Hero() {
 
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
           <button
-            onClick={() => navigate("/login")}
+            onClick={() => navigate(user ? getDashboardPath(user) : "/login")}
             className="w-full rounded-md bg-[#F5D000] px-7 py-3.5 text-sm font-bold text-[#1A1A2E] shadow-lg transition-all hover:scale-[1.02] hover:bg-[#FFD91A] sm:w-auto"
           >
             Access Dashboard
           </button>
 
+          { !user &&
           <button
             onClick={() => navigate("/register")}
             className="w-full rounded-md border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 sm:w-auto"
           >
             Register Account
           </button>
+          }
 
+          { !user &&
           <button
             onClick={() => navigate("/registration-status")}
             className="w-full rounded-md border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 sm:w-auto"
           >
             Registration Status
           </button>
+          }
         </div>
       </div>
     </section>
