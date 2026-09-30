@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { apiClient } from '../api/apiClient.js';
+import { logout } from '../api/users.js';
 
 const AuthContext = createContext(null);
 
@@ -22,16 +22,25 @@ export const AuthProvider = ({ children }) => {
     fetchCurrentUser();
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      setUser(null);
+      navigate("/");
+    }
+  };
+
   // Check if user has ANY of the specified roles
   const hasAnyRole = (requiredRoles = []) => {
     if (!user || !user.roles) return false;
     if (requiredRoles.length === 0) return true; // No specific role required
-    
+
     return requiredRoles.some((role) => user.roles.includes(role));
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, isLoading, hasAnyRole }}>
+    <AuthContext.Provider value={{ user, setUser, isLoading, hasAnyRole, handleLogout }}>
       {children}
     </AuthContext.Provider>
   );

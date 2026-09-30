@@ -10,6 +10,7 @@ import {
   User,
 } from "lucide-react";
 
+import { useAuth } from "../../context/AuthContext.jsx";
 
 export const DEFAULT_NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid },
@@ -41,11 +42,12 @@ export default function Sidebar({
   items = DEFAULT_NAV_ITEMS,
   active: activeProp,
   onChange,
-  onLogout,
 }) {
   const [internalActive, setInternalActive] = useState(items[0]?.id ?? "dashboard");
   const isControlled = activeProp !== undefined;
   const active = isControlled ? activeProp : internalActive;
+
+  const { handleLogout } = useAuth();
 
   const setActive = (id) => {
     if (!isControlled) setInternalActive(id);
@@ -100,10 +102,7 @@ export default function Sidebar({
           icon={LogOut}
           label="Log out"
           active={active === "logout"}
-          onClick={() => {
-            setActive("logout");
-            onLogout?.();
-          }}
+          onClick={handleLogout}
         />
         
         <button

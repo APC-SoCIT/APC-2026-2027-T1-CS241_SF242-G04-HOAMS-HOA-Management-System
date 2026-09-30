@@ -7,6 +7,8 @@ import {
   User,
 } from "lucide-react";
 
+import { useAuth } from "../../context/AuthContext.jsx";
+
 export const DEFAULT_NAV_ITEMS = [
   { id: "usermanage", label: "User Management", icon: UserPen, path: "/user-admin/list" },
   { id: "useradd", label: "Admin Creation", icon: UserPlus, path: "/user-admin/register-staff" },
@@ -30,17 +32,14 @@ function SidebarButton({ icon: Icon, label, active, onClick }) {
   );
 }
 
-export default function Sidebar({ items = DEFAULT_NAV_ITEMS, onLogout }) {
+export default function Sidebar({ items = DEFAULT_NAV_ITEMS }) {
   const navigate = useNavigate();
   const location = useLocation();
 
   const isActive = (path) =>
     location.pathname === path || location.pathname.startsWith(`${path}/`);
 
-  const handleLogout = () => {
-    onLogout?.();
-    navigate("/login");
-  };
+  const { handleLogout } = useAuth();
 
   return (
     <aside
