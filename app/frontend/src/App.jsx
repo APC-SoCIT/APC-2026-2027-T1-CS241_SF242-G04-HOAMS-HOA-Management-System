@@ -31,7 +31,7 @@ export default function App() {
           <Route element={<GuestRoute />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterFlow />} />
-            <Route path="/registration/status" element={<RegistrationStatus />} />
+            <Route path="/registration-status" element={<RegistrationStatus />} />
           </Route>
 
           {/* ================= RESIDENT ROUTES ================= */}
