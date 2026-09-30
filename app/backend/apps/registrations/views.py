@@ -61,8 +61,8 @@ class ApplicationSubmitView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
     parser_classes = [MultiPartParser, FormParser]
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "registration_submit"
+    # throttle_classes = [ScopedRateThrottle]
+    # throttle_scope = "registration_submit"
 
     def post(self, request):
         serializer = ApplicationSubmitSerializer(data=request.data)
