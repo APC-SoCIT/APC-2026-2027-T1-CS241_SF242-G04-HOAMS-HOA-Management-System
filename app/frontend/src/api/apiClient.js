@@ -1,10 +1,19 @@
-// apiClient.js
-import { getCookie } from './utils';
+// Inline helper to read cookie values from document.cookie
+const getCookie = (name) => {
+  if (typeof document === 'undefined' || !document.cookie) return null;
+  
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+  return null;
+};
 
 export const apiClient = async (endpoint, options = {}) => {
+  const csrfToken = getCookie('csrftoken');
+
   const defaultHeaders = {
     'Content-Type': 'application/json',
-    'X-CSRFToken': getCookie('csrftoken'), // CSRF protection for state-changing calls
+    ...(csrfToken && { 'X-CSRFToken': csrfToken }), // Only attach header if token exists
   };
 
   const response = await fetch(`/api${endpoint}`, {
@@ -18,7 +27,7 @@ export const apiClient = async (endpoint, options = {}) => {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || 'API request failed');
+    throw new Error(errorData.detail || errorData.message || 'API request failed');
   }
 
   return response.json();
