@@ -6,11 +6,18 @@ from apps.users.services import create_staff_account
 
 
 class UserSerializer(serializers.ModelSerializer):
+    roles = serializers.SlugRelatedField(
+        many=True,
+        read_only=True,
+        slug_field="role",
+        source="role_assignments"
+    )
+
     class Meta:
         model = User
         fields = [
             "id", "email", "first_name", "last_name", "middle_initial", "phone",
-            "status", "is_active",
+            "status", "is_active", "roles",
         ]
         read_only_fields = fields
 

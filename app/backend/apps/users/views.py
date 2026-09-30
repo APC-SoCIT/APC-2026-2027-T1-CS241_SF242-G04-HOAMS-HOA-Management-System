@@ -3,6 +3,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.db.models import prefetch_related_objects
 
 from apps.users.permissions import (
     RequireHigherPrivilege,
@@ -41,15 +42,20 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
+
+        # 1. Fetch related roles for the existing user instance (1 query instead of 2)
+        prefetch_related_objects([user], "role_assignments")
+
+        # 2. Retrieve or create the authentication token
         token, _ = Token.objects.get_or_create(user=user)
 
-        # 1. Omit token from the JSON body
+        # 3. Construct JSON response payload
         response = Response({
             "user": UserSerializer(user).data,
             "message": "Login successful"
         })
 
-        # 2. Attach token in an HttpOnly cookie
+        # 4. Set HttpOnly cookie
         response.set_cookie(
             key="auth_token",
             value=token.key,
