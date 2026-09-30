@@ -80,6 +80,22 @@ class LogoutView(APIView):
         return response
 
 
+class UserMeView(APIView):
+    """
+    GET /api/users/me/
+    Returns the current authenticated user's profile and roles.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        # Efficiently fetch roles for serializer
+        prefetch_related_objects([user], "role_assignments")
+
+        return Response(UserSerializer(user).data)
+
+
 class UserListView(generics.ListAPIView):
     serializer_class = UserSerializer
     permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole | IsUserAdministratorRole]
