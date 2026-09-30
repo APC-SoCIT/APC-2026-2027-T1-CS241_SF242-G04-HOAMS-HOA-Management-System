@@ -16,7 +16,7 @@ import {
 import Sidebar from "../../components/admin_board/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { listResidents } from "../../api/residents.js";
-import { listApplications, getApplicationIdImage } from "../../api/registrations.js";
+import { listApplications, getApplicationIdImage, approveApplication, rejectApplication } from "../../api/registrations.js";
 import { getNormalizedDate } from "../../utils/date.js";
 
 const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
@@ -127,6 +127,8 @@ function ResidentsPanel() {
   const acceptResident = () => {
     if (!reviewingResident) return;
 
+    approveApplication(reviewingResident.id);
+
     setResidents((prev) => [
       ...prev,
       {
@@ -161,7 +163,7 @@ function ResidentsPanel() {
     setRejectError(false);
   };
 
-  const rejectResident = () => {
+  const rejectResident = async () => {
     if (!reviewingResident) return;
 
     const remark = rejectRemark.trim();
@@ -171,9 +173,7 @@ function ResidentsPanel() {
       return;
     }
 
-    // TODO: send the reason to your backend / email the registrant
-    // e.g. await api.rejectResident(reviewingResident.id, remark);
-    console.log("Rejected:", reviewingResident.id, "Reason:", remark);
+    await rejectApplication(reviewingResident.id, remark);
 
     setPendingResidents((prev) =>
       prev.filter(
