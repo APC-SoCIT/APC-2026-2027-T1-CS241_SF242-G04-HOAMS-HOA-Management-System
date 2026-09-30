@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -15,195 +15,22 @@ import {
 } from "lucide-react";
 import Sidebar from "../../components/admin_board/sidebar-admin";
 import { usePageTitle } from "../../hooks/pageTitle";
-
-const RESIDENTS = [
-  {
-    id: 1,
-    fname: "Eleanor",
-    mi: "M.",
-    lname: "Pena",
-    email: "eleanor.pena@email.com",
-    unit: "#01",
-    address: "Blk 3 Lot 5, Phase 15",
-    registered: "02/05/2024",
-    phone: "+63 917 698 8567",
-    role: "resident",
-  },
-  {
-    id: 2,
-    fname: "Jessia",
-    mi: "R.",
-    lname: "Rose",
-    email: "jessia.rose@email.com",
-    unit: "#10",
-    address: "Blk 3 Lot 5, Phase 15",
-    registered: "03/04/2024",
-    phone: "+63 917 898 8569",
-    role: "resident",
-  },
-  {
-    id: 3,
-    fname: "Jenny",
-    mi: "L.",
-    lname: "Wilson",
-    email: "jenny.wilson@email.com",
-    unit: "#04",
-    address: "Blk 4 Lot 2, Phase 17",
-    registered: "12/05/2024",
-    phone: "+63 917 798 8566",
-    role: "admin",
-  },
-  {
-    id: 4,
-    fname: "Guy",
-    mi: "R.",
-    lname: "Hawkins",
-    email: "guy.hawkins@email.com",
-    unit: "#03",
-    address: "Blk 4 Lot 2, Phase 17",
-    registered: "03/05/2024",
-    phone: "+63 917 598 8565",
-    role: "resident",
-  },
-  {
-    id: 5,
-    fname: "Jacob",
-    mi: "J.",
-    lname: "Jones",
-    email: "jacob.jones@email.com",
-    unit: "#15",
-    address: "Blk 2 Lot 9, Phase 19",
-    registered: "12/05/2024",
-    phone: "+63 917 998 8568",
-    role: "resident",
-  },
-  {
-    id: 6,
-    fname: "Cora",
-    mi: "B.",
-    lname: "Bautista",
-    email: "cora.bautista@email.com",
-    unit: "#15",
-    address: "Blk 2 Lot 9, Phase 19",
-    registered: "12/05/2024",
-    phone: "+63 917 998 8568",
-    role: "resident",
-  },
-  {
-    id: 7,
-    fname: "Jane",
-    mi: "C.",
-    lname: "Cooper",
-    email: "jane.cooper@email.com",
-    unit: "#01",
-    address: "Blk 1 Lot 4, Phase 19",
-    registered: "12/03/2024",
-    phone: "+63 917 698 8566",
-    role: "resident",
-  },
-  {
-    id: 8,
-    fname: "Floyd",
-    mi: "M.",
-    lname: "Miles",
-    email: "floyd.miles@email.com",
-    unit: "#11",
-    address: "Blk 3 Lot 5, Phase 15",
-    registered: "03/05/2024",
-    phone: "+63 917 598 8569",
-    role: "resident",
-  },
-  {
-    id: 9,
-    fname: "Andres",
-    mi: "R.",
-    lname: "Reyes",
-    email: "andres.reyes@email.com",
-    unit: "#11",
-    address: "Blk 3 Lot 5, Phase 15",
-    registered: "03/05/2024",
-    phone: "+63 917 598 8569",
-    role: "resident",
-  },
-];
-
-const PENDING_RESIDENTS = [
-  {
-    id: 101,
-    fname: "John",
-    mi: "D.",
-    lname: "Dela Cruz",
-    email: "john.delacruz@email.com",
-    unit: "#12",
-    address: "Blk 3 Lot 8, Phase 15",
-    registered: "09/27/2026",
-    phone: "+63 917 345 6789",
-    submittedImage: "/assets/profile.jpg",
-    role: "resident",
-  },
-  {
-    id: 102,
-    fname: "Maria",
-    mi: "S.",
-    lname: "Santos",
-    email: "maria.santos@email.com",
-    unit: "#08",
-    address: "Blk 2 Lot 4, Phase 17",
-    registered: "09/26/2026",
-    phone: "+63 918 456 7890",
-    role: "resident",
-  },
-  {
-    id: 103,
-    fname: "Alex",
-    mi: "R.",
-    lname: "Reyes",
-    email: "alex.reyes@email.com",
-    unit: "#21",
-    address: "Blk 5 Lot 3, Phase 19",
-    registered: "09/26/2026",
-    phone: "+63 919 567 8901",
-    role: "resident",
-  },
-  {
-    id: 104,
-    fname: "Sofia",
-    mi: "G.",
-    lname: "Garcia",
-    email: "sofia.garcia@email.com",
-    unit: "#06",
-    address: "Blk 1 Lot 7, Phase 21",
-    registered: "09/25/2026",
-    phone: "+63 920 678 9012",
-    role: "resident",
-  },
-  {
-    id: 105,
-    fname: "Daniel",
-    mi: "C.",
-    lname: "Cruz",
-    email: "daniel.cruz@email.com",
-    unit: "#14",
-    address: "Blk 4 Lot 6, Phase 27",
-    registered: "09/25/2026",
-    phone: "+63 921 789 0123",
-    role: "resident",
-  },
-];
+import { listResidents } from "../../api/residents.js";
+import { listApplications } from "../../api/registrations.js";
 
 const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
 
 function getFullName(resident) {
-  return `${resident.fname} ${resident.mi} ${resident.lname}`;
+  return `${resident.first_name} ${resident.middle_initial} ${resident.last_name}`;
 }
 
 function initials(resident) {
-  return `${resident.fname?.[0] || ""}${resident.lname?.[0] || ""}`.toUpperCase();
+  return `${resident.first_name?.[0] || ""}${resident.last_name?.[0] || ""}`.toUpperCase();
 }
 
 function RoleBadge({ role }) {
-  const isAdmin = role === "admin";
-  const isBoard = role === "board";
+  const isAdmin = role === "administrative_staff";
+  const isBoard = role === "board_member";
 
   return (
     <div
@@ -229,9 +56,8 @@ function RoleBadge({ role }) {
 }
 
 function ResidentsPanel() {
-  const [residents, setResidents] = useState(RESIDENTS);
-  const [pendingResidents, setPendingResidents] =
-    useState(PENDING_RESIDENTS);
+  const [residents, setResidents] = useState([]);
+  const [pendingResidents, setPendingResidents] = useState([]);
 
   const [activeTab, setActiveTab] = useState("residents");
   const [selected, setSelected] = useState([]);
@@ -241,6 +67,22 @@ function ResidentsPanel() {
 
   const [editingResident, setEditingResident] = useState(null);
   const [deletingResident, setDeletingResident] = useState(null);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const residents = await listResidents();
+        setResidents(residents);
+        
+        const applications = await listApplications("pending");
+        setPendingResidents(applications);
+      } catch (error) {
+        console.error("Failed to load resident data:", error);
+      }
+    }
+
+    fetchData();
+  }, []);
 
   const [editForm, setEditForm] = useState({
     fname: "",
@@ -588,8 +430,8 @@ function ResidentsPanel() {
                             </span>
 
                             <span className="text-[10px] text-gray-400">
-                              {resident.fname} {resident.mi}{" "}
-                              {resident.lname}
+                              {resident.first_name} {resident.middle_initial}{" "}
+                              {resident.last_name}
                             </span>
                           </div>
                         </div>
@@ -600,15 +442,15 @@ function ResidentsPanel() {
                       </td>
 
                       <td className="px-3 py-3.5 text-gray-500">
-                        {resident.unit}
+                        {resident.unit.block_and_lot}
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                        {resident.address}
+                        {resident.unit.address}
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                        {resident.registered}
+                        {new Date(activeTab === "residents" ? resident.created_at : resident.submitted_at).toLocaleString('en-PH')}
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
@@ -616,7 +458,10 @@ function ResidentsPanel() {
                       </td>
 
                       <td className="px-3 py-3.5">
-                        <RoleBadge role={resident.role} />
+                        { activeTab === "residents" ?
+                          resident.roles.map(role => <RoleBadge role={role} />)
+                          : <RoleBadge role="Resident" />
+                        }
                       </td>
 
                       <td className="px-3 py-3.5">
@@ -806,7 +651,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.fname}
+                  {reviewingResident.first_name}
                 </p>
               </div>
 
@@ -816,7 +661,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.mi}
+                  {reviewingResident.middle_initial}
                 </p>
               </div>
 
@@ -826,7 +671,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.lname}
+                  {reviewingResident.last_name}
                 </p>
               </div>
 
@@ -836,7 +681,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.unit}
+                  {reviewingResident.unit.block_and_lot}
                 </p>
               </div>
 
@@ -856,7 +701,7 @@ function ResidentsPanel() {
                 </p>
 
                 <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                  {reviewingResident.registered}
+                  {reviewingResident.created_at}
                 </p>
               </div>
 
@@ -886,7 +731,7 @@ function ResidentsPanel() {
                 </p>
 
                 <div className="mt-1">
-                  <RoleBadge role={reviewingResident.role} />
+                  <RoleBadge role={reviewingResident.user_role} />
                 </div>
               </div>
             </div>
