@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { Mail, Lock, ArrowLeft } from "lucide-react";
+import { login } from "../../api/users";
 
 export default function LoginPage() {
   usePageTitle("Login");
@@ -13,11 +14,36 @@ export default function LoginPage() {
     password: "",
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    
-    console.log("login submit", { ...form, remember });
+    try {
+      const res = await login(form);
+      const roles = res.user.roles || [];
+      const rolePriority = {
+        user_administrator: 3,
+        board_member: 2,
+        administrative_staff: 2,
+        resident: 1,
+      };
+      const roleToPage = {
+        user_administrator: "/user-admin/dashboard",
+        board_member: "/admin/dashboard",
+        administrative_staff: "/admin/dashboard",
+        resident: "/resident/dashboard"
+      }
+
+      const highestRole = roles.reduce((prev, role) =>
+        rolePriority[role] > rolePriority[prev] ? role : prev,
+        roles[0] || ""
+      );
+
+      navigate(roleToPage[highestRole]);
+
+    } catch (err) {
+      console.error("Login failed", err);
+      // Optionally display a UI error message
+    }
   };
 
   return (
@@ -169,7 +195,7 @@ export default function LoginPage() {
                 onClick={() => navigate("/register")}
                 className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
               >
-                Don't have an account yet?{" "}
+                Don\'t have an account yet? {" "}
                 <span className="font-bold text-[#2E3192] underline underline-offset-2">
                   Register here
                 </span>
