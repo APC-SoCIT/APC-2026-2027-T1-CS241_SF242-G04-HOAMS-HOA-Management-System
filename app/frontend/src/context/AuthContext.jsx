@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { logout } from '../api/users.js';
+import { logout, getAuthenticatedUser } from '../api/users.js';
 
 const AuthContext = createContext(null);
 
@@ -11,7 +11,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const fetchCurrentUser = async () => {
       try {
-        const userData = await apiClient('/users/me/');
+        const userData = await getAuthenticatedUser();
         setUser(userData);
       } catch (err) {
         setUser(null);

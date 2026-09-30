@@ -31,6 +31,11 @@ export const listUsers = async (params = {}) => {
   return apiClient(url);
 };
 
+// Get the authenticated user
+export const getAuthenticatedUser = async (id) => {
+  return apiClient(`/users/me/`);
+};
+
 // Get a single user
 export const getUser = async (id) => {
   return apiClient(`/users/${id}/`);
