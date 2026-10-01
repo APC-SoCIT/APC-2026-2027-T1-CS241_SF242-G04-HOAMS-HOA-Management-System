@@ -1,0 +1,303 @@
+@startuml mva_hoams_c4_level4_simple
+' MVA-HOAMS backend - C4 Level 4 (Code), simplified & centralized views
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #666666
+skinparam ArrowFontSize 9
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 60
+
+skinparam class {
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<Serializer>> #DAE8FC
+  BorderColor<<Serializer>> #3B6EA5
+  BackgroundColor<<View>> #D5E8D4
+  BorderColor<<View>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Auth>> #FFE6CC
+  BorderColor<<Auth>> #D79B00
+}
+hide empty members
+title C4 Level 4 - MVA-HOAMS Backend (Cleaned Vertical Layout)
+
+skinparam package {
+  BorderColor #9E9E9E
+  FontStyle bold
+}
+
+' =====================================================================
+package "Security & Core (Cross-Cutting)" #FDF8EE {
+  package "Authentication" #FFF3E0 {
+    class CookieTokenAuthentication <<Auth>> {
+      authenticate(request)
+    }
+  }
+
+  package "Permissions" #FDECEA {
+    class RequireHigherPrivilege <<Permission>>
+    class IsSelfRole <<Permission>>
+    class IsAdministrativeStaffRole <<Permission>>
+    class IsBoardMemberRole <<Permission>>
+    class IsUserAdministratorRole <<Permission>>
+  }
+  "Authentication" -[hidden]right-> "Permissions"
+}
+
+' =====================================================================
+package "users" #F7F7F7 {
+  package "Users API Views" as UsersViewsPkg #EAF5EA {
+    class "Users API Views" as UsersViews <<View>> {
+      POST /users/login/
+      POST /users/logout/
+      POST /users/staff/
+      GET /users/
+      GET /users/:pk/
+      PATCH /users/:pk/edit/
+      PATCH /users/:pk/role/
+      DELETE /users/:pk/delete/
+    }
+  }
+
+  package "Users Serializers" as UsersSerializersPkg #EAF1FB {
+    class UserSerializer <<Serializer>>
+    class LoginSerializer <<Serializer>>
+    class StaffAccountCreateSerializer <<Serializer>>
+    class UserUpdateSerializer <<Serializer>>
+    class RoleUpdateSerializer <<Serializer>>
+  }
+
+  package "Users Services" as UsersServicesPkg #F3ECF7 {
+    class "users.services" as UserServices <<Service>> {
+      register_user()
+      create_staff_account()
+      update_user()
+      assign_roles()
+      deactivate_user()
+    }
+  }
+
+  package "Users Selectors" as UsersSelectorsPkg #E8F8F9 {
+    class "users.selectors" as UserSelectors <<Selector>> {
+      get_user_by_id()
+      get_user_by_email()
+      list_users()
+    }
+  }
+
+  package "Users Models" as UsersModelsPkg #FFF9E5 {
+    class User <<Model>> {
+      email
+      first_name
+      last_name
+      status
+    }
+    class UserRoleAssignment <<Model>> {
+      role
+    }
+  }
+  
+  ' Internal layout constraints for users
+  UsersViewsPkg -[hidden]down-> UsersSerializersPkg
+  UsersSerializersPkg -[hidden]down-> UsersServicesPkg
+  UsersServicesPkg -[hidden]right-> UsersSelectorsPkg
+  UsersServicesPkg -[hidden]down-> UsersModelsPkg
+  UsersSelectorsPkg -[hidden]down-> UsersModelsPkg
+}
+
+' =====================================================================
+package "residents" #F7F7F7 {
+  package "Residents API Views" as ResidentsViewsPkg #EAF5EA {
+    class "Residents API Views" as ResidentsViews <<View>> {
+      GET /residents/
+      GET /residents/:pk/
+    }
+  }
+
+  package "Residents Serializers" as ResidentsSerializersPkg #EAF1FB {
+    class ResidentSerializer <<Serializer>>
+  }
+
+  package "Residents Selectors" as ResidentsSelectorsPkg #E8F8F9 {
+    class "residents.selectors" as ResidentSelectors <<Selector>> {
+      get_residents_queryset()
+    }
+  }
+
+  package "Residents Models" as ResidentsModelsPkg #FFF9E5 {
+    class Resident <<Model>> {
+      unit
+      id_document
+      registration_application
+    }
+  }
+  
+  ' Internal layout constraints for residents
+  ResidentsViewsPkg -[hidden]down-> ResidentsSerializersPkg
+  ResidentsSerializersPkg -[hidden]down-> ResidentsSelectorsPkg
+  ResidentsSelectorsPkg -[hidden]down-> ResidentsModelsPkg
+}
+
+' =====================================================================
+package "properties" #F7F7F7 {
+  package "Properties Serializers" as PropertiesSerializersPkg #EAF1FB {
+    class PropertySerializer <<Serializer>>
+  }
+
+  package "Properties Models" as PropertiesModelsPkg #FFF9E5 {
+    class Property <<Model>> {
+      block_and_lot
+      street_address
+      owner
+      occupancy_status
+    }
+  }
+  
+  ' Internal layout constraints for properties
+  PropertiesSerializersPkg -[hidden]down-> PropertiesModelsPkg
+}
+
+' =====================================================================
+package "registrations" #F7F7F7 {
+  package "Registrations API Views" as RegViewsPkg #EAF5EA {
+    class "Registrations API Views" as RegViews <<View>> {
+      POST /registrations/apply/
+      GET /registrations/claimable-units/
+      GET /registrations/
+      GET /registrations/:pk/
+      POST /registrations/:pk/approve/
+      POST /registrations/:pk/reject/
+      GET /registrations/:pk/id-document/
+    }
+  }
+
+  package "Registrations Serializers" as RegSerializersPkg #EAF1FB {
+    class ApplicationSubmitSerializer <<Serializer>>
+    class ApplicationSerializer <<Serializer>>
+    class ApplicationReceiptSerializer <<Serializer>>
+    class RejectSerializer <<Serializer>>
+  }
+
+  package "Registrations Services" as RegServicesPkg #F3ECF7 {
+    class "registrations.services" as RegServices <<Service>> {
+      submit_application()
+      approve_application()
+      reject_application()
+    }
+  }
+
+  package "Registrations Selectors" as RegSelectorsPkg #E8F8F9 {
+    class "registrations.selectors" as RegSelectors <<Selector>> {
+      list_claimable_properties()
+      pending_application_exists()
+      list_applications()
+      get_application()
+    }
+  }
+
+  package "Registrations Models" as RegModelsPkg #FFF9E5 {
+    class RegistrationApplication <<Model>> {
+      reference_no
+      first_name
+      last_name
+      password
+      email
+      unit
+      status
+      rejection_reason
+    }
+  }
+  
+  ' Internal layout constraints for registrations
+  RegViewsPkg -[hidden]down-> RegSerializersPkg
+  RegSerializersPkg -[hidden]down-> RegServicesPkg
+  RegServicesPkg -[hidden]right-> RegSelectorsPkg
+  RegServicesPkg -[hidden]down-> RegModelsPkg
+  RegSelectorsPkg -[hidden]down-> RegModelsPkg
+}
+
+' Force package alignment
+"Security & Core (Cross-Cutting)" -[hidden]down-> "users"
+"users" -[hidden]right-> "residents"
+"residents" -[hidden]right-> "properties"
+"properties" -[hidden]right-> "registrations"
+
+
+' ---------------- authentication ----------------
+CookieTokenAuthentication ..> User : resolves via Token
+
+' ---------------- permissions ----------------
+RequireHigherPrivilege ..> UserRoleAssignment : rank by role
+IsSelfRole ..> User
+IsAdministrativeStaffRole ..> UserRoleAssignment
+IsBoardMemberRole ..> UserRoleAssignment
+IsUserAdministratorRole ..> UserRoleAssignment
+
+UsersViews -[#B85450,dashed]-> "Permissions"
+ResidentsViews -[#B85450,dashed]-> IsSelfRole
+ResidentsViews -[#B85450,dashed]-> IsAdministrativeStaffRole
+ResidentsViews -[#B85450,dashed]-> IsBoardMemberRole
+RegViews -[#B85450,dashed]-> IsAdministrativeStaffRole
+RegViews -[#B85450,dashed]-> IsBoardMemberRole
+
+' ---------------- users: view -> serializer / service / selector ----------------
+UsersViews ..> UsersSerializersPkg
+UsersViews ..> UserServices
+UsersViews ..> UserSelectors
+
+' ---------------- users: lower layers ----------------
+StaffAccountCreateSerializer ..> UserServices : create_staff_account
+UserServices ..> User
+UserServices ..> UserRoleAssignment
+UserSelectors ..> User
+UserSerializer ..> User
+LoginSerializer ..> User : authenticate
+RoleUpdateSerializer ..> Resident : role needs profile
+User "1" *-- "0..*" UserRoleAssignment
+
+' ---------------- residents ----------------
+ResidentsViews ..> ResidentsSerializersPkg
+ResidentsViews ..> ResidentSelectors
+ResidentSelectors ..> Resident
+ResidentSerializer ..> Resident
+Resident "1" --> "1" User : user
+Resident "0..*" --> "0..1" Property : unit
+
+' ---------------- properties ----------------
+PropertySerializer ..> Property
+Property "0..*" --> "0..1" Resident : owner
+
+' ---------------- registrations ----------------
+RegViews ..> RegSerializersPkg
+RegViews ..> RegServices
+RegViews ..> RegSelectors
+
+ApplicationSubmitSerializer ..> RegSelectors : pending / claimable
+ApplicationSubmitSerializer ..> UserSelectors : get_user_by_email
+RegServices ..> RegistrationApplication
+RegSelectors ..> RegistrationApplication
+RegSelectors ..> Property : owner is null
+ApplicationSerializer ..> RegistrationApplication
+
+' approve_application creates the user, resident and property owner
+RegServices ..> UserServices : register_user
+RegServices ..> Resident : create
+RegServices ..> Property : set owner
+RegistrationApplication "0..*" --> "0..1" Property : unit
+RegistrationApplication "0..*" --> "0..1" User : reviewed_by
+Resident "0..1" --> "0..1" RegistrationApplication : application
+
+legend right
+  Green view | Blue serializer | Purple service (writes)
+  Teal selector (reads) | Yellow model | Red permission | Orange authentication
+  Red dashed arrow = guarded by.
+end legend
+@enduml

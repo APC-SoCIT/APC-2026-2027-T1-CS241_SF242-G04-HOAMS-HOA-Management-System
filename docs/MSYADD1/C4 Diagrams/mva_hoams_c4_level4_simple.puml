@@ -1,0 +1,261 @@
+@startuml mva_hoams_c4_level4_simple
+' MVA-HOAMS backend - C4 Level 4 (Code), simplified: core classes only
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #666666
+skinparam ArrowFontSize 9
+skinparam class {
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<Serializer>> #DAE8FC
+  BorderColor<<Serializer>> #3B6EA5
+  BackgroundColor<<View>> #D5E8D4
+  BorderColor<<View>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Auth>> #FFE6CC
+  BorderColor<<Auth>> #D79B00
+}
+hide empty members
+title C4 Level 4 - MVA-HOAMS Backend (core classes)
+
+package "users" {
+  class CookieTokenAuthentication <<Auth>> {
+    authenticate(request)
+  }
+  class RequireHigherPrivilege <<Permission>>
+  class IsSelfRole <<Permission>>
+  class IsAdministrativeStaffRole <<Permission>>
+  class IsBoardMemberRole <<Permission>>
+  class IsUserAdministratorRole <<Permission>>
+
+  class LoginView <<View>> {
+    POST /users/login/
+  }
+  class LogoutView <<View>> {
+    POST /users/logout/
+  }
+  class StaffAccountCreateView <<View>> {
+    POST /users/staff/
+  }
+  class UserListView <<View>> {
+    GET /users/
+  }
+  class UserDetailView <<View>> {
+    GET /users/:pk/
+  }
+  class UserUpdateView <<View>> {
+    PATCH /users/:pk/edit/
+  }
+  class RoleUpdateView <<View>> {
+    PATCH /users/:pk/role/
+  }
+  class UserDeleteView <<View>> {
+    DELETE /users/:pk/delete/
+  }
+
+  class UserSerializer <<Serializer>>
+  class LoginSerializer <<Serializer>>
+  class StaffAccountCreateSerializer <<Serializer>>
+  class UserUpdateSerializer <<Serializer>>
+  class RoleUpdateSerializer <<Serializer>>
+
+  class "users.services" as UserServices <<Service>> {
+    register_user()
+    create_staff_account()
+    update_user()
+    assign_roles()
+    deactivate_user()
+  }
+  class "users.selectors" as UserSelectors <<Selector>> {
+    get_user_by_id()
+    get_user_by_email()
+    list_users()
+  }
+
+  class User <<Model>> {
+    email, first_name, last_name
+    status
+  }
+  class UserRoleAssignment <<Model>> {
+    role
+  }
+}
+
+package "residents" {
+  class ResidentListView <<View>> {
+    GET /residents/
+  }
+  class ResidentDetailView <<View>> {
+    GET /residents/:pk/
+  }
+  class ResidentSerializer <<Serializer>>
+  class "residents.selectors" as ResidentSelectors <<Selector>> {
+    get_residents_queryset()
+  }
+  class Resident <<Model>> {
+    id_document
+  }
+}
+
+package "properties" {
+  class PropertySerializer <<Serializer>>
+  class Property <<Model>> {
+    block_and_lot
+    street_address
+    occupancy_status
+  }
+}
+
+package "registrations" {
+  class ApplicationSubmitView <<View>> {
+    POST /registrations/apply/
+  }
+  class ClaimableUnitListView <<View>> {
+    GET /registrations/claimable-units/
+  }
+  class ApplicationListView <<View>> {
+    GET /registrations/
+  }
+  class ApplicationDetailView <<View>> {
+    GET /registrations/:pk/
+  }
+  class ApplicationApproveView <<View>> {
+    POST /registrations/:pk/approve/
+  }
+  class ApplicationRejectView <<View>> {
+    POST /registrations/:pk/reject/
+  }
+  class ApplicationIdDocumentView <<View>> {
+    GET /registrations/:pk/id-document/
+  }
+
+  class ApplicationSubmitSerializer <<Serializer>>
+  class ApplicationSerializer <<Serializer>>
+  class ApplicationReceiptSerializer <<Serializer>>
+  class RejectSerializer <<Serializer>>
+
+  class "registrations.services" as RegServices <<Service>> {
+    submit_application()
+    approve_application()
+    reject_application()
+  }
+  class "registrations.selectors" as RegSelectors <<Selector>> {
+    list_claimable_properties()
+    pending_application_exists()
+    list_applications()
+    get_application()
+  }
+  class RegistrationApplication <<Model>> {
+    reference_no
+    status
+    id_document
+  }
+}
+
+' ---------------- authentication ----------------
+CookieTokenAuthentication ..> User : resolves via Token
+
+' ---------------- permissions ----------------
+RequireHigherPrivilege ..> UserRoleAssignment : rank by role
+IsSelfRole ..> User
+IsAdministrativeStaffRole ..> UserRoleAssignment
+IsBoardMemberRole ..> UserRoleAssignment
+IsUserAdministratorRole ..> UserRoleAssignment
+
+StaffAccountCreateView -[#B85450,dashed]-> IsUserAdministratorRole
+RoleUpdateView -[#B85450,dashed]-> IsUserAdministratorRole
+UserUpdateView -[#B85450,dashed]-> RequireHigherPrivilege
+UserDeleteView -[#B85450,dashed]-> RequireHigherPrivilege
+UserDetailView -[#B85450,dashed]-> IsSelfRole
+ResidentDetailView -[#B85450,dashed]-> IsSelfRole
+UserListView -[#B85450,dashed]-> IsAdministrativeStaffRole
+UserListView -[#B85450,dashed]-> IsBoardMemberRole
+UserDetailView -[#B85450,dashed]-> IsAdministrativeStaffRole
+ResidentListView -[#B85450,dashed]-> IsAdministrativeStaffRole
+ResidentListView -[#B85450,dashed]-> IsBoardMemberRole
+ResidentDetailView -[#B85450,dashed]-> IsBoardMemberRole
+ApplicationListView -[#B85450,dashed]-> IsAdministrativeStaffRole
+ApplicationDetailView -[#B85450,dashed]-> IsBoardMemberRole
+ApplicationApproveView -[#B85450,dashed]-> IsAdministrativeStaffRole
+ApplicationRejectView -[#B85450,dashed]-> IsBoardMemberRole
+ApplicationIdDocumentView -[#B85450,dashed]-> IsAdministrativeStaffRole
+
+' ---------------- users: view -> serializer / service / selector ----------------
+LoginView ..> LoginSerializer
+LoginView ..> UserSerializer
+StaffAccountCreateView ..> StaffAccountCreateSerializer
+StaffAccountCreateSerializer ..> UserServices : create_staff_account
+UserListView ..> UserSelectors : list_users
+UserDetailView ..> UserSelectors : get_user_by_id
+UserDetailView ..> UserSerializer
+UserUpdateView ..> UserUpdateSerializer
+UserUpdateView ..> UserServices : update_user
+RoleUpdateView ..> RoleUpdateSerializer
+RoleUpdateView ..> UserServices : assign_roles
+UserDeleteView ..> UserServices : deactivate_user
+
+' ---------------- users: lower layers ----------------
+UserServices ..> User
+UserServices ..> UserRoleAssignment
+UserSelectors ..> User
+UserSerializer ..> User
+LoginSerializer ..> User : authenticate
+RoleUpdateSerializer ..> Resident : role needs profile
+User "1" *-- "0..*" UserRoleAssignment
+
+' ---------------- residents ----------------
+ResidentListView ..> ResidentSelectors
+ResidentDetailView ..> ResidentSelectors
+ResidentListView ..> ResidentSerializer
+ResidentDetailView ..> ResidentSerializer
+ResidentSelectors ..> Resident
+ResidentSerializer ..> Resident
+Resident "1" --> "1" User : user
+Resident "0..*" --> "0..1" Property : unit
+
+' ---------------- properties ----------------
+PropertySerializer ..> Property
+Property "0..*" --> "0..1" Resident : owner
+
+' ---------------- registrations ----------------
+ApplicationSubmitView ..> ApplicationSubmitSerializer
+ApplicationSubmitView ..> RegServices : submit_application
+ApplicationSubmitView ..> ApplicationReceiptSerializer
+ApplicationSubmitSerializer ..> RegSelectors : pending / claimable
+ApplicationSubmitSerializer ..> UserSelectors : get_user_by_email
+ClaimableUnitListView ..> RegSelectors : list_claimable_properties
+ApplicationListView ..> RegSelectors : list_applications
+ApplicationDetailView ..> RegSelectors : get_application
+ApplicationListView ..> ApplicationSerializer
+ApplicationDetailView ..> ApplicationSerializer
+ApplicationIdDocumentView ..> RegSelectors : get_application
+ApplicationApproveView ..> RegServices : approve_application
+ApplicationRejectView ..> RejectSerializer
+ApplicationRejectView ..> RegServices : reject_application
+RegServices ..> RegistrationApplication
+RegSelectors ..> RegistrationApplication
+RegSelectors ..> Property : owner is null
+ApplicationSerializer ..> RegistrationApplication
+
+' approve_application creates the user, resident and property owner
+RegServices ..> UserServices : register_user
+RegServices ..> Resident : create
+RegServices ..> Property : set owner
+RegistrationApplication "0..*" --> "0..1" Property : unit
+RegistrationApplication "0..*" --> "0..1" User : reviewed_by
+Resident "0..1" --> "0..1" RegistrationApplication : registration_application
+
+legend right
+  Green view | Blue serializer | Purple service (writes)
+  Teal selector (reads) | Yellow model | Red permission | Orange authentication
+  Red dashed arrow = guarded by.  CookieTokenAuthentication is the global default authenticator
+  (LoginView, public registration views use none).
+end legend
+@enduml
