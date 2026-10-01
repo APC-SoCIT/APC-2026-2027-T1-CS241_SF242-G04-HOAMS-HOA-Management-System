@@ -1,0 +1,70 @@
+@startuml
+title Retrieve Document
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+|#E3F2FD|User|
+|#FFF3E0|System|
+
+|User|
+start
+:Open HOA Documents page;
+
+repeat
+  |System|
+  :Show document list;
+
+  if (Any documents?) then (no)
+    :Show empty list message;
+    stop
+  else (yes)
+  endif
+
+  |User|
+  :Select a document;
+
+  |System|
+backward:Show not-found message\nand refresh list;
+repeat while (Document exists?) is (no) not (yes)
+
+:Show document details\n(title, description, category);
+
+if (Preview loads?) then (yes)
+  :Show file preview;
+else (no)
+  :Show "File preview is unavailable"\nplaceholder;
+endif
+
+repeat
+  |User|
+  :Click Download;
+
+  |System|
+  if (File found?) then (no)
+    :Show file not found message;
+    stop
+  else (yes)
+  endif
+
+  if (Dialog shown?) then (yes)
+    :Show folder selection dialog;
+    |User|
+    :Choose folder;
+  else (no)
+    :Save file to default\ndownload folder;
+    stop
+  endif
+
+backward:Cancel download and\nstay on document page;
+repeat while (Folder confirmed?) is (no) not (yes)
+
+|System|
+:Save file to device;
+stop
+
+@enduml

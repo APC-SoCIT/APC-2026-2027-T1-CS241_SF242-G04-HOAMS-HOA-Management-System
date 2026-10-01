@@ -1,5 +1,5 @@
 @startuml
-title Approve User Registration
+title Approve Resident Registration
 
 skinparam shadowing false
 skinparam defaultFontName Arial
