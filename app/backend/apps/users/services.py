@@ -1,3 +1,4 @@
+from typing import List, Union
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
@@ -49,17 +50,28 @@ def update_user(*, user: User, data: dict) -> User:
 
 
 @transaction.atomic
-def assign_role(*, user: User, role: str) -> User:
-    target_role = role.value if hasattr(role, "value") else str(role)
-    resident_roles = [r.value if hasattr(r, "value") else r for r in RESIDENT_ROLES]
+def assign_roles(*, user: User, roles: List[Union[str, UserRole]]) -> User:
+    # Normalize input roles and resident roles to plain strings (handling Enums if passed)
+    target_roles = [r.value if hasattr(r, "value") else str(r) for r in roles]
+    resident_roles = {r.value if hasattr(r, "value") else str(r) for r in RESIDENT_ROLES}
 
     # Require an existing Resident record if assigning any resident-side role
-    if target_role in resident_roles and not Resident.objects.filter(user=user).exists():
+    has_resident_role = any(r in resident_roles for r in target_roles)
+    if has_resident_role and not Resident.objects.filter(user=user).exists():
         raise ValidationError(
-            {"role": "Cannot assign a resident role to a user without a profile in the residents table."}
+            {"roles": "Cannot assign a resident role to a user without a profile in the residents table."}
         )
 
-    UserRoleAssignment.objects.create(user=user, role=target_role)
+    # Clear previous role assignments to sync with the updated role list
+    UserRoleAssignment.objects.filter(user=user).delete()
+
+    # Bulk create new role assignments
+    new_assignments = [
+        UserRoleAssignment(user=user, role=role)
+        for role in set(target_roles)
+    ]
+    UserRoleAssignment.objects.bulk_create(new_assignments)
+
     return user
 
 

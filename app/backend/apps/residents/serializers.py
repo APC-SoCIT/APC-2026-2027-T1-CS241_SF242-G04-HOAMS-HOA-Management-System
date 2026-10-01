@@ -27,7 +27,6 @@ class ResidentSerializer(serializers.ModelSerializer):
             "phone",
             "unit",
             "roles",
-            "move_in_date",
             "created_at",
             "updated_at",
         ]

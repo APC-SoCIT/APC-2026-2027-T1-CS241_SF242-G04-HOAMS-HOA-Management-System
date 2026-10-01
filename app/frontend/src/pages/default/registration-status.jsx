@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Search, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { usePageTitle } from "../../hooks/pageTitle";
+import { checkApplicationStatus } from "../../api/registrations.js";
 
 /* ---------------- Shared field ---------------- */
 function Field({ label, value, onChange, placeholder, type = "text" }) {
@@ -27,32 +28,42 @@ export default function RegistrationStatus() {
   usePageTitle("Check Status");
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [referenceNo, setReferenceNo] = useState("");
   const [isChecking, setIsChecking] = useState(false);
-  const [statusResult, setStatusResult] = useState(null); // 'pending', 'approved', 'rejected'
+  const [statusResult, setStatusResult] = useState(null); // stores backend response object
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const handleCheckStatus = (e) => {
+  const handleCheckStatus = async (e) => {
     e.preventDefault();
-    if (!email || !password) return;
+    const trimmedRef = referenceNo.trim();
+    if (!trimmedRef) return;
 
     setIsChecking(true);
+    setErrorMessage("");
     setStatusResult(null);
 
-    setTimeout(() => {
+    try {
+      const response = await checkApplicationStatus(trimmedRef);
+      setStatusResult(response);
+    } catch (err) {
+      setErrorMessage(
+        err.response?.data?.detail ||
+          err.message ||
+          "No application found matching this reference number. Please verify and try again."
+      );
+    } finally {
       setIsChecking(false);
-      // For demonstration: Randomly select a status.
-      // In production, this will use the response from Django backend.
-      const statuses = ["pending", "approved", "rejected"];
-      const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
-      setStatusResult(randomStatus);
-    }, 1500);
+    }
   };
 
   const resetSearch = () => {
     setStatusResult(null);
-    setPassword("");
+    setErrorMessage("");
+    setReferenceNo("");
   };
+
+  // Determine normalized status key from backend response
+  const currentStatus = (statusResult?.status || "").toLowerCase();
 
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12">
@@ -89,7 +100,7 @@ export default function RegistrationStatus() {
             </h1>
             {!statusResult && (
               <p className="mt-2 text-sm text-[#1A1A2E]/60">
-                Enter your details below to check the current status of your residency application.
+                Enter your reference number below to check the current status of your registration.
               </p>
             )}
           </div>
@@ -98,24 +109,22 @@ export default function RegistrationStatus() {
             {!statusResult && (
               <form onSubmit={handleCheckStatus} className="flex flex-col gap-5">
                 <Field
-                  label="Email Address"
-                  type="email"
-                  placeholder="Enter registered email"
-                  value={email}
-                  onChange={setEmail}
+                  label="Reference Number"
+                  placeholder="e.g. REG-2026-XXXXX"
+                  value={referenceNo}
+                  onChange={setReferenceNo}
                 />
-                <Field
-                  label="Password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={setPassword}
-                />
+
+                {errorMessage && (
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-center text-xs font-medium text-rose-600">
+                    {errorMessage}
+                  </div>
+                )}
 
                 <button
                   type="submit"
-                  disabled={!email || !password || isChecking}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+                  disabled={!referenceNo.trim() || isChecking}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
                 >
                   {isChecking ? (
                     <>
@@ -133,31 +142,36 @@ export default function RegistrationStatus() {
             )}
 
             {/* Status Results Views */}
-            {statusResult === "pending" && (
+            {currentStatus === "pending" && (
               <div className="flex flex-col items-center text-center animate-in fade-in zoom-in duration-300">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-600">
                   <Clock className="h-8 w-8" />
                 </div>
                 <h3 className="text-xl font-bold text-[#1A1A2E]">Under Review</h3>
                 <p className="mt-2 text-sm text-[#1A1A2E]/70">
-                  Your application is currently being reviewed by the HOA administration. This typically takes 1-2 business days.
+                  Your application is currently being reviewed by the HOA administration. This process typically takes 1-2 business days.
                 </p>
-                <button onClick={resetSearch} className="mt-8 text-sm font-bold text-[#2E3192] hover:underline">
+                <button
+                  type="button"
+                  onClick={resetSearch}
+                  className="mt-8 text-sm font-bold text-[#2E3192] hover:underline"
+                >
                   Check another application
                 </button>
               </div>
             )}
 
-            {statusResult === "approved" && (
+            {currentStatus === "approved" && (
               <div className="flex flex-col items-center text-center animate-in fade-in zoom-in duration-300">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <h3 className="text-xl font-bold text-[#1A1A2E]">Approved!</h3>
                 <p className="mt-2 text-sm text-[#1A1A2E]/70">
-                  Your residency has been verified. You can now log in to the resident dashboard using your email and password.
+                  Your residency application has been approved. You can now log in to access the resident dashboard.
                 </p>
                 <button
+                  type="button"
                   onClick={() => navigate("/login")}
                   className="mt-8 w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95"
                 >
@@ -166,7 +180,7 @@ export default function RegistrationStatus() {
               </div>
             )}
 
-            {statusResult === "rejected" && (
+            {currentStatus === "rejected" && (
               <div className="flex flex-col items-center text-center animate-in fade-in zoom-in duration-300">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-600">
                   <XCircle className="h-8 w-8" />
@@ -174,17 +188,23 @@ export default function RegistrationStatus() {
                 <h3 className="text-xl font-bold text-[#1A1A2E]">Application Denied</h3>
                 <div className="mt-4 w-full rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left">
                   <p className="text-sm text-rose-600">
-                    Your application could not be verified. Please review your submitted information and ensure your ID photo is clear and valid.
+                    {statusResult?.rejection_reason ||
+                      "Your application could not be verified. Please review your submitted details and ensure your uploaded ID photo is clear and valid."}
                   </p>
                 </div>
                 <div className="mt-6 flex w-full flex-col gap-3">
                   <button
+                    type="button"
                     onClick={() => navigate("/register")}
                     className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95"
                   >
                     Submit New Application
                   </button>
-                  <button onClick={resetSearch} className="text-sm font-bold text-gray-500 hover:text-gray-700">
+                  <button
+                    type="button"
+                    onClick={resetSearch}
+                    className="text-sm font-bold text-gray-500 hover:text-gray-700"
+                  >
                     Check another application
                   </button>
                 </div>

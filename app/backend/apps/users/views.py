@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db.models import prefetch_related_objects
 
+from apps.users.models import UserRole
 from apps.users.permissions import (
     RequireHigherPrivilege,
     IsSelfRole,
@@ -20,7 +21,7 @@ from apps.users.serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
-from apps.users.services import assign_role, deactivate_user, update_user
+from apps.users.services import assign_roles, deactivate_user, update_user
 
 
 class StaffAccountCreateView(generics.CreateAPIView):
@@ -103,10 +104,11 @@ class UserListView(generics.ListAPIView):
     permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole | IsUserAdministratorRole]
 
     def get_queryset(self):
-        return list_users(
+        qs = list_users(
             role=self.request.query_params.get("role"),
             status=self.request.query_params.get("status"),
         )
+        return qs.exclude(role_assignments__role=UserRole.USER_ADMINISTRATOR).distinct()
 
 
 class UserDetailView(generics.RetrieveAPIView):
@@ -131,17 +133,17 @@ class UserUpdateView(APIView):
         return Response(UserSerializer(user).data)
 
 
-class RoleAssignView(APIView):
-    # Deliberately admin-only: only a user_administrator can change a role,
-    # matching "assigning/removing user roles" from the original spec. Since
-    # role is a single field now, assign and remove are the same operation.
+class RoleUpdateView(APIView):
     permission_classes = [IsUserAdministratorRole]
 
     def patch(self, request, pk):
         user = get_user_by_id(user_id=pk)
         serializer = RoleUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = assign_role(user=user, role=serializer.validated_data["role"])
+        
+        # Pass the validated list of roles to your service/utility function
+        user = assign_roles(user=user, roles=serializer.validated_data["roles"])
+        
         return Response(UserSerializer(user).data)
 
 

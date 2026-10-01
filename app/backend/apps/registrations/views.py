@@ -1,10 +1,12 @@
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.users.models import UserRole
 from apps.registrations.models import RegistrationApplication
 from apps.registrations.selectors import get_application, list_applications, list_claimable_properties
 from apps.registrations.serializers import (
@@ -59,8 +61,8 @@ class ApplicationSubmitView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
     parser_classes = [MultiPartParser, FormParser]
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "registration_submit"
+    # throttle_classes = [ScopedRateThrottle]
+    # throttle_scope = "registration_submit"
 
     def post(self, request):
         serializer = ApplicationSubmitSerializer(data=request.data)
@@ -117,3 +119,24 @@ class ApplicationRejectView(APIView):
             reason=serializer.validated_data["reason"],
         )
         return Response(ApplicationSerializer(application, context={"request": request}).data)
+
+
+class SecureApplicationDocumentView(APIView):
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+
+    def get(self, request, pk):
+        # 1. Fetch application
+        application = get_object_or_404(RegistrationApplication, pk=pk)
+
+        if not application.id_document:
+            return Response(
+                {"detail": "No document associated with this application."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        # 2. Generate short-lived signed URL (e.g. 60 seconds)
+        file_storage = application.id_document.storage
+        signed_url = file_storage.url(application.id_document.name, expire=60)
+
+        # 3. Redirect browser to Supabase CDN
+        return HttpResponseRedirect(signed_url)

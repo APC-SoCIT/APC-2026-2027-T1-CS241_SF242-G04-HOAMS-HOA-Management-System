@@ -1,19 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Copy, Check } from "lucide-react";
 import LoadingScreen from "./loading";
 import ApplicationStatus from "./status";
 import { usePageTitle } from "../../hooks/pageTitle";
 
-const STEPS = ["Basic Info", "Set Password", "ID Validation", "Verification"];
+import { getClaimableUnits, submitApplication } from "../../api/registrations.js";
 
-// Dummy data: Replace this later with an API call to backend 
-const BLOCK_LOT_OPTIONS = [
-  "BLK 1 LOT 1", "BLK 1 LOT 2", "BLK 1 LOT 3", "BLK 1 LOT 4",
-  "BLK 2 LOT 1", "BLK 2 LOT 2", "BLK 2 LOT 3", "BLK 2 LOT 4",
-  "BLK 3 LOT 1", "BLK 3 LOT 2", "BLK 3 LOT 3", "BLK 3 LOT 5",
-  "BLK 4 LOT 1", "BLK 4 LOT 2", "BLK 4 LOT 3", "BLK 4 LOT 4"
-];
+const STEPS = ["Basic Info", "Set Password", "ID Validation", "Verification"];
 
 /* ---------------- Step indicator ---------------- */
 
@@ -107,12 +101,12 @@ function Field({ label, value, onChange, className = "", type = "text", disabled
   );
 }
 
-function SearchDropdownField({ label, value, onChange, options, className = "", placeholder = "" }) {
+function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "" }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Filter options based on user input
-  const filteredOptions = options.filter((opt) =>
-    opt.toLowerCase().includes(value.toLowerCase())
+  // Filter options based on block_and_lot query
+  const filteredOptions = options.filter((unit) =>
+    (unit.block_and_lot || "").toLowerCase().includes((displayValue || "").toLowerCase())
   );
 
   return (
@@ -125,11 +119,11 @@ function SearchDropdownField({ label, value, onChange, options, className = "", 
 
       <input
         type="text"
-        value={value}
+        value={displayValue}
         placeholder={placeholder}
         data-dropdown-field
         onChange={(e) => {
-          onChange(e.target.value);
+          onSelectUnit({ id: null, block_and_lot: e.target.value });
           setIsOpen(true);
         }}
         onFocus={() => setIsOpen(true)}
@@ -137,20 +131,19 @@ function SearchDropdownField({ label, value, onChange, options, className = "", 
         className="w-full rounded-2xl border border-[#2E3192]/20 bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
       />
 
-      {/* Dropdown Menu */}
       {isOpen && filteredOptions.length > 0 && (
         <ul className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-gray-100 bg-white py-1 shadow-lg shadow-black/5">
-          {filteredOptions.map((opt, i) => (
+          {filteredOptions.map((unit) => (
             <li
-              key={i}
+              key={unit.id}
               onMouseDown={(e) => {
                 e.preventDefault();
-                onChange(opt);
+                onSelectUnit(unit);
                 setIsOpen(false);
               }}
               className="cursor-pointer px-4 py-2.5 text-sm text-[#1A1A2E] transition-colors hover:bg-[#2E3192]/5"
             >
-              {opt}
+              {unit.block_and_lot}
             </li>
           ))}
         </ul>
@@ -162,9 +155,34 @@ function SearchDropdownField({ label, value, onChange, options, className = "", 
 /* ---------------- Step 1: Basic Info ---------------- */
 
 function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }) {
+  const [units, setUnits] = useState([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const claimableUnits = await getClaimableUnits();
+        if (Array.isArray(claimableUnits)) {
+          setUnits(claimableUnits);
+        }
+      } catch (err) {
+        console.error("Failed to load claimable units:", err);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleUnitSelect = (selectedUnit) => {
+    setData({
+      ...data,
+      unitId: selectedUnit.id,
+      blockLot: selectedUnit.block_and_lot,
+    });
+  };
+
+  const isStepValid = data.firstName && data.lastName && data.unitId && data.email;
+
   return (
     <div className="flex flex-col gap-8">
-      {/* Personal Info */}
       <div>
         <h2 className="mb-5 text-lg font-bold text-[#1A1A2E]">Personal Info</h2>
         <div className="flex flex-col gap-4">
@@ -195,10 +213,10 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }
             <SearchDropdownField
               className="min-w-0 flex-1"
               label="Block & Lot No."
-              value={data.blockLot}
-              placeholder="e.g. BLK 1 LOT 1"
-              onChange={(v) => setData({ ...data, blockLot: v })}
-              options={BLOCK_LOT_OPTIONS}
+              displayValue={data.blockLot}
+              placeholder="Select your property unit"
+              onSelectUnit={handleUnitSelect}
+              options={units}
             />
           </div>
         </div>
@@ -256,7 +274,8 @@ function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }
         <button
           type="button"
           onClick={onNext}
-          className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 sm:w-auto"
+          disabled={!isStepValid}
+          className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 sm:w-auto"
         >
           Next Step
         </button>
@@ -297,7 +316,7 @@ function PasswordStep({ data, setData, onNext, onBack, isPasswordLocked }) {
           onChange={(v) => setData({ ...data, confirmPassword: v })}
         />
         {!isPasswordLocked && data.confirmPassword && data.password !== data.confirmPassword && (
-          <p className="text-xs text-rose-500 font-medium">
+          <p className="text-xs font-medium text-rose-500">
             Passwords do not match.
           </p>
         )}
@@ -392,32 +411,68 @@ function IDValidationStep({ data, setData, onNext, onBack }) {
 
 /* ---------------- Step 4: Verification / status ---------------- */
 
-function VerificationStep({ onProceedToDashboard, onRetryRegistration }) {
+function VerificationStep({ data, onProceedToDashboard, onRetryRegistration }) {
   const [verifying, setVerifying] = useState(true);
   const [status, setStatus] = useState("pending");
+  const [referenceNo, setReferenceNo] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    // 1. Simulate a 2-second backend verification against the HOA master list
-    const timer = setTimeout(() => {
-      setVerifying(false);
-      
-      const isApproved = Math.random() > 0.5;
-      setStatus(isApproved ? "approved" : "rejected");
-    }, 2000);
-    
-    return () => clearTimeout(timer);
-  }, []);
+    let isMounted = true;
 
-  useEffect(() => {
-    // 2. If approved, automatically redirect to the dashboard after 5 seconds
-    if (status === "approved") {
-      const redirectTimer = setTimeout(() => {
-        onProceedToDashboard();
-      }, 5000);
-      
-      return () => clearTimeout(redirectTimer);
+    async function processSubmission() {
+      try {
+        setVerifying(true);
+        setErrorMessage("");
+
+        const formData = new FormData();
+        formData.append("first_name", data.firstName);
+        formData.append("last_name", data.lastName);
+        formData.append("middle_initial", data.middleInitial || "");
+        formData.append("email", data.email);
+        formData.append("password", data.password);
+        formData.append("phone", data.phone || "");
+        formData.append("unit", data.unitId); // Submits unit Primary Key (PK)
+
+        if (data.idFile) {
+          formData.append("id_document", data.idFile);
+        }
+
+        const response = await submitApplication(formData);
+
+        if (isMounted) {
+          setStatus(response?.status || "pending");
+          setReferenceNo(response?.reference_no || "");
+          setVerifying(false);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setVerifying(false);
+          setStatus("rejected");
+          setErrorMessage(
+            err.response?.data?.detail ||
+              err.message ||
+              "An application for this email is already pending review."
+          );
+        }
+      }
     }
-  }, [status, onProceedToDashboard]);
+
+    processSubmission();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [data]);
+
+  const handleCopyReference = () => {
+    if (referenceNo) {
+      navigator.clipboard.writeText(referenceNo);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   if (verifying) {
     return (
@@ -431,9 +486,45 @@ function VerificationStep({ onProceedToDashboard, onRetryRegistration }) {
   }
 
   return (
-    <div className="-my-6">
+    <div className="-my-6 flex flex-col gap-6">
+      {/* Reference Number Banner */}
+      {referenceNo && (
+        <div className="rounded-2xl border border-[#2E3192]/20 bg-[#2E3192]/5 p-5 text-center shadow-sm">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#2E3192]">
+            Application Reference Number
+          </span>
+          <div className="mt-2 flex items-center justify-center gap-3">
+            <span className="text-2xl font-black tracking-widest text-[#1A1A2E]">
+              {referenceNo}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyReference}
+              className="flex items-center gap-1.5 rounded-xl border border-[#2E3192]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#2E3192] shadow-sm transition-all hover:bg-gray-50 active:scale-95"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <span className="text-emerald-600">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-[#1A1A2E]/60">
+            Please save this reference number to check your registration status later.
+          </p>
+        </div>
+      )}
+
       <ApplicationStatus
         status={status}
+        referenceNo={referenceNo}
+        errorMessage={errorMessage}
         onProceed={onProceedToDashboard}
         onRetry={onRetryRegistration}
       />
@@ -453,7 +544,8 @@ export default function RegisterFlow() {
     firstName: "",
     lastName: "",
     middleInitial: "",
-    blockLot: "",
+    unitId: null, // Stores Property PK
+    blockLot: "", // Displays human-readable Block and Lot
     email: "",
     phone: "",
     password: "",
@@ -464,26 +556,19 @@ export default function RegisterFlow() {
   const handleEnterKey = (e) => {
     if (e.key !== "Enter") return;
 
-    // Don't trigger while interacting with the block & lot dropdown
     if (e.target.closest("[data-dropdown-field]")) return;
 
     e.preventDefault();
 
     if (step === 0) {
-      setStep(1);
+      if (data.firstName && data.lastName && data.unitId && data.email) {
+        setStep(1);
+      }
     } else if (step === 1) {
-      const isPasswordValid =
-        data.password && data.password === data.confirmPassword;
-
-      if (isPasswordValid && !isPasswordLocked) {
-        setStep(2);
-      } else if (isPasswordValid && isPasswordLocked) {
-        setStep(2);
-      }
+      const isPasswordValid = data.password && data.password === data.confirmPassword;
+      if (isPasswordValid) setStep(2);
     } else if (step === 2) {
-      if (data.idFile) {
-        setStep(3);
-      }
+      if (data.idFile) setStep(3);
     }
   };
 
@@ -514,7 +599,6 @@ export default function RegisterFlow() {
 
       <div className="relative z-10 mx-auto w-full max-w-4xl">
         <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-12">
-          
           <RegisterHeader current={step} />
 
           <main>
@@ -548,12 +632,13 @@ export default function RegisterFlow() {
             )}
 
             {step === 3 && (
-              <VerificationStep 
-                onProceedToDashboard={() => navigate("/resident-dashboard")} 
+              <VerificationStep
+                data={data}
+                onProceedToDashboard={() => navigate("/resident-dashboard")}
                 onRetryRegistration={() => {
                   setIsPasswordLocked(true);
                   setStep(0);
-                }} 
+                }}
               />
             )}
           </main>
