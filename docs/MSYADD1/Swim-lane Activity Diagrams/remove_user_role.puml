@@ -1,0 +1,126 @@
+@startuml
+title Remove User Role
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|User Administrator|
+|#FFF3E0|System|
+
+' ---------- 1. Open User Management ----------
+|User Administrator|
+
+start
+
+:Open "User Management" from the\nnavigation bar;
+
+|System|
+
+:Check the User Administrator's\naccess permission;
+
+if (Has permission?) then (Yes)
+
+    :Display the list of current\nBoard Members and Administrative Staff;
+
+else (No)
+
+    :Display "Access Denied" message;
+
+    stop
+
+endif
+
+' ---------- 2. Locate the target user ----------
+if (Users available?) then (Yes)
+
+    |User Administrator|
+
+    :Select the target user's row card;
+
+    |System|
+
+    :Display the user's detailed profile;
+
+else (No)
+
+    :Display an empty-state message;
+
+    stop
+
+endif
+
+' ---------- 3. Open Edit Role ----------
+|User Administrator|
+
+:Click the "Edit Role" dropdown;
+:Select the currently assigned role\nto remove;
+
+|System|
+
+:Display the pending role modification;
+
+' ---------- 4. Handle pending role change ----------
+if (Dropdown closed?) then (Yes)
+
+    :Discard the pending role change;
+    :Return to the unmodified profile view;
+
+    stop
+
+else (No)
+
+    |User Administrator|
+
+    if (Cancel or navigate away?) then (Yes)
+
+        :Cancel the role modification;
+
+        |System|
+
+        :Discard the unsaved change;
+        :Return to the profile view;
+
+        stop
+
+    else (No)
+
+        :Click "Save Changes";
+
+endif
+
+' ---------- 5. Validate and save role removal ----------
+|System|
+
+if (Role change made?) then (Yes)
+
+    :Validate the User Administrator's\nauthorization rights;
+
+    if (Has sufficient privileges?) then (Yes)
+
+        :Remove the selected role and\nrevoke its associated permissions;
+        :Update the user's record\nin the database;
+        :Display success confirmation;
+
+    else (No)
+
+        :Display "Insufficient Permissions" message;
+        :Deny the role update;
+        :Return to the user's profile;
+
+    endif
+
+else (No)
+
+    :Detect that no role changes were made;
+    :Return to the profile view\nwithout contacting the server;
+
+endif
+
+stop
+
+@enduml

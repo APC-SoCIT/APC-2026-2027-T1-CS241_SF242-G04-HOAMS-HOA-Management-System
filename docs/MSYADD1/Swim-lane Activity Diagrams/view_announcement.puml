@@ -9,11 +9,11 @@ skinparam ArrowColor #333333
 skinparam ActivityBorderColor #333333
 
 ' Declare lanes up front so their left-to-right order is fixed
-|#E3F2FD|Resident / Administrative Staff / Board Member|
+|#E3F2FD|Resident / \nAdministrative Staff / \nBoard Member|
 |#FFF3E0|System|
 
 ' ---------- 1. Open the announcement board ----------
-|Resident / Administrative Staff / Board Member|
+|Resident / \nAdministrative Staff / \nBoard Member|
 
 start
 
@@ -26,7 +26,7 @@ start
 :Provide search and filter options;
 
 ' ---------- 2. Search or filter announcements ----------
-|Resident / Administrative Staff / Board Member|
+|Resident / \nAdministrative Staff / \nBoard Member|
 
 if (Search or filter needed?) then (Yes)
 
@@ -36,7 +36,7 @@ if (Search or filter needed?) then (Yes)
 
     :Display matching announcements;
 
-    |Resident / Administrative Staff / Board Member|
+    |Resident / \nAdministrative Staff / \nBoard Member|
 
 endif
 

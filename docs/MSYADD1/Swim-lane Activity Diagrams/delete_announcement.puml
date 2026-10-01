@@ -8,11 +8,11 @@ skinparam swimlaneWidth same
 skinparam ArrowColor #333333
 skinparam ActivityBorderColor #333333
 
-|#E3F2FD|Administrative Staff / Board Member|
+|#E3F2FD|Administrative Staff / \nBoard Member|
 |#FFF3E0|System|
 
 ' ---------- 1. Open the announcement ----------
-|Administrative Staff / Board Member|
+|Administrative Staff / \nBoard Member|
 
 start
 
@@ -25,7 +25,7 @@ start
 ' ---------- 2. Confirm deletion ----------
 :Display deletion confirmation dialog;
 
-|Administrative Staff / Board Member|
+|Administrative Staff / \nBoard Member|
 
 if (Confirm deletion?) then (Yes)
 
