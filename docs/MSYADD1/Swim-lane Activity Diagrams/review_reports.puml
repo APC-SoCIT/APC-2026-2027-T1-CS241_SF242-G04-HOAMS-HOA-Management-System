@@ -8,11 +8,11 @@ skinparam swimlaneWidth same
 skinparam ArrowColor #333333
 skinparam ActivityBorderColor #333333
 
-|#E3F2FD|Administrative Staff / Board Member|
+|#E3F2FD|Board Member|
 |#FFF3E0|System|
 
 ' ---------- 1. Open Dashboard ----------
-|Administrative Staff / Board Member|
+|Board Member|
 start
 :Navigate to the reporting dashboard;
 
@@ -36,7 +36,7 @@ else (Yes)
     :Display announcement engagement\nand view information;
 
     ' ---------- 4. Review and Export ----------
-    |Administrative Staff / Board Member|
+    |Board Member|
     :Review the displayed operational data;
     
     if (Export community statistics?) then (Yes)
