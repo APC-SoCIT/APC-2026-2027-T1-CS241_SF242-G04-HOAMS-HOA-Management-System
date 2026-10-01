@@ -1,0 +1,61 @@
+@startuml
+title Edit Property Information
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+' ---------- 1. Open the Editor ----------
+|Administrative Staff / Board Member|
+start
+:Navigate to the Property Management page;
+:Click "Edit" beside an\nexisting property record;
+
+|System|
+if (Does the property still exist?) then (No)
+    :Display a "Not Found" message\nand refresh the property list;
+    stop
+else (Yes)
+endif
+
+' ---------- 2. Edit & Validation Loop ----------
+repeat
+    |System|
+    :Display a pre-filled form with\nthe property's current information;
+    
+    |Administrative Staff / Board Member|
+    :Modify the property information fields;
+    
+    if (Discard changes?) then (Yes)
+        :Click "Cancel" and confirm;
+        stop
+    else (No)
+        :Click the "Confirm" button;
+    endif
+
+    ' ---------- 3. System Checks ----------
+    |System|
+    if (Were any changes made?) then (No)
+        :Display a "No changes detected"\nmessage;
+    else (Yes)
+        :Validate the submitted information;
+        
+        if (Are there invalid fields or conflicts\nwith another property?) then (Yes)
+            :Display error messages and highlight\nthe invalid or conflicting fields;
+        else (No)
+            ' ---------- 4. Save & Confirm ----------
+            :Update the property record and\nsave changes to the database;
+            :Display a success confirmation\nand the updated property list;
+            stop
+        endif
+    endif
+repeat while (Need to correct inputs?)
+
+@enduml

@@ -1,0 +1,51 @@
+@startuml
+title Register Admin
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front
+|#E3F2FD|User Administrator|
+|#FFF3E0|System|
+
+' ---------- 1. Open the form ----------
+|User Administrator|
+start
+:Navigate to the "Create Admin Account" page;
+
+|System|
+:Display the Account Information form;
+:Auto-generate a secure Initial Password;
+
+' ---------- 2. Fill in and validate ----------
+repeat
+    |User Administrator|
+    if (Regenerate password?) then (Yes)
+        |System|
+        :Replace with a newly generated password;
+        |User Administrator|
+    else (No)
+    endif
+    
+    :Enter the Email, Administrator Name, and Address;
+    :Copy the generated password to\nsecurely give to the new admin;
+    :Click the "Create Admin Account" button;
+
+    ' ---------- 3. System Checks ----------
+    |System|
+    :Validate the submitted information;
+    
+    if (Are required fields missing or\nis the email already registered?) then (Yes)
+        :Display an error message and\nprompt the user to correct it;
+    else (No)
+        ' ---------- 4. Save & Confirm ----------
+        :Save the new administrator account\nto the database;
+        stop
+    endif
+repeat while (Correct inputs)
+
+@enduml

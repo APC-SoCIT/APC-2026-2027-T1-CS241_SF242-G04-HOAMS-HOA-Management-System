@@ -1,5 +1,5 @@
 @startuml
-title Register User
+title Register Resident
 
 skinparam shadowing false
 skinparam defaultFontName Arial

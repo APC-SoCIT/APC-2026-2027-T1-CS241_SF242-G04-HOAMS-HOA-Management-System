@@ -1,0 +1,141 @@
+@startuml
+title Edit Document Data
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+|Administrative Staff / Board Member|
+start
+:Open HOA Documents page;
+
+|System|
+:Display categorized HOA documents;
+
+|Administrative Staff / Board Member|
+:Click "Edit" beside a document;
+
+|System|
+if (Document exists?) then (no)
+  :Show "document could not be found" message;
+  :Refresh document list;
+  stop
+else (yes)
+endif
+
+:Display pre-filled edit form\n(metadata, file preview, Upload button);
+
+if (Preview loads?) then (yes)
+  :Show file preview;
+else (no)
+  :Show "File preview is unavailable"\nplaceholder;
+endif
+
+repeat
+  |Administrative Staff / Board Member|
+  :Edit document metadata\n(e.g. description);
+
+  if (Upload new file?) then (yes)
+    :Click "Upload" and select file;
+
+    if (File chosen?) then (no)
+      :Close dialog and keep\ncurrent document;
+    else (yes)
+      |System|
+      :Validate selected file\n(format, size, corruption);
+
+      if (File valid?) then (no)
+        :Reject file and show reason;
+        :Discard selected file and\nkeep current document;
+      else (yes)
+        :Attach file to form;
+      endif
+    endif
+  else (no)
+  endif
+
+  |Administrative Staff / Board Member|
+  if (Cancel or close page?) then (yes)
+    |System|
+    :Ask user to confirm discarding changes;
+
+    |Administrative Staff / Board Member|
+    if (Confirm discard?) then (yes)
+      |System|
+      :Discard changes;
+      :Return to document list;
+      note right: Document unchanged
+      stop
+    else (no)
+      |System|
+      :Stay on edit page;
+    endif
+  else (no)
+  endif
+
+  |Administrative Staff / Board Member|
+  :Click "Save Changes";
+
+  |System|
+  if (Any changes made?) then (no)
+    :Show "no changes detected" message;
+    note right: No request sent to server
+  else (yes)
+    :Validate metadata inputs\n(frontend);
+
+    if (Frontend inputs valid?) then (no)
+      :Highlight invalid or missing fields\nwith message beside each;
+    else (yes)
+      :Send form data and new file to server;
+
+      if (Record still exists?) then (no)
+        :Show "document could not be found" message;
+        :Refresh document list;
+        stop
+      else (yes)
+      endif
+
+      if (Record unchanged since form loaded?) then (no)
+        :Reject request;
+        :Show "updated by someone else" message;
+        :Reload page and discard unsaved input;
+        note right: Resumes at document list\nwith latest data
+        stop
+      else (yes)
+      endif
+
+      if (User still authorized?) then (no)
+        :Reject request (insufficient privileges);
+        note right: Document unchanged
+        stop
+      else (yes)
+      endif
+
+      if (Metadata valid?) then (no)
+        :Return validation errors;
+        :Show errors and keep entered\ndata and selected file;
+      else (yes)
+        if (Uploaded file valid?) then (no)
+          :Return validation errors;
+          :Show reason and discard selected file;
+          :Keep other entered data;
+        else (yes)
+          :Write metadata changes to database;
+          :Save new file in file storage;
+          :Show "edited successfully" message;
+        endif
+      endif
+    endif
+  endif
+
+repeat while (Changes saved?) is (no) not (yes)
+
+stop
+
+@enduml
