@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutGrid,
   MessageSquareWarning,
@@ -70,7 +70,7 @@ export default function Sidebar({ items = DEFAULT_NAV_ITEMS }) {
             md:shadow-none
         "
     >
-
+      
       <nav className="flex flex-row items-center gap-2 md:flex-col md:gap-3">
         {items.map((item) => (
           <SidebarButton
