@@ -1,0 +1,86 @@
+@startuml
+!define C4P https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master
+!include C4P/C4_Component.puml
+
+skinparam componentStyle rectangle
+skinparam packageStyle frame
+
+package "HTTP Request / Response" {
+    [Client / Frontend]
+}
+
+package "apps.users Architecture" {
+    package "API Layer" {
+        [UserListApi]
+        [UserMeApi]
+        [UserRoleAssignApi]
+    }
+    
+    package "Serializer Layer" {
+        [UserInputSerializer]
+        [UserRoleAssignSerializer]
+        [UserOutputSerializer]
+    }
+    
+    package "Service Layer (Writes/Mutations)" {
+        [user_create()]
+        [user_update()]
+        [user_assign_role()]
+        [user_deactivate()]
+    }
+    
+    package "Selector Layer (Reads/Queries)" {
+        [user_list()]
+        [user_get_by_id()]
+        [user_get_by_email()]
+    }
+}
+
+package "apps.registrations Architecture" {
+    package "API Layer" {
+        [RegistrationSubmitApi]
+        [RegistrationReviewApi]
+    }
+    
+    package "Serializer Layer" {
+        [RegistrationSubmitInputSerializer]
+        [RegistrationReviewInputSerializer]
+        [RegistrationOutputSerializer]
+    }
+    
+    package "Service Layer (Writes/Mutations)" {
+        [registration_submit()]
+        [registration_approve()]
+        [registration_reject()]
+    }
+    
+    package "Selector Layer (Reads/Queries)" {
+        [registration_get_by_id()]
+        [registration_list_pending()]
+    }
+}
+
+package "Database Layer" {
+    [RegistrationApplication Model]
+    [User Model]
+    [UserRoleAssignment Model]
+    [Resident Model]
+}
+
+' Flow
+[Client / Frontend] --> [RegistrationSubmitApi] : POST /api/registrations/
+[RegistrationSubmitApi] --> [RegistrationSubmitInputSerializer] : 1. Validate payload
+[RegistrationSubmitApi] --> [registration_submit()] : 2. Call service with validated data
+[registration_submit()] --> [RegistrationApplication Model] : 3. Save instance & trigger side effects
+[RegistrationSubmitApi] --> [RegistrationOutputSerializer] : 4. Format response data
+
+[Client / Frontend] --> [RegistrationReviewApi] : POST /api/registrations/{id}/review/
+[RegistrationReviewApi] --> [RegistrationReviewInputSerializer] : 1. Validate decision
+[RegistrationReviewApi] --> [registration_approve()] : 2. Call approval service
+[registration_approve()] --> [User Model] : Create active User account
+[registration_approve()] --> [Resident Model] : Create Resident record
+[registration_approve()] --> [RegistrationApplication Model] : Update application status
+
+@enduml
+
+@enduml

@@ -1,0 +1,1763 @@
+' =============================================================================
+' MVA-HOAMS Backend - C4 Level 4 (Code) diagrams
+' Django REST Framework | modules: users, residents, properties, registrations
+'
+' This file holds 5 diagrams (each block renders as its own image):
+'   c4_l4_00_overview       cross-module dependency map (code units + imports + FKs)
+'   c4_l4_01_users          users module
+'   c4_l4_02_residents      residents module
+'   c4_l4_03_properties     properties module
+'   c4_l4_04_registrations  registrations module
+'
+' Render:  plantuml -tsvg mva_hoams_c4_level4.puml   (or paste a block into plantuml.com)
+' Layers use the Django "HackSoft style": Views -> Serializers -> Services (writes)
+' and Selectors (reads) -> Models, guarded by Permissions and Authentication.
+' =============================================================================
+
+@startuml c4_l4_00_overview
+' ---------- shared C4-style theme ----------
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam defaultFontName Arial
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #333333
+skinparam class {
+  BorderColor #666666
+  BackgroundColor #FFFFFF
+  FontSize 12
+  AttributeFontSize 10
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<Manager>> #FFF2CC
+  BorderColor<<Manager>> #B8860B
+  BackgroundColor<<Serializer>> #DAE8FC
+  BorderColor<<Serializer>> #3B6EA5
+  BackgroundColor<<APIView>> #D5E8D4
+  BorderColor<<APIView>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Authentication>> #FFE6CC
+  BorderColor<<Authentication>> #D79B00
+  BackgroundColor<<Exception>> #F9D6E4
+  BorderColor<<Exception>> #B0386A
+  BackgroundColor<<Storage>> #E2EFDA
+  BorderColor<<Storage>> #6B8E23
+  BackgroundColor<<Config>> #EDEDED
+  BorderColor<<Config>> #777777
+  BackgroundColor<<Bootstrap>> #EDEDED
+  BorderColor<<Bootstrap>> #777777
+  BackgroundColor<<Framework>> #F5F5F5
+  BorderColor<<Framework>> #AAAAAA
+  FontColor<<Framework>> #777777
+  BackgroundColor<<External>> #FFFFFF
+  BorderColor<<External>> #999999
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+  FontStyle bold
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #C9B800
+  FontSize 10
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #BBBBBB
+}
+hide empty members
+
+
+title
+  C4 Level 4 (Code) - System Overview and Cross-Module Dependencies
+  MVA-HOAMS backend | Django REST Framework | modules: users, residents, properties, registrations
+end title
+
+package "config" as P_CONFIG {
+  class "config.settings.base" as CfgSettings << (C,#BBBBBB) Config >> {
+    REST_FRAMEWORK.DEFAULT_AUTHENTICATION_CLASSES
+    REST_FRAMEWORK.DEFAULT_PERMISSION_CLASSES = IsAuthenticated
+    AUTH_USER_MODEL = users.User
+    AUTH_PASSWORD_VALIDATORS
+    SUPABASE_S3_* , ID_DOCUMENT_URL_TTL_SECONDS
+  }
+  class "config.urls" as CfgUrls << (C,#BBBBBB) Config >> {
+    admin/
+    api/users/  (apps.users.urls)
+    api/residents/  (apps.residents.urls)
+    api/registrations/  (apps.registrations.urls)
+  }
+}
+
+package "common" as P_COMMON {
+  class "common.storage" as CommonStorage << (T,#C5E0B4) Storage >> {
+    +get_resident_id_storage() : S3Storage
+    +id_document_upload_to(instance, filename) : str
+  }
+}
+
+package "users" as P_USERS {
+  class "users.views" as UsersViews << (V,#A9D18E) APIView >> {
+    StaffAccountCreateView, LoginView, LogoutView
+    UserMeView, UserListView, UserDetailView
+    UserUpdateView, RoleUpdateView, UserDeleteView
+  }
+  class "users.serializers" as UsersSerializers << (Z,#9DC3E6) Serializer >> {
+    UserSerializer, StaffAccountCreateSerializer
+    LoginSerializer, UserUpdateSerializer
+    RoleUpdateSerializer
+  }
+  class "users.services" as UsersServices << (S,#C3A6E0) Service >> {
+    register_user, create_staff_account
+    update_user, assign_roles, deactivate_user
+  }
+  class "users.selectors" as UsersSelectors << (Q,#7FD8DF) Selector >> {
+    get_user_by_id, get_user_by_email, list_users
+  }
+  class "users.permissions" as UsersPerms << (P,#F4A7A3) Permission >> {
+    RequireHigherPrivilege, IsSelfRole
+    IsResidentRole, IsBoardMemberRole
+    IsAdministrativeStaffRole, IsUserAdministratorRole
+    get_user_privilege_rank
+  }
+  class "users.authentication" as UsersAuth << (A,#FFC575) Authentication >> {
+    CookieTokenAuthentication
+  }
+  class "users.models + managers" as UsersModels << (M,#FFD966) Model >> {
+    User, UserRoleAssignment
+    UserRole, UserStatus, UserManager
+  }
+}
+
+package "residents" as P_RESIDENTS {
+  class "residents.views" as ResidentsViews << (V,#A9D18E) APIView >> {
+    ResidentListView, ResidentDetailView
+  }
+  class "residents.serializers" as ResidentsSerializers << (Z,#9DC3E6) Serializer >> {
+    ResidentSerializer
+  }
+  class "residents.selectors" as ResidentsSelectors << (Q,#7FD8DF) Selector >> {
+    get_residents_queryset, get_resident_by_id
+  }
+  class "residents.models" as ResidentsModels << (M,#FFD966) Model >> {
+    Resident
+  }
+}
+
+package "properties" as P_PROPERTIES {
+  class "properties.serializers" as PropertiesSerializers << (Z,#9DC3E6) Serializer >> {
+    PropertySerializer
+  }
+  class "properties.models" as PropertiesModels << (M,#FFD966) Model >> {
+    Property, OccupancyStatus
+  }
+}
+
+package "registrations" as P_REGISTRATIONS {
+  class "registrations.views" as RegViews << (V,#A9D18E) APIView >> {
+    ApplicationSubmitView, ClaimableUnitListView
+    ApplicationByReferenceView
+    ApplicationListView, ApplicationDetailView
+    ApplicationApproveView, ApplicationRejectView
+    ApplicationIdDocumentView, SecureApplicationDocumentView
+  }
+  class "registrations.serializers" as RegSerializers << (Z,#9DC3E6) Serializer >> {
+    ApplicationSubmitSerializer, ApplicationReceiptSerializer
+    ApplicationSerializer, ClaimablePropertySerializer
+    RejectSerializer
+  }
+  class "registrations.services" as RegServices << (S,#C3A6E0) Service >> {
+    submit_application
+    approve_application
+    reject_application
+  }
+  class "registrations.selectors" as RegSelectors << (Q,#7FD8DF) Selector >> {
+    list_claimable_properties, pending_application_exists
+    list_applications, get_application
+  }
+  class "registrations.exceptions" as RegExceptions << (X,#FF9EC4) Exception >> {
+    ApplicationConflict (HTTP 409)
+  }
+  class "registrations.models" as RegModels << (M,#FFD966) Model >> {
+    RegistrationApplication, ApplicationStatus
+  }
+}
+
+' ---------- intra-module layering (grey) ----------
+UsersViews .[#BBBBBB].> UsersSerializers
+UsersViews .[#BBBBBB].> UsersServices
+UsersViews .[#BBBBBB].> UsersSelectors
+UsersViews .[#BBBBBB].> UsersPerms
+UsersSerializers .[#BBBBBB].> UsersServices
+UsersSerializers .[#BBBBBB].> UsersModels
+UsersServices .[#BBBBBB].> UsersModels
+UsersSelectors .[#BBBBBB].> UsersModels
+UsersPerms .[#BBBBBB].> UsersModels
+
+ResidentsViews .[#BBBBBB].> ResidentsSerializers
+ResidentsViews .[#BBBBBB].> ResidentsSelectors
+ResidentsSerializers .[#BBBBBB].> ResidentsModels
+ResidentsSelectors .[#BBBBBB].> ResidentsModels
+
+PropertiesSerializers .[#BBBBBB].> PropertiesModels
+
+RegViews .[#BBBBBB].> RegSerializers
+RegViews .[#BBBBBB].> RegServices
+RegViews .[#BBBBBB].> RegSelectors
+RegSerializers .[#BBBBBB].> RegSelectors
+RegServices .[#BBBBBB].> RegExceptions
+RegServices .[#BBBBBB].> RegModels
+RegSelectors .[#BBBBBB].> RegModels
+RegSerializers .[#BBBBBB].> RegModels
+
+' ---------- cross-module dependencies (red, bold) ----------
+ResidentsViews -[#C0392B,bold]-> UsersPerms : permissions
+RegViews -[#C0392B,bold]-> UsersPerms : permissions
+RegServices -[#C0392B,bold]-> UsersServices : register_user()
+RegServices -[#C0392B,bold]-> UsersModels : User
+RegServices -[#C0392B,bold]-> ResidentsModels : Resident.create
+RegServices -[#C0392B,bold]-> PropertiesModels : lock + set owner
+RegSerializers -[#C0392B,bold]-> UsersSelectors : get_user_by_email()
+RegSerializers -[#C0392B,bold]-> PropertiesModels : unit choices
+RegSelectors -[#C0392B,bold]-> PropertiesModels : claimable units
+UsersServices -[#C0392B,bold]-> ResidentsModels : resident-profile check
+UsersSerializers -[#C0392B,bold]-> ResidentsModels : resident-profile check
+ResidentsModels -[#C0392B,bold]-> UsersModels : OneToOne user
+ResidentsModels -[#C0392B,bold]-> PropertiesModels : FK unit
+ResidentsModels -[#C0392B,bold]-> RegModels : OneToOne registration_application
+PropertiesModels -[#C0392B,bold]-> ResidentsModels : FK owner
+RegModels -[#C0392B,bold]-> PropertiesModels : FK unit
+RegModels -[#C0392B,bold]-> UsersModels : FK reviewed_by (PROTECT)
+ResidentsModels -[#C0392B,bold]-> CommonStorage : id_document
+RegModels -[#C0392B,bold]-> CommonStorage : id_document
+
+' ---------- configuration wiring ----------
+CfgSettings .[#555555].> UsersAuth : default authentication
+CfgSettings .[#555555].> UsersModels : AUTH_USER_MODEL
+CfgUrls .[#555555].> UsersViews : api/users/
+CfgUrls .[#555555].> ResidentsViews : api/residents/
+CfgUrls .[#555555].> RegViews : api/registrations/
+
+note bottom of PropertiesModels
+  **properties** is a data-only module: it has no views, urls,
+  services or selectors, and is not routed in config.urls.
+  Its data is exposed through residents and registrations.
+end note
+
+legend right
+  |= Spot |= Code layer |
+  |<#FFD966> M | Model / Manager / enum |
+  |<#9DC3E6> Z | Serializer |
+  |<#A9D18E> V | API View |
+  |<#C3A6E0> S | Service (write use-case) |
+  |<#7FD8DF> Q | Selector (read query) |
+  |<#F4A7A3> P | Permission |
+  |<#FFC575> A | Authentication |
+  |<#FF9EC4> X | Exception |
+  |<#C5E0B4> T | Storage |
+  |<#BBBBBB> F | Framework / config / external |
+  Grey dashed arrow = uses / imports. Red dashed arrow = authorized by.
+  Hollow-head arrow = inheritance. Yellow notes = findings from code review.
+end legend
+
+footer Source: repomix-output.xml (apps/users, apps/residents, apps/properties, apps/registrations, apps/common, config)
+@enduml
+
+@startuml c4_l4_01_users
+' ---------- shared C4-style theme ----------
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam defaultFontName Arial
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #333333
+skinparam class {
+  BorderColor #666666
+  BackgroundColor #FFFFFF
+  FontSize 12
+  AttributeFontSize 10
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<Manager>> #FFF2CC
+  BorderColor<<Manager>> #B8860B
+  BackgroundColor<<Serializer>> #DAE8FC
+  BorderColor<<Serializer>> #3B6EA5
+  BackgroundColor<<APIView>> #D5E8D4
+  BorderColor<<APIView>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Authentication>> #FFE6CC
+  BorderColor<<Authentication>> #D79B00
+  BackgroundColor<<Exception>> #F9D6E4
+  BorderColor<<Exception>> #B0386A
+  BackgroundColor<<Storage>> #E2EFDA
+  BorderColor<<Storage>> #6B8E23
+  BackgroundColor<<Config>> #EDEDED
+  BorderColor<<Config>> #777777
+  BackgroundColor<<Bootstrap>> #EDEDED
+  BorderColor<<Bootstrap>> #777777
+  BackgroundColor<<Framework>> #F5F5F5
+  BorderColor<<Framework>> #AAAAAA
+  FontColor<<Framework>> #777777
+  BackgroundColor<<External>> #FFFFFF
+  BorderColor<<External>> #999999
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+  FontStyle bold
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #C9B800
+  FontSize 10
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #BBBBBB
+}
+hide empty members
+
+
+title
+  C4 Level 4 (Code) - Module: users
+  Authentication, authorization, accounts and role management
+end title
+
+' =====================================================================
+' PRESENTATION - API VIEWS
+' =====================================================================
+package "API Views (users/views.py, users/urls.py)" as L_VIEWS {
+
+  class StaffAccountCreateView << (V,#A9D18E) APIView >> {
+    POST /api/users/staff/
+    base: generics.CreateAPIView
+    --
+    permission_classes = [IsUserAdministratorRole]
+    serializer_class = StaffAccountCreateSerializer
+    --
+    +create(request) : Response 201
+    no token issued for the new staff member
+  }
+
+  class LoginView << (V,#A9D18E) APIView >> {
+    POST /api/users/login/
+    base: APIView
+    --
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    --
+    +post(request) : Response
+    1. validate credentials with LoginSerializer
+    2. Token.objects.get_or_create(user)
+    3. set HttpOnly cookie auth_token (7 days)
+       Secure + SameSite=None on HTTPS, else SameSite=Lax
+  }
+
+  class LogoutView << (V,#A9D18E) APIView >> {
+    POST /api/users/logout/
+    base: APIView
+    --
+    permission_classes = [IsAuthenticated]
+    --
+    +post(request) : Response
+    deletes the token and the auth_token cookie
+  }
+
+  class UserMeView << (V,#A9D18E) APIView >> {
+    GET /api/users/me/
+    base: APIView
+    --
+    permission_classes = [IsAuthenticated]
+    --
+    +get(request) : Response
+  }
+
+  class UserListView << (V,#A9D18E) APIView >> {
+    GET /api/users/?role=&status=
+    base: generics.ListAPIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole | IsUserAdministratorRole]
+    serializer_class = UserSerializer
+    --
+    +get_queryset() : QuerySet[User]
+    excludes accounts holding user_administrator
+  }
+
+  class UserDetailView << (V,#A9D18E) APIView >> {
+    GET /api/users/:pk/
+    base: generics.RetrieveAPIView
+    --
+    permission_classes = [IsAuthenticated,
+      IsSelfRole | IsAdministrativeStaffRole | IsBoardMemberRole | IsUserAdministratorRole]
+    serializer_class = UserSerializer
+    --
+    +get_object() : User
+    calls check_object_permissions()
+  }
+
+  class UserUpdateView << (V,#A9D18E) APIView >> {
+    PATCH /api/users/:pk/edit/
+    base: APIView
+    --
+    permission_classes = [IsAuthenticated, RequireHigherPrivilege]
+    --
+    +patch(request, pk) : Response
+    calls check_object_permissions()
+  }
+
+  class RoleUpdateView << (V,#A9D18E) APIView >> {
+    PATCH /api/users/:pk/role/
+    base: APIView
+    --
+    permission_classes = [IsUserAdministratorRole]
+    --
+    +patch(request, pk) : Response
+  }
+
+  class UserDeleteView << (V,#A9D18E) APIView >> {
+    DELETE /api/users/:pk/delete/
+    base: APIView
+    --
+    permission_classes = [RequireHigherPrivilege]
+    --
+    +delete(request, pk) : Response 204
+    soft delete (deactivation)
+  }
+}
+
+' =====================================================================
+' SERIALIZERS
+' =====================================================================
+package "Serializers (users/serializers.py)" as L_SERIALIZERS {
+
+  class UserSerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = User
+    --
+    +roles : SlugRelatedField(source=role_assignments, slug_field=role, many, read_only)
+    --
+    fields: id, email, first_name, last_name, middle_initial,
+    phone, status, is_active, roles
+    all fields read-only
+  }
+
+  class StaffAccountCreateSerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = User
+    --
+    +password : CharField(write_only, min_length=8)
+    fields: email, password, first_name, middle_initial, last_name, phone
+    --
+    +create(validated_data) : User
+  }
+
+  class LoginSerializer << (Z,#9DC3E6) Serializer >> {
+    base: Serializer
+    --
+    +email : EmailField
+    +password : CharField(write_only)
+    --
+    +validate(attrs) : dict
+    uses django authenticate(); rejects bad credentials
+    and inactive accounts; returns attrs["user"]
+  }
+
+  class UserUpdateSerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = User
+    --
+    fields: first_name, last_name, phone
+  }
+
+  class RoleUpdateSerializer << (Z,#9DC3E6) Serializer >> {
+    base: Serializer
+    --
+    +roles : ListField(ChoiceField(UserRole), allow_empty=False)
+    --
+    +validate_roles(value) : list
+    rule 1: user_administrator cannot be assigned
+    rule 2: board_member and administrative_staff are mutually exclusive
+    rule 3: resident role requires a row in residents
+    +save() : validated_data
+  }
+}
+
+' =====================================================================
+' SERVICES AND SELECTORS
+' =====================================================================
+package "Services - write use-cases (users/services.py)" as L_SERVICES {
+  class "users.services" as UserServices << (S,#C3A6E0) Service >> {
+    +register_user(*, email, password, first_name, last_name, middle_initial, phone) : User [atomic]
+    +create_staff_account(*, email, password, first_name, middle_initial, last_name, phone) : User [atomic]
+    +update_user(*, user, data: dict) : User [atomic]
+    +assign_roles(*, user, roles: list) : User [atomic]
+    +deactivate_user(*, user) : User [atomic]
+    --
+    register_user assigns role resident
+    create_staff_account assigns role administrative_staff
+    update_user whitelists first_name, last_name, middle_initial, phone
+    assign_roles replaces all assignments (delete + bulk_create)
+  }
+}
+
+package "Selectors - read queries (users/selectors.py)" as L_SELECTORS {
+  class "users.selectors" as UserSelectors << (Q,#7FD8DF) Selector >> {
+    +get_user_by_id(*, user_id: int) : User
+    +get_user_by_email(*, email: str) : User | None
+    +list_users(*, role: str | None, status: str | None) : QuerySet[User]
+    --
+    email lookup is case-insensitive; list ordered by email
+  }
+}
+
+' =====================================================================
+' AUTHENTICATION
+' =====================================================================
+package "Authentication (users/authentication.py)" as L_AUTH {
+  class CookieTokenAuthentication << (A,#FFC575) Authentication >> {
+    +authenticate(request) : (User, Token) | None
+    --
+    1. read cookie auth_token
+    2. else fall back to header Authorization: Token key
+  }
+}
+
+' =====================================================================
+' PERMISSIONS
+' =====================================================================
+package "Permissions (users/permissions.py)" as L_PERMISSIONS {
+
+  class "users.permissions (helpers)" as PermissionHelpers << (P,#F4A7A3) Permission >> {
+    ROLE_RANKS = user_administrator 3, board_member 2,
+    administrative_staff 2, resident 1
+    --
+    +get_user_privilege_rank(user) : int
+    anonymous = 0, superuser = infinity, else max role rank
+  }
+
+  class RequireHigherPrivilege << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+    +has_object_permission(request, view, obj) : bool
+    --
+    allows only if actor rank is strictly greater than
+    target rank (target = obj, obj.user or obj.owner)
+  }
+
+  class IsSelfRole << (P,#F4A7A3) Permission >> {
+    +has_object_permission(request, view, obj) : bool
+    --
+    authenticated and obj.id == request.user.id
+  }
+
+  class IsResidentRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+  class IsBoardMemberRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+  class IsAdministrativeStaffRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+  class IsUserAdministratorRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+}
+
+' =====================================================================
+' MODELS
+' =====================================================================
+package "Models (users/models.py, users/managers.py)" as L_MODELS {
+
+  enum UserRole <<Model>> {
+    RESIDENT = "resident"
+    ADMINISTRATIVE_STAFF = "administrative_staff"
+    BOARD_MEMBER = "board_member"
+    USER_ADMINISTRATOR = "user_administrator"
+  }
+
+  enum UserStatus <<Model>> {
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    SUSPENDED = "suspended"
+  }
+
+  class User << (M,#FFD966) Model >> {
+    db_table: users
+    base: AbstractBaseUser, PermissionsMixin
+    USERNAME_FIELD = "email"
+    --
+    +id : BigAutoField
+    +email : EmailField (unique)
+    +first_name : CharField(150)
+    +last_name : CharField(150)
+    +middle_initial : CharField(4)
+    +phone : CharField(30)
+    +status : CharField(20) = ACTIVE
+    +created_at : DateTimeField
+    +updated_at : DateTimeField
+    +objects : UserManager
+    --
+    +is_staff : bool (property, queries role_assignments)
+    +is_active : bool (property, status == ACTIVE)
+  }
+
+  class UserRoleAssignment << (M,#FFD966) Model >> {
+    db_table: user_roles
+    unique_together: user, role
+    --
+    +user : FK(User) CASCADE, related_name=role_assignments
+    +role : CharField(30) choices=UserRole
+  }
+
+  class UserManager << (M,#FFD966) Manager >> {
+    base: BaseUserManager
+    --
+    -_create_user(email, password, **extra_fields) : User
+    +create_user(email, password=None, **extra_fields) : User
+    +create_superuser(email, password=None, **extra_fields) : User
+    --
+    create_superuser also assigns user_administrator
+  }
+}
+
+note bottom of UserRole
+  RESIDENT_ROLES = resident, board_member
+  STAFF_ROLES (module) = administrative_staff, board_member
+  User.STAFF_ROLES = administrative_staff, board_member, user_administrator
+end note
+
+' =====================================================================
+' BOOTSTRAP
+' =====================================================================
+package "Bootstrap (apps.py, admin.py, management/commands)" as L_BOOT {
+  class UsersConfig << (C,#BBBBBB) Bootstrap >> {
+    base: AppConfig
+    --
+    +ready() : None
+    runs ensure_admin at startup, except during
+    migrate and makemigrations
+  }
+  class "ensure_admin.Command" as EnsureAdminCommand << (C,#BBBBBB) Bootstrap >> {
+    env: USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD,
+    USER_ADMIN_FNAME, USER_ADMIN_LNAME, USER_ADMIN_MI
+    --
+    +handle(...) : None
+    creates a superuser + user_administrator role
+    only if no user_administrator exists
+  }
+  class UserAdmin << (C,#BBBBBB) Bootstrap >> {
+    base: DjangoUserAdmin
+    list_display: email, first_name, last_name, status
+  }
+}
+
+' =====================================================================
+' EXTERNAL / FRAMEWORK
+' =====================================================================
+package "External (framework, config, other modules)" as L_EXT {
+  class "AbstractBaseUser" as AbstractBaseUser << (F,#BBBBBB) Framework >>
+  class "PermissionsMixin" as PermissionsMixin << (F,#BBBBBB) Framework >>
+  class "BaseUserManager" as BaseUserManager << (F,#BBBBBB) Framework >>
+  class "TokenAuthentication" as TokenAuthentication << (F,#BBBBBB) Framework >>
+  class "BasePermission" as BasePermission << (F,#BBBBBB) Framework >>
+  class "rest_framework.authtoken.Token" as Token << (F,#BBBBBB) Framework >> {
+    +key : CharField (PK)
+    +user : OneToOne(User)
+  }
+  class "settings.REST_FRAMEWORK" as RestFrameworkSettings << (C,#BBBBBB) Config >> {
+    DEFAULT_AUTHENTICATION_CLASSES = [CookieTokenAuthentication]
+    DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]
+  }
+  class "residents.models.Resident" as Resident << (M,#FFFFFF) External >> {
+    +user : OneToOne(User)
+  }
+}
+
+' =====================================================================
+' RELATIONSHIPS
+' =====================================================================
+
+' ---- views -> serializers / selectors / services ----
+StaffAccountCreateView ..> StaffAccountCreateSerializer : validates
+LoginView ..> LoginSerializer : validates
+LoginView ..> Token : get_or_create()
+LogoutView ..> Token : delete()
+UserListView ..> UserSelectors : list_users()
+UserDetailView ..> UserSelectors : get_user_by_id()
+UserUpdateView ..> UserSelectors : get_user_by_id()
+UserUpdateView ..> UserUpdateSerializer : validates
+UserUpdateView ..> UserServices : update_user()
+RoleUpdateView ..> UserSelectors : get_user_by_id()
+RoleUpdateView ..> RoleUpdateSerializer : validates
+RoleUpdateView ..> UserServices : assign_roles()
+UserDeleteView ..> UserSelectors : get_user_by_id()
+UserDeleteView ..> UserServices : deactivate_user()
+
+' ---- views render UserSerializer ----
+StaffAccountCreateView ..> UserSerializer : renders
+LoginView ..> UserSerializer : renders
+UserMeView ..> UserSerializer : renders
+UserListView ..> UserSerializer : renders
+UserDetailView ..> UserSerializer : renders
+UserUpdateView ..> UserSerializer : renders
+RoleUpdateView ..> UserSerializer : renders
+
+' ---- views -> permissions ----
+StaffAccountCreateView -[#B85450,dashed]-> IsUserAdministratorRole
+UserListView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+UserListView -[#B85450,dashed]-> IsBoardMemberRole : OR
+UserListView -[#B85450,dashed]-> IsUserAdministratorRole : OR
+UserDetailView -[#B85450,dashed]-> IsSelfRole : OR
+UserDetailView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+UserDetailView -[#B85450,dashed]-> IsBoardMemberRole : OR
+UserDetailView -[#B85450,dashed]-> IsUserAdministratorRole : OR
+UserUpdateView -[#B85450,dashed]-> RequireHigherPrivilege
+RoleUpdateView -[#B85450,dashed]-> IsUserAdministratorRole
+UserDeleteView -[#B85450,dashed]-> RequireHigherPrivilege
+
+' ---- serializers ----
+UserSerializer ..> User : Meta.model
+StaffAccountCreateSerializer ..> User : Meta.model
+UserUpdateSerializer ..> User : Meta.model
+StaffAccountCreateSerializer ..> UserServices : create_staff_account()
+LoginSerializer ..> User : authenticate()
+RoleUpdateSerializer ..> UserRole : choices
+RoleUpdateSerializer ..> Resident : exists() check
+
+' ---- services / selectors ----
+UserServices ..> User : create_user()
+UserServices ..> UserRoleAssignment : create / delete / bulk_create
+UserServices ..> UserStatus : INACTIVE
+UserServices ..> Resident : exists() precondition
+UserSelectors ..> User : queries
+
+' ---- authentication ----
+RestFrameworkSettings ..> CookieTokenAuthentication : default authenticator
+CookieTokenAuthentication --|> TokenAuthentication
+CookieTokenAuthentication ..> Token : authenticate_credentials()
+Token --> User : user
+
+' ---- permissions ----
+RequireHigherPrivilege --|> BasePermission
+IsSelfRole --|> BasePermission
+IsResidentRole --|> BasePermission
+IsBoardMemberRole --|> BasePermission
+IsAdministrativeStaffRole --|> BasePermission
+IsUserAdministratorRole --|> BasePermission
+RequireHigherPrivilege ..> PermissionHelpers : get_user_privilege_rank()
+PermissionHelpers ..> UserRoleAssignment : role_assignments
+IsResidentRole ..> UserRoleAssignment : role check
+IsBoardMemberRole ..> UserRoleAssignment : role check
+IsAdministrativeStaffRole ..> UserRoleAssignment : role check
+IsUserAdministratorRole ..> UserRoleAssignment : role check
+
+' ---- models ----
+User --|> AbstractBaseUser
+User --|> PermissionsMixin
+User "1" *-- "0..*" UserRoleAssignment : role_assignments
+User ..> UserStatus
+UserRoleAssignment ..> UserRole
+User --> UserManager : objects
+UserManager --|> BaseUserManager
+UserManager ..> UserRoleAssignment : create_superuser assigns user_administrator
+Resident "1" --> "1" User : user
+
+' ---- bootstrap ----
+UsersConfig ..> EnsureAdminCommand : call_command("ensure_admin")
+EnsureAdminCommand ..> UserManager : create_superuser()
+UserAdmin ..> User : registered for
+
+' =====================================================================
+' OBSERVATIONS
+' =====================================================================
+note right of UserDeleteView
+  **Finding**
+  delete() loads the target with get_user_by_id() but never calls
+  check_object_permissions(), so RequireHigherPrivilege
+  .has_object_permission() is not evaluated. Only has_permission()
+  (is_authenticated) runs. UserUpdateView does call it.
+end note
+
+note right of UserServices
+  **Finding**
+  deactivate_user() assigns user.is_active and lists it in
+  update_fields, but User.is_active is a read-only property
+  (no setter, not a DB column). This raises at runtime.
+  status = INACTIVE is the effective flag.
+  register_user() has no direct view caller; it is used by
+  registrations.services.approve_application().
+end note
+
+note right of CookieTokenAuthentication
+  **Finding**
+  DRF TokenAuthentication does not enforce CSRF checks, and
+  LoginView sets the cookie with SameSite=None on HTTPS.
+end note
+
+note bottom of IsResidentRole
+  Defined but not referenced by any view in the provided code.
+  The four role checks query request.user.role_assignments.
+end note
+
+legend right
+  |= Spot |= Code layer |
+  |<#FFD966> M | Model / Manager / enum |
+  |<#9DC3E6> Z | Serializer |
+  |<#A9D18E> V | API View |
+  |<#C3A6E0> S | Service (write use-case) |
+  |<#7FD8DF> Q | Selector (read query) |
+  |<#F4A7A3> P | Permission |
+  |<#FFC575> A | Authentication |
+  |<#FF9EC4> X | Exception |
+  |<#C5E0B4> T | Storage |
+  |<#BBBBBB> F | Framework / config / external |
+  Grey dashed arrow = uses / imports. Red dashed arrow = authorized by.
+  Hollow-head arrow = inheritance. Yellow notes = findings from code review.
+end legend
+
+footer Source: apps/users/(models,managers,authentication,permissions,selectors,services,serializers,views,urls,admin,apps).py and management/commands/ensure_admin.py
+@enduml
+
+@startuml c4_l4_02_residents
+' ---------- shared C4-style theme ----------
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam defaultFontName Arial
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #333333
+skinparam class {
+  BorderColor #666666
+  BackgroundColor #FFFFFF
+  FontSize 12
+  AttributeFontSize 10
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<Manager>> #FFF2CC
+  BorderColor<<Manager>> #B8860B
+  BackgroundColor<<Serializer>> #DAE8FC
+  BorderColor<<Serializer>> #3B6EA5
+  BackgroundColor<<APIView>> #D5E8D4
+  BorderColor<<APIView>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Authentication>> #FFE6CC
+  BorderColor<<Authentication>> #D79B00
+  BackgroundColor<<Exception>> #F9D6E4
+  BorderColor<<Exception>> #B0386A
+  BackgroundColor<<Storage>> #E2EFDA
+  BorderColor<<Storage>> #6B8E23
+  BackgroundColor<<Config>> #EDEDED
+  BorderColor<<Config>> #777777
+  BackgroundColor<<Bootstrap>> #EDEDED
+  BorderColor<<Bootstrap>> #777777
+  BackgroundColor<<Framework>> #F5F5F5
+  BorderColor<<Framework>> #AAAAAA
+  FontColor<<Framework>> #777777
+  BackgroundColor<<External>> #FFFFFF
+  BorderColor<<External>> #999999
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+  FontStyle bold
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #C9B800
+  FontSize 10
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #BBBBBB
+}
+hide empty members
+
+
+title
+  C4 Level 4 (Code) - Module: residents
+  Resident profiles: read-only API over the residents table
+end title
+
+package "API Views (residents/views.py, residents/urls.py)" as L_VIEWS {
+  class ResidentListView << (V,#A9D18E) APIView >> {
+    GET /api/residents/
+    base: generics.ListAPIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+    serializer_class = ResidentSerializer
+    --
+    +get_queryset() : QuerySet[Resident]
+  }
+
+  class ResidentDetailView << (V,#A9D18E) APIView >> {
+    GET /api/residents/:pk/
+    base: generics.RetrieveAPIView
+    --
+    permission_classes = [IsSelfRole | IsAdministrativeStaffRole | IsBoardMemberRole]
+    serializer_class = ResidentSerializer
+    --
+    +get_queryset() : QuerySet[Resident]
+  }
+}
+
+package "Serializers (residents/serializers.py)" as L_SERIALIZERS {
+  class ResidentSerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = Resident
+    --
+    +first_name : CharField(source=user.first_name, read_only)
+    +middle_initial : CharField(source=user.middle_initial, read_only)
+    +last_name : CharField(source=user.last_name, read_only)
+    +email : EmailField(source=user.email, read_only)
+    +phone : CharField(source=user.phone, read_only)
+    +unit : SerializerMethodField
+    +roles : SlugRelatedField(source=user.role_assignments, many, read_only)
+    --
+    fields: id, first_name, middle_initial, last_name, email, phone,
+    unit, roles, created_at, updated_at
+    --
+    +get_unit(obj) : dict | None
+    returns id, block_and_lot, address (from Property.street_address)
+  }
+}
+
+package "Selectors - read queries (residents/selectors.py)" as L_SELECTORS {
+  class "residents.selectors" as ResidentSelectors << (Q,#7FD8DF) Selector >> {
+    +get_residents_queryset() : QuerySet[Resident]
+    select_related(user, unit)
+    +get_resident_by_id(*, resident_id: int) : Resident | None
+  }
+}
+
+package "Models (residents/models.py)" as L_MODELS {
+  class Resident << (M,#FFD966) Model >> {
+    db_table: residents
+    base: models.Model
+    --
+    +id : BigAutoField
+    +user : OneToOne(User) CASCADE, related_name=resident
+    +unit : FK(Property) null, SET_NULL, related_name=residents
+    +id_document : ImageField(max_length=500)
+    +registration_application : OneToOne(RegistrationApplication) null, SET_NULL
+    +created_at : DateTimeField
+    +updated_at : DateTimeField
+    --
+    id_document.upload_to = common.storage.id_document_upload_to
+    id_document.storage = common.storage.get_resident_id_storage
+  }
+}
+
+package "Storage (common/storage.py)" as L_STORAGE {
+  class "common.storage" as CommonStorage << (T,#C5E0B4) Storage >> {
+    +get_resident_id_storage() : S3Storage
+    bucket id-registration, SigV4, path-style,
+    signed URLs, TTL = ID_DOCUMENT_URL_TTL_SECONDS (300)
+    +id_document_upload_to(instance, filename) : str
+    id_documents/uuid-hex + lowercase extension
+  }
+  class "storages.backends.s3.S3Storage" as S3Storage << (F,#BBBBBB) Framework >>
+  class "Supabase Storage bucket id-registration (S3 API)" as SupabaseBucket << (F,#BBBBBB) External >>
+}
+
+package "External (other modules, config)" as L_EXT {
+  class "users.models.User" as User << (M,#FFFFFF) External >> {
+    +email, first_name, middle_initial, last_name, phone
+    +role_assignments : reverse FK
+  }
+  class "properties.models.Property" as Property << (M,#FFFFFF) External >> {
+    +block_and_lot, street_address
+    +owner : FK(Resident) null, SET_NULL
+  }
+  class "registrations.models.RegistrationApplication" as RegistrationApplication << (M,#FFFFFF) External >>
+  class "users.permissions.IsSelfRole" as IsSelfRole << (P,#F4A7A3) Permission >> {
+    +has_object_permission(request, view, obj) : bool
+  }
+  class "users.permissions.IsAdministrativeStaffRole" as IsAdministrativeStaffRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+  class "users.permissions.IsBoardMemberRole" as IsBoardMemberRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+  class "users.authentication.CookieTokenAuthentication" as CookieTokenAuthentication << (A,#FFC575) Authentication >> {
+    global default authenticator (REST_FRAMEWORK settings)
+  }
+  class "registrations.services.approve_application" as ApproveApplication << (S,#C3A6E0) Service >> {
+    creates Resident rows
+  }
+}
+
+' ---- views ----
+ResidentListView ..> ResidentSerializer : renders
+ResidentListView ..> ResidentSelectors : get_residents_queryset()
+ResidentDetailView ..> ResidentSerializer : renders
+ResidentDetailView ..> ResidentSelectors : get_residents_queryset()
+
+' ---- permissions and authentication ----
+ResidentListView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+ResidentListView -[#B85450,dashed]-> IsBoardMemberRole : OR
+ResidentDetailView -[#B85450,dashed]-> IsSelfRole : OR
+ResidentDetailView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+ResidentDetailView -[#B85450,dashed]-> IsBoardMemberRole : OR
+ResidentListView ..> CookieTokenAuthentication : default
+ResidentDetailView ..> CookieTokenAuthentication : default
+
+' ---- serializer and selector ----
+ResidentSerializer ..> Resident : Meta.model
+ResidentSerializer ..> User : source=user.*
+ResidentSerializer ..> Property : get_unit()
+ResidentSelectors ..> Resident : queries
+
+' ---- model relationships ----
+Resident "1" --> "1" User : user
+Resident "0..*" --> "0..1" Property : unit
+Property "0..*" --> "0..1" Resident : owner
+Resident "0..1" --> "0..1" RegistrationApplication : registration_application
+ApproveApplication ..> Resident : create()
+
+' ---- storage ----
+Resident ..> CommonStorage : id_document
+CommonStorage ..> S3Storage : builds
+S3Storage ..> SupabaseBucket : S3-compatible API
+
+' ---- findings ----
+note right of IsSelfRole
+  **Finding**
+  has_object_permission compares obj.id with request.user.id.
+  For ResidentDetailView, obj is a Resident, so obj.id is the
+  resident primary key, not the user primary key. The two id
+  spaces only coincide by chance.
+end note
+
+note bottom of ResidentSelectors
+  get_resident_by_id() is not referenced by any view or
+  service in the provided code.
+end note
+
+legend right
+  |= Spot |= Code layer |
+  |<#FFD966> M | Model / Manager / enum |
+  |<#9DC3E6> Z | Serializer |
+  |<#A9D18E> V | API View |
+  |<#C3A6E0> S | Service (write use-case) |
+  |<#7FD8DF> Q | Selector (read query) |
+  |<#F4A7A3> P | Permission |
+  |<#FFC575> A | Authentication |
+  |<#FF9EC4> X | Exception |
+  |<#C5E0B4> T | Storage |
+  |<#BBBBBB> F | Framework / config / external |
+  Grey dashed arrow = uses / imports. Red dashed arrow = authorized by.
+  Hollow-head arrow = inheritance. Yellow notes = findings from code review.
+end legend
+
+footer Source: apps/residents (models, selectors, serializers, views, urls) and apps/common/storage.py
+@enduml
+
+@startuml c4_l4_03_properties
+' ---------- shared C4-style theme ----------
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam defaultFontName Arial
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #333333
+skinparam class {
+  BorderColor #666666
+  BackgroundColor #FFFFFF
+  FontSize 12
+  AttributeFontSize 10
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<Manager>> #FFF2CC
+  BorderColor<<Manager>> #B8860B
+  BackgroundColor<<Serializer>> #DAE8FC
+  BorderColor<<Serializer>> #3B6EA5
+  BackgroundColor<<APIView>> #D5E8D4
+  BorderColor<<APIView>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Authentication>> #FFE6CC
+  BorderColor<<Authentication>> #D79B00
+  BackgroundColor<<Exception>> #F9D6E4
+  BorderColor<<Exception>> #B0386A
+  BackgroundColor<<Storage>> #E2EFDA
+  BorderColor<<Storage>> #6B8E23
+  BackgroundColor<<Config>> #EDEDED
+  BorderColor<<Config>> #777777
+  BackgroundColor<<Bootstrap>> #EDEDED
+  BorderColor<<Bootstrap>> #777777
+  BackgroundColor<<Framework>> #F5F5F5
+  BorderColor<<Framework>> #AAAAAA
+  FontColor<<Framework>> #777777
+  BackgroundColor<<External>> #FFFFFF
+  BorderColor<<External>> #999999
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+  FontStyle bold
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #C9B800
+  FontSize 10
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #BBBBBB
+}
+hide empty members
+
+
+title
+  C4 Level 4 (Code) - Module: properties
+  Property (unit) data model and serializer
+end title
+
+package "Serializers (properties/serializers.py)" as L_SERIALIZERS {
+  class PropertySerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = Property
+    --
+    +owner_name : CharField(source=owner.user.get_full_name, read_only, default=None)
+    +owner_email : EmailField(source=owner.user.email, read_only, default=None)
+    +occupancy_status_display : CharField(source=get_occupancy_status_display, read_only)
+    --
+    fields: id, block_and_lot, street_address, owner (Resident pk on write),
+    owner_name, owner_email, occupancy_status, occupancy_status_display,
+    is_for_rent, rent_listed_at, created_at, updated_at
+    read_only: created_at, updated_at
+    --
+    +validate(attrs) : dict
+    sets rent_listed_at = now when is_for_rent flips to true
+    clears rent_listed_at when is_for_rent is false
+  }
+}
+
+package "Models (properties/models.py)" as L_MODELS {
+  enum OccupancyStatus <<Model>> {
+    OCCUPIED = "occupied"
+    VACANT = "vacant"
+  }
+
+  class Property << (M,#FFD966) Model >> {
+    db_table: properties
+    base: models.Model
+    --
+    +id : BigAutoField
+    +block_and_lot : CharField(20)
+    +street_address : TextField
+    +owner : FK(Resident) null, SET_NULL, related_name=units
+    +occupancy_status : CharField(20) = VACANT
+    +is_for_rent : BooleanField = False
+    +rent_listed_at : DateTimeField null
+    +created_at : DateTimeField
+    +updated_at : DateTimeField
+    --
+    reverse: residents (Resident.unit)
+    reverse: registration_applications (RegistrationApplication.unit)
+  }
+}
+
+package "Consumers in other modules" as L_EXT {
+  class "residents.models.Resident" as Resident << (M,#FFFFFF) External >> {
+    +unit : FK(Property) null, SET_NULL
+  }
+  class "registrations.models.RegistrationApplication" as RegistrationApplication << (M,#FFFFFF) External >> {
+    +unit : FK(Property) null, SET_NULL
+  }
+  class "registrations.selectors.list_claimable_properties" as ListClaimable << (Q,#7FD8DF) Selector >> {
+    Property.objects.filter(owner is null)
+    ordered by block_and_lot
+  }
+  class "registrations.serializers.ClaimablePropertySerializer" as ClaimablePropertySerializer << (Z,#9DC3E6) Serializer >> {
+    fields: id, block_and_lot
+  }
+  class "registrations.services.approve_application" as ApproveApplication << (S,#C3A6E0) Service >> {
+    locks the Property row (select_for_update)
+    sets Property.owner to the new Resident
+  }
+  class "residents.serializers.ResidentSerializer" as ResidentSerializer << (Z,#9DC3E6) Serializer >> {
+    get_unit(): id, block_and_lot, address
+  }
+}
+
+' ---- module internals ----
+PropertySerializer ..> Property : Meta.model
+PropertySerializer ..> Resident : owner (pk), owner.user.*
+Property ..> OccupancyStatus : choices
+
+' ---- model relationships ----
+Property "0..*" --> "0..1" Resident : owner
+Resident "0..*" --> "0..1" Property : unit
+RegistrationApplication "0..*" --> "0..1" Property : unit
+
+' ---- consumers ----
+ListClaimable ..> Property : reads
+ClaimablePropertySerializer ..> Property : Meta.model
+ApproveApplication ..> Property : lock + set owner
+ResidentSerializer ..> Property : reads unit
+
+' ---- findings ----
+note right of PropertySerializer
+  **Finding 1**
+  No view in the provided code uses PropertySerializer.
+  **Finding 2**
+  owner_name reads User.get_full_name, but User extends
+  AbstractBaseUser, which does not define get_full_name.
+  With default=None, DRF returns None silently, so owner_name
+  is always None.
+end note
+
+note bottom of Property
+  This module has no views, urls, services, selectors,
+  permissions or authentication of its own, and it is not
+  routed in config.urls.
+end note
+
+legend right
+  |= Spot |= Code layer |
+  |<#FFD966> M | Model / Manager / enum |
+  |<#9DC3E6> Z | Serializer |
+  |<#A9D18E> V | API View |
+  |<#C3A6E0> S | Service (write use-case) |
+  |<#7FD8DF> Q | Selector (read query) |
+  |<#F4A7A3> P | Permission |
+  |<#FFC575> A | Authentication |
+  |<#FF9EC4> X | Exception |
+  |<#C5E0B4> T | Storage |
+  |<#BBBBBB> F | Framework / config / external |
+  Grey dashed arrow = uses / imports. Red dashed arrow = authorized by.
+  Hollow-head arrow = inheritance. Yellow notes = findings from code review.
+end legend
+
+footer Source: apps/properties (models.py, serializers.py) plus consumer references from residents and registrations
+@enduml
+
+@startuml c4_l4_04_registrations
+' ---------- shared C4-style theme ----------
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam defaultFontName Arial
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #333333
+skinparam class {
+  BorderColor #666666
+  BackgroundColor #FFFFFF
+  FontSize 12
+  AttributeFontSize 10
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<Manager>> #FFF2CC
+  BorderColor<<Manager>> #B8860B
+  BackgroundColor<<Serializer>> #DAE8FC
+  BorderColor<<Serializer>> #3B6EA5
+  BackgroundColor<<APIView>> #D5E8D4
+  BorderColor<<APIView>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Authentication>> #FFE6CC
+  BorderColor<<Authentication>> #D79B00
+  BackgroundColor<<Exception>> #F9D6E4
+  BorderColor<<Exception>> #B0386A
+  BackgroundColor<<Storage>> #E2EFDA
+  BorderColor<<Storage>> #6B8E23
+  BackgroundColor<<Config>> #EDEDED
+  BorderColor<<Config>> #777777
+  BackgroundColor<<Bootstrap>> #EDEDED
+  BorderColor<<Bootstrap>> #777777
+  BackgroundColor<<Framework>> #F5F5F5
+  BorderColor<<Framework>> #AAAAAA
+  FontColor<<Framework>> #777777
+  BackgroundColor<<External>> #FFFFFF
+  BorderColor<<External>> #999999
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+  FontStyle bold
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #C9B800
+  FontSize 10
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #BBBBBB
+}
+hide empty members
+
+
+title
+  C4 Level 4 (Code) - Module: registrations
+  Public resident sign-up applications and staff review workflow
+end title
+
+' =====================================================================
+' API VIEWS
+' =====================================================================
+package "API Views (registrations/views.py, registrations/urls.py)" as L_VIEWS {
+
+  class ClaimableUnitListView << (V,#A9D18E) APIView >> {
+    GET /api/registrations/claimable-units/
+    base: generics.ListAPIView
+    --
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    pagination_class = None
+    serializer_class = ClaimablePropertySerializer
+    --
+    +get_queryset() : QuerySet[Property]
+  }
+
+  class ApplicationSubmitView << (V,#A9D18E) APIView >> {
+    POST /api/registrations/apply/
+    base: APIView
+    --
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    parser_classes = [MultiPartParser, FormParser]
+    throttling is commented out
+    --
+    +post(request) : Response 201
+  }
+
+  class ApplicationByReferenceView << (V,#A9D18E) APIView >> {
+    GET /api/registrations/:reference_no/
+    base: APIView
+    --
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    --
+    +get(request, reference_no) : Response
+    queries the model directly, 404 if unknown
+  }
+
+  class ApplicationListView << (V,#A9D18E) APIView >> {
+    GET /api/registrations/?status=
+    base: generics.ListAPIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+    serializer_class = ApplicationSerializer
+    --
+    +get_queryset() : QuerySet[RegistrationApplication]
+  }
+
+  class ApplicationDetailView << (V,#A9D18E) APIView >> {
+    GET /api/registrations/:pk/
+    base: generics.RetrieveAPIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+    serializer_class = ApplicationSerializer
+    --
+    +get_object() : RegistrationApplication
+  }
+
+  class ApplicationIdDocumentView << (V,#A9D18E) APIView >> {
+    GET /api/registrations/:pk/id-document/
+    base: APIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+    --
+    +get(request, pk) : FileResponse
+    streams the file, Cache-Control: private, no-store
+  }
+
+  class SecureApplicationDocumentView << (V,#A9D18E) APIView >> {
+    GET /api/registrations/:pk/id-document/  (same path)
+    base: APIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+    --
+    +get(request, pk) : HttpResponseRedirect 302
+    redirects to a signed storage URL valid 60 seconds
+  }
+
+  class ApplicationApproveView << (V,#A9D18E) APIView >> {
+    POST /api/registrations/:pk/approve/
+    base: APIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+    --
+    +post(request, pk) : Response
+  }
+
+  class ApplicationRejectView << (V,#A9D18E) APIView >> {
+    POST /api/registrations/:pk/reject/
+    base: APIView
+    --
+    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
+    --
+    +post(request, pk) : Response
+  }
+}
+
+' =====================================================================
+' SERIALIZERS
+' =====================================================================
+package "Serializers (registrations/serializers.py)" as L_SERIALIZERS {
+
+  class ClaimablePropertySerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = Property
+    --
+    fields: id, block_and_lot
+  }
+
+  class ApplicationSubmitSerializer << (Z,#9DC3E6) Serializer >> {
+    base: Serializer (input only)
+    --
+    +first_name : CharField(150)
+    +last_name : CharField(150)
+    +middle_initial : CharField(4)
+    +email : EmailField
+    +phone : CharField(30) optional
+    +password : CharField(write_only, min_length=8)
+    +unit : PrimaryKeyRelatedField(queryset=list_claimable_properties())
+    +id_document : ImageField(jpg, jpeg, png)
+    --
+    +validate_email(value) : str
+    rejects existing user and existing pending application
+    +validate_password(value) : str
+    runs AUTH_PASSWORD_VALIDATORS
+    +validate_id_document(value) : file
+    max 5 MB (MAX_ID_DOCUMENT_BYTES)
+  }
+
+  class ApplicationReceiptSerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = RegistrationApplication
+    --
+    fields: id, status, submitted_at, reference_no, rejection_reason
+    all read-only (applicant-facing, minimal)
+  }
+
+  class ApplicationSerializer << (Z,#9DC3E6) Serializer >> {
+    base: ModelSerializer
+    Meta.model = RegistrationApplication
+    --
+    +unit : SerializerMethodField
+    +reviewed_by : SerializerMethodField
+    --
+    fields: id, first_name, last_name, middle_initial, email, phone, unit,
+    status, submitted_at, reviewed_by, reviewed_at, rejection_reason, reference_no
+    all read-only; never exposes password or file path
+    --
+    +get_unit(obj) : dict | None
+    +get_reviewed_by(obj) : str | None
+  }
+
+  class RejectSerializer << (Z,#9DC3E6) Serializer >> {
+    base: Serializer
+    --
+    +reason : CharField(max_length=2000)
+  }
+}
+
+' =====================================================================
+' SERVICES, SELECTORS, EXCEPTIONS
+' =====================================================================
+package "Services - write use-cases (registrations/services.py)" as L_SERVICES {
+  class "registrations.services" as RegServices << (S,#C3A6E0) Service >> {
+    -_ensure_pending(application) : None
+    --
+    +submit_application(*, first_name, last_name, middle_initial, email, password, unit, id_document, phone) : RegistrationApplication [atomic]
+    +approve_application(*, application_id: int, reviewer: User) : RegistrationApplication [atomic]
+    +reject_application(*, application_id: int, reviewer: User, reason: str) : RegistrationApplication [atomic]
+    --
+    submit: hashes password with make_password; IntegrityError becomes ApplicationConflict
+    reject: requires PENDING; stores reviewer, time, reason
+  }
+}
+
+package "Selectors - read queries (registrations/selectors.py)" as L_SELECTORS {
+  class "registrations.selectors" as RegSelectors << (Q,#7FD8DF) Selector >> {
+    +list_claimable_properties() : QuerySet[Property]
+    owner is null, ordered by block_and_lot
+    +pending_application_exists(*, email: str) : bool
+    case-insensitive, status = PENDING
+    +list_applications(*, status: str | None) : QuerySet
+    select_related(unit, reviewed_by), newest first
+    +get_application(*, application_id: int) : RegistrationApplication
+    get_object_or_404
+  }
+}
+
+package "Exceptions (registrations/exceptions.py)" as L_EXC {
+  class ApplicationConflict << (X,#FF9EC4) Exception >> {
+    base: APIException
+    --
+    status_code = 409
+    default_code = "application_conflict"
+  }
+}
+
+' =====================================================================
+' MODELS
+' =====================================================================
+package "Models (registrations/models.py)" as L_MODELS {
+
+  enum ApplicationStatus <<Model>> {
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+  }
+
+  class RegistrationApplication << (M,#FFD966) Model >> {
+    db_table: registration_applications
+    base: models.Model
+    --
+    +id : BigAutoField
+    +reference_no : CharField(20) unique, editable=False, default=generate_reference_no
+    +first_name : CharField(150)
+    +last_name : CharField(150)
+    +middle_initial : CharField(4)
+    +email : EmailField
+    +phone : CharField(30)
+    +password : CharField(255) (stores the hash)
+    +unit : FK(Property) null, SET_NULL, related_name=registration_applications
+    +id_document : ImageField(max_length=500)
+    +status : CharField(20) = PENDING
+    +submitted_at : DateTimeField(auto_now_add)
+    +reviewed_by : FK(User) null, PROTECT, related_name=reviewed_applications
+    +reviewed_at : DateTimeField null
+    +rejection_reason : TextField
+    --
+    UniqueConstraint uniq_pending_application_per_email:
+    Lower(email) where status = pending
+  }
+
+  class "registrations.models (helpers)" as RegModelHelpers << (M,#FFD966) Model >> {
+    +generate_reference_no() : str
+    format MVA-year-8 hex chars
+    +id_document_upload_to(instance, filename) : str
+    registrations/id_documents/uuid-hex + extension
+  }
+}
+
+' =====================================================================
+' STORAGE
+' =====================================================================
+package "Storage" as L_STORAGE {
+  class "common.storage" as CommonStorage << (T,#C5E0B4) Storage >> {
+    +get_resident_id_storage() : S3Storage
+    +id_document_upload_to(instance, filename) : str
+  }
+  class "registrations.storage" as RegStorage << (T,#C5E0B4) Storage >> {
+    +get_private_storage() : FileSystemStorage
+  }
+  class "storages.backends.s3.S3Storage" as S3Storage << (F,#BBBBBB) Framework >>
+  class "Supabase Storage bucket id-registration (S3 API)" as SupabaseBucket << (F,#BBBBBB) External >>
+}
+
+' =====================================================================
+' EXTERNAL
+' =====================================================================
+package "External (other modules, config)" as L_EXT {
+  class "users.models.User" as User << (M,#FFFFFF) External >>
+  class "properties.models.Property" as Property << (M,#FFFFFF) External >> {
+    +owner : FK(Resident) null
+    +block_and_lot, street_address
+  }
+  class "residents.models.Resident" as Resident << (M,#FFFFFF) External >> {
+    +user, unit, id_document
+    +registration_application
+  }
+  class "users.services.register_user" as RegisterUser << (S,#C3A6E0) Service >> {
+    creates User + resident role assignment
+  }
+  class "users.selectors.get_user_by_email" as GetUserByEmail << (Q,#7FD8DF) Selector >>
+  class "users.permissions.IsAdministrativeStaffRole" as IsAdministrativeStaffRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+  class "users.permissions.IsBoardMemberRole" as IsBoardMemberRole << (P,#F4A7A3) Permission >> {
+    +has_permission(request, view) : bool
+  }
+  class "DRF AllowAny" as AllowAny << (F,#BBBBBB) Framework >> {
+    public endpoints, authentication_classes = []
+  }
+}
+
+' =====================================================================
+' RELATIONSHIPS
+' =====================================================================
+
+' ---- views -> serializers / selectors / services ----
+ClaimableUnitListView ..> ClaimablePropertySerializer : renders
+ClaimableUnitListView ..> RegSelectors : list_claimable_properties()
+ApplicationSubmitView ..> ApplicationSubmitSerializer : validates
+ApplicationSubmitView ..> ApplicationReceiptSerializer : renders 201
+ApplicationSubmitView ..> RegServices : submit_application()
+ApplicationByReferenceView ..> ApplicationReceiptSerializer : renders
+ApplicationByReferenceView ..> RegistrationApplication : objects.get(reference_no)
+ApplicationListView ..> ApplicationSerializer : renders
+ApplicationListView ..> RegSelectors : list_applications()
+ApplicationDetailView ..> ApplicationSerializer : renders
+ApplicationDetailView ..> RegSelectors : get_application()
+ApplicationIdDocumentView ..> RegSelectors : get_application()
+ApplicationApproveView ..> ApplicationSerializer : renders
+ApplicationApproveView ..> RegServices : approve_application()
+ApplicationRejectView ..> RejectSerializer : validates
+ApplicationRejectView ..> ApplicationSerializer : renders
+ApplicationRejectView ..> RegServices : reject_application()
+SecureApplicationDocumentView ..> RegistrationApplication : get_object_or_404()
+
+' ---- views -> permissions ----
+ApplicationListView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+ApplicationListView -[#B85450,dashed]-> IsBoardMemberRole : OR
+ApplicationDetailView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+ApplicationDetailView -[#B85450,dashed]-> IsBoardMemberRole : OR
+ApplicationIdDocumentView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+ApplicationIdDocumentView -[#B85450,dashed]-> IsBoardMemberRole : OR
+ApplicationApproveView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+ApplicationApproveView -[#B85450,dashed]-> IsBoardMemberRole : OR
+ApplicationRejectView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+ApplicationRejectView -[#B85450,dashed]-> IsBoardMemberRole : OR
+SecureApplicationDocumentView -[#B85450,dashed]-> IsAdministrativeStaffRole : OR
+SecureApplicationDocumentView -[#B85450,dashed]-> IsBoardMemberRole : OR
+ClaimableUnitListView -[#B85450,dashed]-> AllowAny
+ApplicationSubmitView -[#B85450,dashed]-> AllowAny
+ApplicationByReferenceView -[#B85450,dashed]-> AllowAny
+
+' ---- serializers ----
+ClaimablePropertySerializer ..> Property : Meta.model
+ApplicationReceiptSerializer ..> RegistrationApplication : Meta.model
+ApplicationSerializer ..> RegistrationApplication : Meta.model
+ApplicationSubmitSerializer ..> RegSelectors : claimable units, pending check
+ApplicationSubmitSerializer ..> GetUserByEmail : duplicate account check
+ApplicationSubmitSerializer ..> Property : unit
+
+' ---- services ----
+RegServices ..> RegistrationApplication : create / select_for_update
+RegServices ..> ApplicationConflict : raises 409
+RegServices ..> ApplicationStatus : PENDING / APPROVED / REJECTED
+RegServices ..> RegisterUser : approve (password=None, then copy hash)
+RegServices ..> User : email uniqueness check
+RegServices ..> Resident : create()
+RegServices ..> Property : select_for_update, set owner
+
+' ---- selectors ----
+RegSelectors ..> RegistrationApplication : queries
+RegSelectors ..> Property : claimable units
+
+' ---- models ----
+RegistrationApplication ..> ApplicationStatus : choices
+RegistrationApplication ..> RegModelHelpers : default and upload_to
+RegistrationApplication "0..*" --> "0..1" Property : unit
+RegistrationApplication "0..*" --> "0..1" User : reviewed_by
+Resident "0..1" --> "0..1" RegistrationApplication : registration_application
+ApplicationConflict ..> RegistrationApplication : state conflict
+
+' ---- storage ----
+RegistrationApplication ..> CommonStorage : storage = get_resident_id_storage
+CommonStorage ..> S3Storage : builds
+S3Storage ..> SupabaseBucket : S3-compatible API
+
+' ---- workflow note ----
+note right of RegServices
+  **approve_application flow (single transaction)**
+  1. lock the application row, require status PENDING
+  2. reject if a user with the same email exists
+  3. lock the Property row, require owner is null
+  4. register_user(password=None), then copy the applicant hash
+  5. create Resident(user, registration_application, unit, id_document)
+  6. set Property.owner to the new Resident
+  7. mark APPROVED, set reviewed_by and reviewed_at
+  Any violation raises ApplicationConflict (HTTP 409).
+end note
+
+' ---- findings ----
+note bottom of SecureApplicationDocumentView
+  **Finding 1**
+  urls.py registers the path :pk/id-document/ twice, both named
+  application-id-document. ApplicationIdDocumentView matches first,
+  so SecureApplicationDocumentView (signed redirect) is unreachable.
+end note
+
+note bottom of RegModelHelpers
+  **Finding 2**
+  This module defines its own id_document_upload_to after importing
+  one from common.storage, so the local one wins (path prefix
+  registrations/id_documents/ instead of id_documents/).
+end note
+
+note bottom of RegStorage
+  **Finding 3**
+  get_private_storage() is not referenced anywhere in the provided code.
+end note
+
+note bottom of ApplicationSubmitView
+  **Finding 4**
+  Public endpoint; ScopedRateThrottle is imported but the
+  throttle_classes and throttle scope lines are commented out.
+end note
+
+legend right
+  |= Spot |= Code layer |
+  |<#FFD966> M | Model / Manager / enum |
+  |<#9DC3E6> Z | Serializer |
+  |<#A9D18E> V | API View |
+  |<#C3A6E0> S | Service (write use-case) |
+  |<#7FD8DF> Q | Selector (read query) |
+  |<#F4A7A3> P | Permission |
+  |<#FFC575> A | Authentication |
+  |<#FF9EC4> X | Exception |
+  |<#C5E0B4> T | Storage |
+  |<#BBBBBB> F | Framework / config / external |
+  Grey dashed arrow = uses / imports. Red dashed arrow = authorized by.
+  Hollow-head arrow = inheritance. Yellow notes = findings from code review.
+end legend
+
+footer Source: apps/registrations (models, selectors, services, serializers, views, urls, exceptions, storage)
+@enduml
+
