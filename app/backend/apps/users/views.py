@@ -37,6 +37,7 @@ class StaffAccountCreateView(generics.CreateAPIView):
 
 
 class LoginView(APIView):
+    authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
@@ -56,15 +57,15 @@ class LoginView(APIView):
             "message": "Login successful"
         })
 
-        is_prod = not settings.DEBUG
+        is_https = request.is_secure() or request.headers.get("X-Forwarded-Proto") == "https"
 
         # 4. Set HttpOnly cookie
         response.set_cookie(
             key="auth_token",
             value=token.key,
             httponly=True,                          # Prevents JavaScript reading (XSS protection)
-            secure=is_prod,                         # HTTPS only in production
-            samesite="None" if is_prod else "Lax",  # Prevents CSRF on cross-site requests
+            secure=is_https,                        # HTTPS only in production
+            samesite="None" if is_https else "Lax", # Prevents CSRF on cross-site requests
             max_age=60 * 60 * 24 * 7,               # Cookie lifetime in seconds (7 days)
         )
         return response
@@ -74,12 +75,24 @@ class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        # 1. Delete token from database
-        request.user.auth_token.delete()
+        # 1. Safely delete token from database (prevents AttributeError if token is missing)
+        if hasattr(request.user, "auth_token"):
+            request.user.auth_token.delete()
 
-        # 2. Remove cookie from browser
+        # 2. Instantiate response FIRST
         response = Response({"message": "Logout successful"})
-        response.delete_cookie("auth_token")
+
+        is_https = request.is_secure() or request.headers.get("X-Forwarded-Proto") == "https"
+
+        # 3. Attach delete_cookie to the response instance
+        response.delete_cookie(
+            key="auth_token",
+            samesite="None" if is_https else "Lax",
+            secure=is_https,
+            httponly=True,
+            path="/",  # Ensures cookie is cleared across all endpoints
+        )
+
         return response
 
 
