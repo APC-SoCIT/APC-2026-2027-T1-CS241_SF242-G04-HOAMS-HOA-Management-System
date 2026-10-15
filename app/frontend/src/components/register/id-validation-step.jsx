@@ -1,13 +1,32 @@
+import { useState, useEffect } from "react";
+import { isIdValid, validateIdFile } from "../../utils/registration.js";
+
 export default function IDValidationStep({ data, setData, onNext, onBack }) {
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!data.idFile) return;
+    const url = URL.createObjectURL(data.idFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [data.idFile]);
+
   const handleFile = (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setData({ ...data, idFile: file });
-    }
+    if (!file) return;
+    const problem = validateIdFile(file);
+    setError(problem);
+    if (!problem) setData({ ...data, idFile: file });
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (isIdValid(data)) onNext();
+  };
+  
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+    <form onSubmit={handleSubmit} className="mx-auto flex max-w-xl flex-col items-center text-center">
       <h2 className="text-xl font-bold text-[#1A1A2E]">ID Verification</h2>
       <p className="mt-2 text-sm text-[#1A1A2E]/60">
         Upload a clear photo of a valid government ID.
@@ -25,10 +44,12 @@ export default function IDValidationStep({ data, setData, onNext, onBack }) {
         />
       </label>
 
+      {error && <p className="mt-3 text-xs font-medium text-rose-500">{error}</p>}
+
       <div className="mt-4 flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#2E3192]/10 bg-gray-50">
-        {data.idFile ? (
+        {previewUrl ? (
           <img
-            src={URL.createObjectURL(data.idFile)}
+            src={previewUrl}
             alt="ID preview"
             className="h-full w-full object-cover"
           />
@@ -49,14 +70,13 @@ export default function IDValidationStep({ data, setData, onNext, onBack }) {
         </button>
 
         <button
-          type="button"
-          onClick={onNext}
-          disabled={!data.idFile}
+          type="submit"
+          disabled={!isIdValid(data)}
           className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 sm:w-auto"
         >
           Submit Application
         </button>
       </div>
-    </div>
+    </form>
   );
 }
