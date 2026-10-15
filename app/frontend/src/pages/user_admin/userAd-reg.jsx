@@ -77,9 +77,11 @@ export default function CreateAdminPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-
+  const [status, setStatus] = useState(null); // { type: "success" | "error", message }
+ 
   const handleChange = (event) => {
     const { name, value } = event.target;
+    setStatus(null);
 
     setForm((previous) => ({
       ...previous,
@@ -132,27 +134,21 @@ export default function CreateAdminPage() {
       first_name: form.fname.trim(),
       middle_initial: form.mi.trim(),
       last_name: form.lname.trim(),
-      fname: form.fname.trim(),
-      mi: form.mi.trim(),
-      lname: form.lname.trim(),
       phone: form.phone.trim(),
-      phone_number: form.phone.trim(),
       password,
     };
 
     try {
       await createStaffAccount(adminData);
 
-      alert("Admin account created successfully!");
-
       resetForm();
+      setStatus({ type: "success", message: "Admin account created successfully!" });
+
     } catch (error) {
       console.error("Failed to create admin account:", error);
-      const message =
-        error.response?.data?.detail ||
-        error.message ||
-        "Something went wrong while creating the account.";
-      alert(message);
+      const message = error.response?.data?.detail || error.message || "Something went wrong while creating the account.";
+      setStatus({ type: "error", message });
+
     } finally {
       setIsCreating(false);
     }
@@ -370,6 +366,19 @@ export default function CreateAdminPage() {
               </div>
             </motion.section>
           </div>
+
+          {status && (
+            <p
+              role={status.type === "error" ? "alert" : "status"}
+              className={`mt-4 rounded-2xl border px-4 py-3 text-xs ${
+                status.type === "error"
+                  ? "border-rose-200 bg-rose-50 text-rose-700"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              {status.message}
+            </p>
+          )}
 
           {/* ACTIONS */}
           <motion.div
