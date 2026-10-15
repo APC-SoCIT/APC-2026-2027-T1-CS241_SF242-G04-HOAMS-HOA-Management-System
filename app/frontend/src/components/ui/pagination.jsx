@@ -25,6 +25,22 @@ const ARROW_CLASSES = {
     "flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40",
 };
 
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+function getPageWindow(page, total, siblings = 1) {
+  if (total <= siblings * 2 + 5) return range(1, total);
+
+  const left = Math.max(page - siblings, 1);
+  const right = Math.min(page + siblings, total);
+  const dotsLeft = left > 2;
+  const dotsRight = right < total - 1;
+  const edge = siblings * 2 + 3;
+
+  if (!dotsLeft) return [...range(1, edge), "dots-r", total];
+  if (!dotsRight) return [1, "dots-l", ...range(total - edge + 1, total)];
+  return [1, "dots-l", ...range(left, right), "dots-r", total];
+}
+
 export default function Pagination({
   page,
   totalPages,
@@ -47,20 +63,30 @@ export default function Pagination({
           <ChevronLeft size={16} />
         </button>
 
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-          <button
-            type="button"
-            key={n}
-            onClick={() => setPage(n)}
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
-              page === n
-                ? "bg-[#2E3192] text-white"
-                : "text-gray-500 hover:bg-white"
-            }`}
-          >
-            {n}
-          </button>
-        ))}
+        {getPageWindow(page, totalPages).map((n) =>
+          typeof n === "string" ? (
+            <span
+              key={n}
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center text-xs text-gray-400"
+            >
+              …
+            </span>
+          ) : (
+            <button
+              type="button"
+              key={n}
+              onClick={() => setPage(n)}
+              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
+                page === n
+                  ? "bg-[#2E3192] text-white"
+                  : "text-gray-500 hover:bg-white"
+              }`}
+            >
+              {n}
+            </button>
+          )
+        )}
 
         <button
           type="button"
