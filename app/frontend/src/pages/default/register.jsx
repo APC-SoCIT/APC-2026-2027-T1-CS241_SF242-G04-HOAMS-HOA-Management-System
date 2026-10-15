@@ -29,28 +29,8 @@ export default function RegisterFlow() {
     idFile: null,
   });
 
-  const handleEnterKey = (e) => {
-    if (e.key !== "Enter") return;
-
-    if (e.target.closest("[data-dropdown-field]")) return;
-
-    e.preventDefault();
-
-    if (step === 0) {
-      if (data.firstName && data.lastName && data.unitId && data.email) {
-        setStep(1);
-      }
-    } else if (step === 1) {
-      const isPasswordValid = data.password && data.password === data.confirmPassword;
-      if (isPasswordValid) setStep(2);
-    } else if (step === 2) {
-      if (data.idFile) setStep(3);
-    }
-  };
-
   return (
     <AuthShell
-      onKeyDown={handleEnterKey}
       onBack={() => navigate("/")}
       maxWidthClassName="max-w-4xl"
     >
@@ -90,7 +70,7 @@ export default function RegisterFlow() {
           {step === 3 && (
             <VerificationStep
               data={data}
-              onProceedToDashboard={() => navigate("/resident-dashboard")}
+              onProceedToDashboard={() => navigate("/login")}
               onRetryRegistration={() => {
                 setIsPasswordLocked(true);
                 setStep(0);

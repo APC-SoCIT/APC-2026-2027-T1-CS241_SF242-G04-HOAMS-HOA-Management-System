@@ -3,21 +3,16 @@ import { ArrowLeft } from "lucide-react";
 /* ---------------- Auth shell ----------------
  * Shared by login, register and registration-status.
  * onBack             -> "Back to Home" handler (pages keep their own navigate)
- * onKeyDown          -> register's Enter-key handler, attached to the root div
  * maxWidthClassName  -> "max-w-md" (login/status) or "max-w-4xl" (register)
  * The white card itself stays in each page (its padding differs: sm:p-10 / sm:p-12).
  */
 export default function AuthShell({
   children,
   onBack,
-  onKeyDown,
   maxWidthClassName = "max-w-md",
 }) {
   return (
-    <div
-      onKeyDown={onKeyDown}
-      className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12"
-    >
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12">
       {/* Background Image */}
       <div
         className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"

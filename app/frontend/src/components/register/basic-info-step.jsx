@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Field from "../ui/field.jsx";
 import { getClaimableUnits } from "../../api/registrations.js";
+import { isBasicInfoValid } from "../../utils/registration.js";
 
 function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "" }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -22,7 +23,6 @@ function SearchDropdownField({ label, displayValue, onSelectUnit, options, class
         type="text"
         value={displayValue}
         placeholder={placeholder}
-        data-dropdown-field
         onChange={(e) => {
           onSelectUnit({ id: null, block_and_lot: e.target.value });
           setIsOpen(true);
@@ -78,10 +78,15 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
     });
   };
 
-  const isStepValid = data.firstName && data.lastName && data.unitId && data.email;
+  const isStepValid = isBasicInfoValid(data);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (isStepValid) onNext();
+  };
 
   return (
-    <div className="flex flex-col gap-8">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-8">
       <div>
         <h2 className="mb-5 text-lg font-bold text-[#1A1A2E]">Personal Info</h2>
         <div className="flex flex-col gap-4">
@@ -171,14 +176,13 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
         </div>
 
         <button
-          type="button"
-          onClick={onNext}
+          type="submit"
           disabled={!isStepValid}
           className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 sm:w-auto"
         >
           Next Step
         </button>
       </div>
-    </div>
+    </form>
   );
 }
