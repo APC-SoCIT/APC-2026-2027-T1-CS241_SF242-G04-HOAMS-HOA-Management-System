@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { listResidents } from "../api/residents.js";
 import {
   listApplications,
@@ -6,14 +6,19 @@ import {
   rejectApplication,
 } from "../api/registrations.js";
 import { getNormalizedDate } from "../utils/date.js";
+import { getFullName } from "../utils/person.js";
 import { usePagination } from "./use-pagination.js";
 import { useRowSelection } from "./use-row-selection.js";
+
+const matchesSearch = (resident, q) => [getFullName(resident), resident.unit?.block_and_lot].some((v) => v?.toLowerCase().includes(q));
 
 export function useResidentsAdmin() {
   const [residents, setResidents] = useState([]);
   const [pendingResidents, setPendingResidents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [search, setSearch] = useState("");
 
   const [activeTab, setActiveTab] = useState("residents");
   const [reviewingResident, setReviewingResident] = useState(null);
@@ -28,22 +33,39 @@ export function useResidentsAdmin() {
   const [rejectError, setRejectError] = useState(false);
 
   useEffect(() => {
+    let ignore = false;
+
     async function fetchData() {
       setLoading(true);
-      try {
-        const residentsData = await listResidents();
-        setResidents(residentsData);
+      setError("");
 
-        const applications = await listApplications("pending");
-        setPendingResidents(applications);
-      } catch (error) {
-        console.error("Failed to load resident data:", error);
-      } finally {
-        setLoading(false);
-      }
+      const [residentsRes, applicationsRes] = await Promise.allSettled([
+        listResidents(),
+        listApplications("pending"),
+      ]);
+      if (ignore) return;
+
+      if (residentsRes.status === "fulfilled") setResidents(residentsRes.value);
+      if (applicationsRes.status === "fulfilled")
+        setPendingResidents(applicationsRes.value);
+
+      const failed = [
+        ["residents", residentsRes],
+        ["pending applications", applicationsRes],
+      ].filter(([, r]) => r.status === "rejected");
+      failed.forEach(([name, r]) =>
+        console.error(`Failed to load ${name}:`, r.reason)
+      );
+      if (failed.length)
+        setError(`Failed to load ${failed.map(([n]) => n).join(" and ")}.`);
+
+      setLoading(false);
     }
 
     fetchData();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const [editForm, setEditForm] = useState({
@@ -57,11 +79,22 @@ export function useResidentsAdmin() {
     phone: "",
   });
 
-  const currentData = activeTab === "pending" ? pendingResidents : residents;
-  const { page, setPage, totalPages, paginatedData } =
-    usePagination(currentData);
-  const { selected, setSelected, allSelected, toggleAll, toggleOne } =
-    useRowSelection(paginatedData);
+  const source = activeTab === "pending" ? pendingResidents : residents;
+  const currentData = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? source.filter((r) => matchesSearch(r, q)) : source;
+  }, [source, search]);
+  const { page, setPage, totalPages, paginatedData } = usePagination(currentData);
+  const { selected, setSelected, allSelected, toggleAll, toggleOne } = useRowSelection(paginatedData);
+
+  const refreshResidents = async () => {
+    try {
+      setResidents(await listResidents());
+    } catch (err) {
+      console.error("Failed to refresh residents:", err);
+      setError("Application approved, but the residents list could not be refreshed.");
+    }
+  };
 
   const acceptResident = async () => {
     if (!reviewingResident) return;
@@ -69,14 +102,7 @@ export function useResidentsAdmin() {
     setIsSubmitting(true);
     try {
       await approveApplication(reviewingResident.id);
-
-      setResidents((prev) => [
-        ...prev,
-        {
-          ...reviewingResident,
-          roles: reviewingResident.roles || ["resident"],
-        },
-      ]);
+      await refreshResidents();
 
       setPendingResidents((prev) =>
         prev.filter((resident) => resident.id !== reviewingResident.id)
@@ -165,15 +191,30 @@ export function useResidentsAdmin() {
     }));
   };
 
+  // TODO: API - edit is local-only (no update endpoint wired); lost on reload.
   const saveEdit = () => {
     if (!editingResident) return;
+    const {
+      first_name,
+      middle_initial,
+      last_name,
+      email,
+      phone,
+      block_and_lot,
+      address,
+    } = editForm;
 
     setResidents((prev) =>
       prev.map((resident) =>
         resident.id === editingResident.id
           ? {
               ...resident,
-              ...editForm,
+              first_name,
+              middle_initial,
+              last_name,
+              email,
+              phone,
+              unit: { ...resident.unit, block_and_lot, address },
             }
           : resident
       )
@@ -182,6 +223,7 @@ export function useResidentsAdmin() {
     setEditingResident(null);
   };
 
+  // TODO: API — delete is local-only; row returns on reload.
   const confirmDelete = () => {
     if (!deletingResident) return;
 
@@ -192,6 +234,12 @@ export function useResidentsAdmin() {
     setSelected((prev) => prev.filter((id) => id !== deletingResident.id));
 
     setDeletingResident(null);
+  };
+
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    setSelected([]);
+    setPage(1);
   };
 
   // Shared by the table's Review button and the review modal's close/cancel.
@@ -215,7 +263,10 @@ export function useResidentsAdmin() {
     pendingResidents,
     currentData,
     loading,
+    error,
     isSubmitting,
+    search,
+    handleSearchChange,
     // tabs / pagination / selection
     activeTab,
     handleTabChange,

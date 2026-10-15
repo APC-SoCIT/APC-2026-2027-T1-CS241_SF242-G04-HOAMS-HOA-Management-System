@@ -15,6 +15,9 @@ function ResidentsPanel() {
     pendingResidents,
     currentData,
     loading,
+    error,
+    search,
+    handleSearchChange,
     activeTab,
     handleTabChange,
     page,
@@ -76,6 +79,8 @@ function ResidentsPanel() {
 
                 <input
                   type="text"
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Search by name or unit"
                   className="w-full rounded-full bg-white py-2 pl-9 pr-4 text-xs text-[#1A1A2E] outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#2E3192]/10 sm:w-56"
                 />
@@ -97,6 +102,15 @@ function ResidentsPanel() {
                 These accounts are waiting for admin review. Check the applicant's
                 information and submitted documents before approving the account.
               </p>
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"
+            >
+              {error}
             </div>
           )}
 
