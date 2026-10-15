@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { Mail, Lock, Loader2, AlertCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -70,10 +71,14 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
           {/* Failure / Error Banner */}
           {error && (
-            <div className="flex items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-600 animate-in fade-in zoom-in-95">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-600"
+            >
               <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
               <span>{error}</span>
-            </div>
+            </motion.div>
           )}
 
           {/* Email Field */}
