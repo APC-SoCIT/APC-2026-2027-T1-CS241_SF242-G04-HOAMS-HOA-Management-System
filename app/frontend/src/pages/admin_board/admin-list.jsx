@@ -3,9 +3,9 @@ import { Search, ChevronDown } from "lucide-react";
 import Sidebar from "../../components/admin_board/sidebar-admin";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
 import Pagination from "../../components/ui/pagination.jsx";
-import ResidentsModals from "../../components/residents/residents-modals.jsx";
-import ResidentsTable from "../../components/residents/residents-table.jsx";
-import ResidentsTabs from "../../components/residents/residents-tabs.jsx";
+import ResidentsModals from "../../components/resident/residents-modals.jsx";
+import ResidentsTable from "../../components/resident/residents-table.jsx";
+import ResidentsTabs from "../../components/resident/residents-tabs.jsx";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { useResidentsAdmin } from "../../hooks/use-residents-admin.js";
 
