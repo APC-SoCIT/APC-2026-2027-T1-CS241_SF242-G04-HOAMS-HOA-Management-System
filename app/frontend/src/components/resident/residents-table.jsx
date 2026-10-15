@@ -16,6 +16,13 @@ const COLUMNS = [
   "ACTION",
 ];
 
+const getRoles = (resident, activeTab) =>
+  activeTab === "residents" &&
+  Array.isArray(resident.roles) &&
+  resident.roles.length > 0
+    ? resident.roles
+    : ["resident"];
+
 export default function ResidentsTable({
   rows,
   activeTab,
@@ -80,17 +87,9 @@ export default function ResidentsTable({
                   <td className="px-3 py-3.5">
                     <div className="flex items-center gap-3">
                       <Avatar person={resident} colorIndex={i} />
-
-                      <div className="min-w-0">
-                        <span className="block whitespace-nowrap font-medium text-[#1A1A2E]">
-                          {getFullName(resident)}
-                        </span>
-
-                        <span className="text-[10px] text-gray-400">
-                          {resident.first_name} {resident.middle_initial}{" "}
-                          {resident.last_name}
-                        </span>
-                      </div>
+                      <span className="whitespace-nowrap font-medium text-[#1A1A2E]">
+                        {getFullName(resident)}
+                      </span>
                     </div>
                   </td>
 
@@ -120,18 +119,9 @@ export default function ResidentsTable({
 
                   <td className="px-3 py-3.5">
                     <div className="flex flex-col gap-1">
-                      {activeTab === "residents" ? (
-                        Array.isArray(resident.roles) &&
-                        resident.roles.length > 0 ? (
-                          resident.roles.map((role, idx) => (
-                            <RoleBadge key={idx} role={role} />
-                          ))
-                        ) : (
-                          <RoleBadge role="resident" />
-                        )
-                      ) : (
-                        <RoleBadge role="resident" />
-                      )}
+                      {getRoles(resident, activeTab).map((role) => (
+                        <RoleBadge key={role} role={role} />
+                      ))}
                     </div>
                   </td>
 

@@ -46,7 +46,7 @@ export default function ResidentsModals({ admin }) {
       )}
 
       {/* Submitted image viewer */}
-      {viewingImage && (
+      {viewingImage && reviewingResident && (
         <ImageViewerModal
           resident={reviewingResident}
           onClose={() => setViewingImage(false)}
