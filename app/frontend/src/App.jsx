@@ -10,6 +10,7 @@ import LoginPage from "./pages/default/login.jsx";
 import RegisterFlow from "./pages/default/register.jsx";
 import RegistrationStatus from "./pages/default/registration-status.jsx";
 import UnauthorizedPage from './pages/default/unauthorized-page.jsx';
+import NotFoundPage from "./pages/default/not-found.jsx";
 
 import AdminDashboard from "./pages/admin_board/admin-dashboard.jsx";
 import ResidentsListPage from "./pages/admin_board/admin-list.jsx";
@@ -51,6 +52,8 @@ export default function App() {
             <Route path="register-staff" element={<CreateAdminPage />} />
           </Route>
 
+          {/* ================= FALLBACK ================= */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

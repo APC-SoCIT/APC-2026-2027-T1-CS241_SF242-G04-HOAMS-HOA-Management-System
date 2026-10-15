@@ -14,11 +14,12 @@ const ROLE_TO_PAGE_MAPPING = {
 
 export const getDashboardPath = (user) => {
   if (!user || !user.roles) return '/login';
-  const roles = user.roles;
 
-  const highestRole = roles.reduce(
-    (prev, role) => ROLE_PRIORITY[role] > ROLE_PRIORITY[prev] ? role : prev,
-    roles[0] || ""
+  const known = user.roles.filter((role) => Object.hasOwn(ROLE_TO_PAGE_MAPPING, role));
+  if (known.length === 0) return "/unauthorized";
+
+  const highestRole = known.reduce((prev, role) =>
+    ROLE_PRIORITY[role] > ROLE_PRIORITY[prev] ? role : prev
   );
 
   return ROLE_TO_PAGE_MAPPING[highestRole];
