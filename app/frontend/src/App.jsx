@@ -11,11 +11,11 @@ import RegisterFlow from "./pages/default/register.jsx";
 import RegistrationStatus from "./pages/default/registration-status.jsx";
 import UnauthorizedPage from './pages/default/unauthorized-page.jsx';
 
-import AdminDashboard from "./pages/admin_board/admin-dashboard";
+import AdminDashboard from "./pages/admin_board/admin-dashboard.jsx";
 import ResidentsListPage from "./pages/admin_board/admin-list.jsx";
 
 import CreateAdminPage from "./pages/user_admin/userAd-reg.jsx";
-import ResidentsListPage_User from "./pages/user_admin/userAd-list.jsx";
+import UserAdminListPage from "./pages/user_admin/userAd-list.jsx";
 
 export default function App() {
   return (
@@ -47,8 +47,8 @@ export default function App() {
 
           {/* ================= USER ADMINISTRATOR ROUTES ================= */}
           <Route path="/user-admin" element={ <ProtectedRoute allowedRoles={['user_administrator']} />}>
-            <Route path="list" element={<ResidentsListPage_User />} />
-            <Route path="register-staff" element={<CreateAdminPage />} />+
+            <Route path="list" element={<UserAdminListPage />} />
+            <Route path="register-staff" element={<CreateAdminPage />} />
           </Route>
 
         </Routes>

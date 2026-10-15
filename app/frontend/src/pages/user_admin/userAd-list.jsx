@@ -20,18 +20,9 @@ import Sidebar from "../../components/user_admin/sidebar-user";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { listUsers, updateRole } from "../../api/users";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { getFullName, initials } from "../../utils/person.js";
 
 const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
-
-function getFullName(resident) {
-  return [resident.fname, resident.mi, resident.lname]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function initials(resident) {
-  return `${resident.fname?.[0] || ""}${resident.lname?.[0] || ""}`.toUpperCase();
-}
 
 function Header({ adminName = "Admin" }) {
   const today = new Date().toLocaleDateString("en-US", {
@@ -914,7 +905,7 @@ function ResidentsPanel() {
   );
 }
 
-export default function ResidentsListPage_User() {
+export default function UserAdminListPage() {
   const { user } = useAuth();
   usePageTitle("Admin");
 

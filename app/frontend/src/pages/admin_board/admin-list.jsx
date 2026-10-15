@@ -24,16 +24,9 @@ import {
   rejectApplication,
 } from "../../api/registrations.js";
 import { getNormalizedDate } from "../../utils/date.js";
+import { getFullName, initials } from "../../utils/person.js";
 
 const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
-
-function getFullName(resident) {
-  return `${resident.first_name} ${resident.middle_initial} ${resident.last_name}`;
-}
-
-function initials(resident) {
-  return `${resident.first_name?.[0] || ""}${resident.last_name?.[0] || ""}`.toUpperCase();
-}
 
 function RoleBadge({ role }) {
   const isAdmin = role === "administrative_staff";

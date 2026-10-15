@@ -17,21 +17,7 @@ import {
 import Sidebar from "../../components/user_admin/sidebar-user";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { createStaffAccount } from "../../api/users";
-
-const generatePassword = (length = 12) => {
-  const characters =
-    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
-
-  let password = "";
-
-  for (let i = 0; i < length; i++) {
-    password += characters.charAt(
-      Math.floor(Math.random() * characters.length)
-    );
-  }
-
-  return password;
-};
+import { generatePassword } from "../../utils/password.js";
 
 function Header() {
   return (
