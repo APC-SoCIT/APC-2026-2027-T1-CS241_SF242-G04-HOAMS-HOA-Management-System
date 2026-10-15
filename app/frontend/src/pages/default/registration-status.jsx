@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { Search } from "lucide-react";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { checkApplicationStatus } from "../../api/registrations.js";
 import AuthShell from "../../components/layout/auth-shell.jsx";
 import Field from "../../components/ui/field.jsx";
+import ApplicationStatus from "./status.jsx";
+import { isKnownStatus } from "../../utils/registration.js";
 
 export default function RegistrationStatus() {
   usePageTitle("Check Status");
@@ -105,75 +107,28 @@ export default function RegistrationStatus() {
               </button>
             </form>
           )}
-
-          {/* Status Results Views */}
-          {currentStatus === "pending" && (
-            <div className="flex flex-col items-center text-center animate-in fade-in zoom-in duration-300">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                <Clock className="h-8 w-8" />
-              </div>
-              <h3 className="text-xl font-bold text-[#1A1A2E]">Under Review</h3>
-              <p className="mt-2 text-sm text-[#1A1A2E]/70">
-                Your application is currently being reviewed by the HOA administration. This process typically takes 1-2 business days.
-              </p>
+          {statusResult && (
+            <>
+              {isKnownStatus(currentStatus) ? (
+                <ApplicationStatus
+                  status={currentStatus}
+                  errorMessage={statusResult.rejection_reason}
+                  onProceed={() => navigate("/login")}
+                  onRetry={() => navigate("/register")}
+                />
+              ) : (
+                <p className="text-center text-sm text-[#1A1A2E]/70">
+                  We couldn't determine the status of this application. Please try again later or contact the HOA office.
+                </p>
+              )}
               <button
                 type="button"
                 onClick={resetSearch}
-                className="mt-8 text-sm font-bold text-[#2E3192] hover:underline"
+                className="mt-2 w-full text-center text-sm font-bold text-gray-500 hover:text-gray-700"
               >
                 Check another application
               </button>
-            </div>
-          )}
-
-          {currentStatus === "approved" && (
-            <div className="flex flex-col items-center text-center animate-in fade-in zoom-in duration-300">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                <CheckCircle2 className="h-8 w-8" />
-              </div>
-              <h3 className="text-xl font-bold text-[#1A1A2E]">Approved!</h3>
-              <p className="mt-2 text-sm text-[#1A1A2E]/70">
-                Your residency application has been approved. You can now log in to access the resident dashboard.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate("/login")}
-                className="mt-8 w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95"
-              >
-                Proceed to Login
-              </button>
-            </div>
-          )}
-
-          {currentStatus === "rejected" && (
-            <div className="flex flex-col items-center text-center animate-in fade-in zoom-in duration-300">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-                <XCircle className="h-8 w-8" />
-              </div>
-              <h3 className="text-xl font-bold text-[#1A1A2E]">Application Denied</h3>
-              <div className="mt-4 w-full rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left">
-                <p className="text-sm text-rose-600">
-                  {statusResult?.rejection_reason ||
-                    "Your application could not be verified. Please review your submitted details and ensure your uploaded ID photo is clear and valid."}
-                </p>
-              </div>
-              <div className="mt-6 flex w-full flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigate("/register")}
-                  className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95"
-                >
-                  Submit New Application
-                </button>
-                <button
-                  type="button"
-                  onClick={resetSearch}
-                  className="text-sm font-bold text-gray-500 hover:text-gray-700"
-                >
-                  Check another application
-                </button>
-              </div>
-            </div>
+            </>
           )}
         </main>
       </div>
