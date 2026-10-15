@@ -75,7 +75,7 @@ export default function FacilitiesCarousel() {
   return (
     <section
       id="facilities-events"
-      className="border-y border-gray-100 bg-white"
+      className="scroll-mt-20 border-y border-gray-100 bg-white"
     >
       <div className="mx-auto max-w-6xl px-6 py-20">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">

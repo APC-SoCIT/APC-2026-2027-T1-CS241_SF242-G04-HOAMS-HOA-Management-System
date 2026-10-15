@@ -40,22 +40,20 @@ export default function RecentAnnouncements() {
             <div className="p-5 sm:p-7">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#B69A00]">
-                  Featured Notice
+                  {FEATURED_ANNOUNCEMENT.category}
                 </span>
 
                 <span className="text-xs text-gray-500">
-                  October 14, 2026 · Management
+                  {FEATURED_ANNOUNCEMENT.date} · {FEATURED_ANNOUNCEMENT.author}
                 </span>
               </div>
 
               <h3 className="mt-3 text-xl font-bold leading-snug text-[#1A1A2E] sm:text-2xl">
-                Important Guidelines for Community Residents & Visitors
+                {FEATURED_ANNOUNCEMENT.title}
               </h3>
 
               <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-600">
-                Please review the latest community guidelines and reminders
-                regarding residents, visitors, and access to shared community
-                areas.
+                {FEATURED_ANNOUNCEMENT.description}
               </p>
 
               <button className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-[#2E3192] hover:underline">
