@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { motion } from "framer-motion";
 import { Trash2, Pencil, Loader2 } from "lucide-react";
 import Avatar from "../ui/avatar.jsx";
@@ -12,6 +13,33 @@ const COLUMNS = [
   "ROLE",
   "ACTION",
 ];
+
+function RoleCell({ resident, isEditing, isUpdating, onToggle, onSave, onClose }) {
+  const anchorRef = useRef(null);
+
+  return (
+    <>
+      <div ref={anchorRef} className="inline-block">
+        <RoleBadges
+          roles={resident.roles}
+          isEditing={isEditing}
+          isUpdating={isUpdating}
+          onClick={onToggle}
+        />
+      </div>
+
+      {isEditing && (
+        <MultiRoleDropdown
+          anchorRef={anchorRef}
+          currentRoles={resident.roles}
+          isUpdating={isUpdating}
+          onSave={onSave}
+          onClose={onClose}
+        />
+      )}
+    </>
+  );
+}
 
 export default function UsersTable({
   rows,
@@ -70,7 +98,6 @@ export default function UsersTable({
               const isSelected = selected.includes(resident.id);
               const isEditingRole = editingRoleId === resident.id;
               const isUpdatingRole = updatingRoleId === resident.id;
-              const shouldDropUp = i >= rows.length - 3;
 
               return (
                 <motion.tr
@@ -114,33 +141,19 @@ export default function UsersTable({
 
                   {/* PHONE */}
                   <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                    {resident.phone}
+                    {resident.phone || "-"}
                   </td>
 
                   {/* MULTI-ROLE DROPDOWN */}
-                  <td className="relative px-3 py-3.5">
-                    <RoleBadges
-                      roles={resident.roles}
+                  <td className="px-3 py-3.5">
+                    <RoleCell
+                      resident={resident}
                       isEditing={isEditingRole}
                       isUpdating={isUpdatingRole}
-                      onClick={() =>
-                        setEditingRoleId(
-                          isEditingRole ? null : resident.id
-                        )
-                      }
+                      onToggle={() => setEditingRoleId(isEditingRole ? null : resident.id)}
+                      onSave={(newRoles) => updateRoles(resident.id, newRoles)}
+                      onClose={() => setEditingRoleId(null)}
                     />
-
-                    {isEditingRole && (
-                      <MultiRoleDropdown
-                        currentRoles={resident.roles}
-                        isUpdating={isUpdatingRole}
-                        onSave={(newRoles) =>
-                          updateRoles(resident.id, newRoles)
-                        }
-                        onClose={() => setEditingRoleId(null)}
-                        dropUp={shouldDropUp}
-                      />
-                    )}
                   </td>
 
                   {/* ACTION */}

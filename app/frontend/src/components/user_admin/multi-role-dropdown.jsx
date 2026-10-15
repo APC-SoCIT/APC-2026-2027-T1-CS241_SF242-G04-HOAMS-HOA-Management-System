@@ -1,11 +1,65 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Loader2, LayoutGrid, ShieldCheck, UserRound } from "lucide-react";
+
+const GAP = 8;
+const HIDDEN = { top: 0, left: 0, visibility: "hidden" };
 
 export default function MultiRoleDropdown({ currentRoles = [], onSave, onClose, dropUp = false, isUpdating = false }) {
   const rawRoles = Array.isArray(currentRoles) ? currentRoles : [currentRoles];
-  const [selectedRoles, setSelectedRoles] = useState(
-    Array.from(new Set(rawRoles))
-  );
+  const [selectedRoles, setSelectedRoles] = useState(Array.from(new Set(rawRoles)));
+  const panelRef = useRef(null);
+  const [pos, setPos] = useState(null);
+
+  // Anchor to the badge; flip above only when it would leave the viewport
+  useLayoutEffect(() => {
+    const place = () => {
+      const anchor = anchorRef.current?.getBoundingClientRect();
+      const panel = panelRef.current?.getBoundingClientRect();
+      if (!anchor || !panel) return;
+
+      const below = anchor.bottom + GAP;
+      const top =
+        below + panel.height > window.innerHeight - GAP
+          ? Math.max(GAP, anchor.top - panel.height - GAP)
+          : below;
+      const left = Math.max(
+        GAP,
+        Math.min(anchor.left, window.innerWidth - panel.width - GAP)
+      );
+      setPos({ top, left });
+    };
+
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [anchorRef]);
+
+  // Close on outside click / Escape (badge clicks are handled by its own toggle)
+  useEffect(() => {
+    const onPointerDown = (e) => {
+      if (
+        panelRef.current?.contains(e.target) ||
+        anchorRef.current?.contains(e.target)
+      )
+        return;
+      onClose();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [anchorRef, onClose]);
 
   const availableRoles = [
     {
@@ -53,11 +107,11 @@ export default function MultiRoleDropdown({ currentRoles = [], onSave, onClose, 
     });
   };
 
-  return (
+  return createPortal(
     <div
-      className={`absolute left-0 z-30 w-60 overflow-hidden rounded-2xl border border-[#D9DBE5] bg-white p-2 shadow-xl ${
-        dropUp ? "bottom-full mb-2" : "top-full mt-2"
-      }`}
+      ref={panelRef}
+      style={pos ?? HIDDEN}
+      className="fixed z-[60] w-60 overflow-hidden rounded-2xl border border-[#D9DBE5] bg-white p-2 shadow-xl"
     >
       <div className="mb-1.5 px-2.5 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
         Assign Roles
@@ -117,6 +171,7 @@ export default function MultiRoleDropdown({ currentRoles = [], onSave, onClose, 
           Apply
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
