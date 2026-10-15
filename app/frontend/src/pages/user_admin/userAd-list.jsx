@@ -3,65 +3,26 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Trash2,
   Pencil,
   Check,
   X,
   ShieldCheck,
   UserRound,
-  Bell,
   LayoutGrid,
   Loader2,
 } from "lucide-react";
 
 import Sidebar from "../../components/user_admin/sidebar-user";
+import DashboardHeader from "../../components/layout/dashboard-header.jsx";
+import DashboardShell from "../../components/layout/dashboard-shell.jsx";
+import Avatar from "../../components/ui/avatar.jsx";
+import Modal from "../../components/ui/modal.jsx";
+import Pagination from "../../components/ui/pagination.jsx";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { listUsers, updateRole } from "../../api/users";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { getFullName, initials } from "../../utils/person.js";
-
-const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
-
-function Header({ adminName = "Admin" }) {
-  const today = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "2-digit",
-    year: "numeric",
-  });
-
-  return (
-    <header className="flex items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <img
-          src="/assets/profile.jpg"
-          alt={`${adminName}'s profile`}
-          className="h-16 w-16 shrink-0 rounded-full border-2 border-[#B69A00] object-cover sm:h-20 sm:w-20"
-        />
-
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold text-[#B69A00] sm:text-2xl">
-            Hi, <b>{adminName}</b>!
-          </h1>
-
-          <p className="text-xs text-white sm:text-sm">{today}</p>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        aria-label="Notifications"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEF0F7] text-[#2E3192] transition-colors hover:bg-[#E4E7F2]"
-      >
-        <Bell size={20} strokeWidth={1.75} />
-
-        <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-red-500" />
-      </button>
-    </header>
-  );
-}
+import { getFullName } from "../../utils/person.js";
 
 /* ---------------- Role Badges ---------------- */
 
@@ -271,187 +232,167 @@ function EditResidentModal({ resident, onClose, onSave }) {
   };
 
   return (
-    <AnimatePresence>
-      <motion.div
-        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onMouseDown={onClose}
-      >
-        <motion.div
-          className="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
-          initial={{ opacity: 0, y: 20, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20, scale: 0.97 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          onMouseDown={(e) => e.stopPropagation()}
+    <Modal
+      onBackdropMouseDown={onClose}
+      backdropClassName="z-[100] bg-black/40"
+      className="max-w-lg overflow-hidden"
+      offsetY={20}
+      scale={0.97}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+    >
+      <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+        <div>
+          <h3 className="text-lg font-bold text-[#1A1A2E]">Edit Resident</h3>
+          <p className="mt-1 text-xs text-gray-500">
+            Update the resident's account information.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-9 w-9 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
         >
-          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
-            <div>
-              <h3 className="text-lg font-bold text-[#1A1A2E]">Edit Resident</h3>
-              <p className="mt-1 text-xs text-gray-500">
-                Update the resident's account information.
-              </p>
+          <X size={18} />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <div className="space-y-5 px-6 py-6">
+          <div>
+            <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
+              Resident Name
+            </label>
+            <div className="grid grid-cols-[1fr_90px_1fr] gap-2">
+              <div>
+                <input
+                  type="text"
+                  value={form.fname}
+                  onChange={(e) => handleChange("fname", e.target.value)}
+                  placeholder="First name"
+                  required
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+                <p className="mt-1.5 px-1 text-[10px] text-gray-400">First Name</p>
+              </div>
+              <div>
+                <input
+                  type="text"
+                  value={form.mi}
+                  onChange={(e) => handleChange("mi", e.target.value)}
+                  placeholder="M.I."
+                  maxLength={3}
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+                <p className="mt-1.5 px-1 text-[10px] text-gray-400">M.I.</p>
+              </div>
+              <div>
+                <input
+                  type="text"
+                  value={form.lname}
+                  onChange={(e) => handleChange("lname", e.target.value)}
+                  placeholder="Last name"
+                  required
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+                <p className="mt-1.5 px-1 text-[10px] text-gray-400">Last Name</p>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
-            >
-              <X size={18} />
-            </button>
           </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-5 px-6 py-6">
-              <div>
-                <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
-                  Resident Name
-                </label>
-                <div className="grid grid-cols-[1fr_90px_1fr] gap-2">
-                  <div>
-                    <input
-                      type="text"
-                      value={form.fname}
-                      onChange={(e) => handleChange("fname", e.target.value)}
-                      placeholder="First name"
-                      required
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                    />
-                    <p className="mt-1.5 px-1 text-[10px] text-gray-400">First Name</p>
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      value={form.mi}
-                      onChange={(e) => handleChange("mi", e.target.value)}
-                      placeholder="M.I."
-                      maxLength={3}
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                    />
-                    <p className="mt-1.5 px-1 text-[10px] text-gray-400">M.I.</p>
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      value={form.lname}
-                      onChange={(e) => handleChange("lname", e.target.value)}
-                      placeholder="Last name"
-                      required
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                    />
-                    <p className="mt-1.5 px-1 text-[10px] text-gray-400">Last Name</p>
-                  </div>
-                </div>
-              </div>
+          <div>
+            <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => handleChange("email", e.target.value)}
+              placeholder="resident@email.com"
+              required
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
+            />
+          </div>
 
-              <div>
-                <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => handleChange("email", e.target.value)}
-                  placeholder="resident@email.com"
-                  required
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                />
-              </div>
+          <div>
+            <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
+              Phone Number
+            </label>
+            <input
+              type="tel"
+              value={form.phone}
+              onChange={(e) => handleChange("phone", e.target.value)}
+              placeholder="+63 917 000 0000"
+              required
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
+            />
+          </div>
+        </div>
 
-              <div>
-                <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => handleChange("phone", e.target.value)}
-                  placeholder="+63 917 000 0000"
-                  required
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-full bg-white px-4 py-2.5 text-xs font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-full bg-[#2E3192] px-5 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#252879]"
-              >
-                Save Changes
-              </button>
-            </div>
-          </form>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+        <div className="flex justify-end gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full bg-white px-4 py-2.5 text-xs font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-100"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="rounded-full bg-[#2E3192] px-5 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#252879]"
+          >
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
 function DeleteResidentModal({ resident, onClose, onDelete }) {
   return (
-    <AnimatePresence>
-      <motion.div
-        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onMouseDown={onClose}
-      >
-        <motion.div
-          className="w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl"
-          initial={{ opacity: 0, y: 20, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 20, scale: 0.97 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          onMouseDown={(e) => e.stopPropagation()}
+    <Modal
+      onBackdropMouseDown={onClose}
+      backdropClassName="z-[100] bg-black/40"
+      className="max-w-sm overflow-hidden"
+      offsetY={20}
+      scale={0.97}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+    >
+      <div className="p-6 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+          <Trash2 size={21} strokeWidth={1.8} />
+        </div>
+
+        <h3 className="mt-4 text-lg font-bold text-[#1A1A2E]">
+          Delete Resident?
+        </h3>
+
+        <p className="mt-2 text-sm leading-6 text-gray-500">
+          Are you sure you want to delete{" "}
+          <span className="font-semibold text-[#1A1A2E]">
+            {getFullName(resident)}
+          </span>
+          ? This action cannot be undone.
+        </p>
+      </div>
+
+      <div className="flex gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4">
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex-1 rounded-full bg-white px-4 py-2.5 text-xs font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-100"
         >
-          <div className="p-6 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
-              <Trash2 size={21} strokeWidth={1.8} />
-            </div>
-
-            <h3 className="mt-4 text-lg font-bold text-[#1A1A2E]">
-              Delete Resident?
-            </h3>
-
-            <p className="mt-2 text-sm leading-6 text-gray-500">
-              Are you sure you want to delete{" "}
-              <span className="font-semibold text-[#1A1A2E]">
-                {getFullName(resident)}
-              </span>
-              ? This action cannot be undone.
-            </p>
-          </div>
-
-          <div className="flex gap-2 border-t border-gray-100 bg-gray-50 px-6 py-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-full bg-white px-4 py-2.5 text-xs font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-100"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              className="flex-1 rounded-full bg-rose-600 px-4 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-rose-700"
-            >
-              Delete
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          className="flex-1 rounded-full bg-rose-600 px-4 py-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-rose-700"
+        >
+          Delete
+        </button>
+      </div>
+    </Modal>
   );
 }
 
@@ -739,15 +680,7 @@ function ResidentsPanel() {
                         {/* NAME */}
                         <td className="px-3 py-3.5">
                           <div className="flex items-center gap-3">
-                            <div
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-                              style={{
-                                backgroundColor:
-                                  AVATAR_COLORS[i % AVATAR_COLORS.length],
-                              }}
-                            >
-                              {initials(resident)}
-                            </div>
+                            <Avatar person={resident} colorIndex={i} />
                             <span className="whitespace-nowrap font-medium text-[#1A1A2E]">
                               {getFullName(resident)}
                             </span>
@@ -834,52 +767,13 @@ function ResidentsPanel() {
 
           {/* PAGINATION */}
           {!isLoading && residents.length > 0 && (
-            <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Previous page"
-                  disabled={page === 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                  <button
-                    type="button"
-                    key={n}
-                    onClick={() => setPage(n)}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
-                      page === n
-                        ? "bg-[#2E3192] text-white"
-                        : "text-gray-500 hover:bg-white"
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-
-                <button
-                  type="button"
-                  aria-label="Next page"
-                  disabled={page === totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="flex items-center justify-center gap-1.5 self-end rounded-full bg-white px-3.5 py-2 text-xs text-gray-500 shadow-sm hover:bg-gray-50 sm:self-auto"
-              >
-                10 / page
-                <ChevronDown size={14} />
-              </button>
-            </div>
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              setPage={setPage}
+              disabledStyle="faded"
+              pageSizeAs="button"
+            />
           )}
         </motion.div>
       </AnimatePresence>
@@ -910,26 +804,9 @@ export default function UserAdminListPage() {
   usePageTitle("Admin");
 
   return (
-    <div
-      className="min-h-screen w-full bg-cover bg-center bg-fixed p-3 sm:p-4"
-      style={{
-        backgroundImage:
-          "linear-gradient(rgba(23, 24, 74, 0.72), rgba(23, 24, 74, 0.72)), url('/assets/magallanes-village.jpg')",
-      }}
-    >
-      <div className="flex gap-3 sm:gap-4">
-        <Sidebar />
-
-        <motion.main
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
-          className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6"
-        >
-          <Header adminName={user.first_name} />
-          <ResidentsPanel />
-        </motion.main>
-      </div>
-    </div>
+    <DashboardShell sidebar={<Sidebar />}>
+      <DashboardHeader name={user.first_name} />
+      <ResidentsPanel />
+    </DashboardShell>
   );
 }

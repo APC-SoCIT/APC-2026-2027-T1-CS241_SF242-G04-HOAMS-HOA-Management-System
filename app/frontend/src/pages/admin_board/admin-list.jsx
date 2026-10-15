@@ -3,18 +3,20 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Trash2,
   Pencil,
   Eye,
   Check,
   X,
-  ShieldCheck,
-  UserRound,
   Loader2,
 } from "lucide-react";
 import Sidebar from "../../components/admin_board/sidebar-admin";
+import DashboardShell from "../../components/layout/dashboard-shell.jsx";
+import Avatar from "../../components/ui/avatar.jsx";
+import Modal from "../../components/ui/modal.jsx";
+import Pagination from "../../components/ui/pagination.jsx";
+import RoleBadge from "../../components/ui/role-badge.jsx";
+import TableSkeleton from "../../components/ui/table-skeleton.jsx";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { listResidents } from "../../api/residents.js";
 import {
@@ -24,65 +26,7 @@ import {
   rejectApplication,
 } from "../../api/registrations.js";
 import { getNormalizedDate } from "../../utils/date.js";
-import { getFullName, initials } from "../../utils/person.js";
-
-const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
-
-function RoleBadge({ role }) {
-  const isAdmin = role === "administrative_staff";
-  const isBoard = role === "board_member";
-
-  return (
-    <div
-      className={`flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-        isAdmin
-          ? "border-[#D8D9F2] bg-[#F0F1FB] text-[#2E3192]"
-          : isBoard
-          ? "border-[#E8D98A] bg-[#FFF9D9] text-[#6F5B00]"
-          : "border-[#E1E3E8] bg-[#F7F8FA] text-gray-600"
-      }`}
-    >
-      {isAdmin || isBoard ? (
-        <ShieldCheck size={12} strokeWidth={1.8} />
-      ) : (
-        <UserRound size={12} strokeWidth={1.8} />
-      )}
-
-      <span>{isAdmin ? "Admin" : isBoard ? "Board" : "Resident"}</span>
-    </div>
-  );
-}
-
-function TableSkeleton({ columnsCount = 8, rowsCount = 5 }) {
-  return (
-    <tbody>
-      {Array.from({ length: rowsCount }).map((_, rowIndex) => (
-        <tr
-          key={rowIndex}
-          className={rowIndex % 2 === 0 ? "bg-white" : "bg-[#F8F9FC]"}
-        >
-          <td className="px-5 py-3.5">
-            <div className="h-4 w-4 rounded bg-gray-200 animate-pulse" />
-          </td>
-          <td className="px-3 py-3.5">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 shrink-0 rounded-full bg-gray-200 animate-pulse" />
-              <div className="space-y-1.5">
-                <div className="h-3 w-28 rounded bg-gray-200 animate-pulse" />
-                <div className="h-2 w-20 rounded bg-gray-200 animate-pulse" />
-              </div>
-            </div>
-          </td>
-          {Array.from({ length: columnsCount - 2 }).map((_, colIndex) => (
-            <td key={colIndex} className="px-3 py-3.5">
-              <div className="h-3 w-20 rounded bg-gray-200 animate-pulse" />
-            </td>
-          ))}
-        </tr>
-      ))}
-    </tbody>
-  );
-}
+import { getFullName } from "../../utils/person.js";
 
 function ResidentsPanel() {
   const [residents, setResidents] = useState([]);
@@ -472,15 +416,7 @@ function ResidentsPanel() {
 
                         <td className="px-3 py-3.5">
                           <div className="flex items-center gap-3">
-                            <div
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-                              style={{
-                                backgroundColor:
-                                  AVATAR_COLORS[i % AVATAR_COLORS.length],
-                              }}
-                            >
-                              {initials(resident)}
-                            </div>
+                            <Avatar person={resident} colorIndex={i} />
 
                             <div className="min-w-0">
                               <span className="block whitespace-nowrap font-medium text-[#1A1A2E]">
@@ -591,56 +527,7 @@ function ResidentsPanel() {
             </div>
           )}
 
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={page === 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                  page === 1
-                    ? "cursor-not-allowed text-gray-300"
-                    : "text-gray-500 hover:bg-white"
-                }`}
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  onClick={() => setPage(n)}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors ${
-                    page === n
-                      ? "bg-[#2E3192] text-white"
-                      : "text-gray-500 hover:bg-white"
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={page === totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                  page === totalPages
-                    ? "cursor-not-allowed text-gray-300"
-                    : "text-gray-500 hover:bg-white"
-                }`}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="flex items-center justify-center gap-1.5 self-end rounded-full bg-white px-3.5 py-2 text-xs text-gray-500 shadow-sm sm:self-auto">
-              10 / page
-            </div>
-          </div>
+          <Pagination page={page} totalPages={totalPages} setPage={setPage} />
         </motion.div>
       </AnimatePresence>
 
@@ -672,15 +559,7 @@ function ResidentsPanel() {
             </div>
 
             <div className="mb-5 flex items-center gap-3 rounded-2xl bg-[#F5F6FA] p-4">
-              <div
-                className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold text-white"
-                style={{
-                  backgroundColor:
-                    AVATAR_COLORS[reviewingResident.id % AVATAR_COLORS.length],
-                }}
-              >
-                {initials(reviewingResident)}
-              </div>
+              <Avatar person={reviewingResident} colorIndex={reviewingResident.id} size="lg" />
 
               <div>
                 <p className="font-semibold text-[#1A1A2E]">
@@ -860,386 +739,347 @@ function ResidentsPanel() {
       )}
 
       {/* Reject remark popup */}
-      <AnimatePresence>
-        {showRejectModal && reviewingResident && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
-              className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
-            >
-              <div className="mb-5 flex items-start justify-between">
-                <div>
-                  <h3 className="text-lg font-bold text-[#1A1A2E]">
-                    Reject Application
-                  </h3>
+      <Modal
+        open={showRejectModal && Boolean(reviewingResident)}
+        backdropClassName="z-[70] bg-black/50"
+        className="max-w-md p-6"
+      >
+        {reviewingResident && (
+          <>
+            <div className="mb-5 flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-[#1A1A2E]">
+                  Reject Application
+                </h3>
 
-                  <p className="mt-1 text-xs text-gray-500">
-                    Provide a reason for rejecting{" "}
-                    <span className="font-medium text-[#1A1A2E]">
-                      {getFullName(reviewingResident)}
-                    </span>
-                    .
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={closeRejectModal}
-                  disabled={isSubmitting}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50"
-                >
-                  <X size={18} />
-                </button>
+                <p className="mt-1 text-xs text-gray-500">
+                  Provide a reason for rejecting{" "}
+                  <span className="font-medium text-[#1A1A2E]">
+                    {getFullName(reviewingResident)}
+                  </span>
+                  .
+                </p>
               </div>
 
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Remarks
-              </label>
-
-              <textarea
-                value={rejectRemark}
-                onChange={(e) => {
-                  setRejectRemark(e.target.value);
-                  if (rejectError) setRejectError(false);
-                }}
+              <button
+                type="button"
+                onClick={closeRejectModal}
                 disabled={isSubmitting}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    rejectResident();
-                  }
-                }}
-                rows={4}
-                maxLength={300}
-                placeholder="e.g. The submitted ID is unclear or does not match the provided details."
-                className={`mt-1 w-full resize-none rounded-xl border bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:ring-2 disabled:opacity-50 ${
-                  rejectError
-                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10"
-                    : "border-[#D6D8E5] focus:border-[#2E3192] focus:ring-[#2E3192]/10"
-                }`}
-              />
+                className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
+            </div>
 
-              <div className="mt-1 flex items-center justify-between">
-                <p className="text-[11px] text-rose-600">
-                  {rejectError ? "Please enter a reason for rejection." : ""}
-                </p>
+            <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+              Remarks
+            </label>
 
-                <p className="text-[10px] text-gray-400">
-                  {rejectRemark.length}/300
-                </p>
-              </div>
+            <textarea
+              value={rejectRemark}
+              onChange={(e) => {
+                setRejectRemark(e.target.value);
+                if (rejectError) setRejectError(false);
+              }}
+              disabled={isSubmitting}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  rejectResident();
+                }
+              }}
+              rows={4}
+              maxLength={300}
+              placeholder="e.g. The submitted ID is unclear or does not match the provided details."
+              className={`mt-1 w-full resize-none rounded-xl border bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:ring-2 disabled:opacity-50 ${
+                rejectError
+                  ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10"
+                  : "border-[#D6D8E5] focus:border-[#2E3192] focus:ring-[#2E3192]/10"
+              }`}
+            />
 
-              <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={closeRejectModal}
-                  disabled={isSubmitting}
-                  className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC] disabled:opacity-50"
-                >
-                  Back
-                </button>
-
-                <button
-                  type="button"
-                  onClick={rejectResident}
-                  disabled={isSubmitting}
-                  className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="animate-spin" size={14} />
-                  ) : (
-                    <X size={14} />
-                  )}
-                  {isSubmitting ? "Rejecting..." : "Confirm Reject"}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Edit modal */}
-      <AnimatePresence>
-        {editingResident && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
-              className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl"
-            >
-              <div className="mb-5 flex items-start justify-between">
-                <div>
-                  <h3 className="text-lg font-bold text-[#1A1A2E]">
-                    Edit Account
-                  </h3>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    Update the resident's account information.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setEditingResident(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    First Name
-                  </label>
-
-                  <input
-                    value={editForm.first_name}
-                    onChange={(e) =>
-                      handleEditChange("first_name", e.target.value)
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Middle Initial
-                  </label>
-
-                  <input
-                    value={editForm.middle_initial}
-                    onChange={(e) =>
-                      handleEditChange("middle_initial", e.target.value)
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Last Name
-                  </label>
-
-                  <input
-                    value={editForm.last_name}
-                    onChange={(e) =>
-                      handleEditChange("last_name", e.target.value)
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Unit No.
-                  </label>
-
-                  <input
-                    value={editForm.block_and_lot}
-                    onChange={(e) =>
-                      handleEditChange("block_and_lot", e.target.value)
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Email Address
-                  </label>
-
-                  <input
-                    type="email"
-                    value={editForm.email}
-                    onChange={(e) => handleEditChange("email", e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Address
-                  </label>
-
-                  <input
-                    value={editForm.address}
-                    onChange={(e) =>
-                      handleEditChange("address", e.target.value)
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Date Registered
-                  </label>
-
-                  <input
-                    value={editForm.registered}
-                    onChange={(e) =>
-                      handleEditChange("registered", e.target.value)
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Phone
-                  </label>
-
-                  <input
-                    value={editForm.phone}
-                    onChange={(e) => handleEditChange("phone", e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                    Role
-                  </label>
-
-                  <div className="mt-1 flex flex-col gap-1">
-                    {Array.isArray(editingResident.roles) ? (
-                      editingResident.roles.map((r, i) => (
-                        <RoleBadge key={i} role={r} />
-                      ))
-                    ) : (
-                      <RoleBadge role={editingResident.role} />
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setEditingResident(null)}
-                  className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  onClick={saveEdit}
-                  className="rounded-full bg-[#2E3192] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Delete modal */}
-      <AnimatePresence>
-        {deletingResident && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
-              className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
-            >
-              <div className="mb-5 flex items-start justify-between">
-                <div>
-                  <h3 className="text-lg font-bold text-[#1A1A2E]">
-                    Delete Account
-                  </h3>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    This action will permanently remove the account.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setDeletingResident(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="rounded-2xl bg-[#F5F6FA] p-4">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold text-white"
-                    style={{
-                      backgroundColor:
-                        AVATAR_COLORS[
-                          deletingResident.id % AVATAR_COLORS.length
-                        ],
-                    }}
-                  >
-                    {initials(deletingResident)}
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#1A1A2E]">
-                      {getFullName(deletingResident)}
-                    </p>
-
-                    <p className="truncate text-xs text-gray-500">
-                      {deletingResident.email}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <p className="mt-4 text-xs leading-5 text-gray-500">
-                Are you sure you want to delete this account? The resident will
-                be removed from the registered residents list.
+            <div className="mt-1 flex items-center justify-between">
+              <p className="text-[11px] text-rose-600">
+                {rejectError ? "Please enter a reason for rejection." : ""}
               </p>
 
-              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setDeletingResident(null)}
-                  className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
-                >
-                  Cancel
-                </button>
+              <p className="text-[10px] text-gray-400">
+                {rejectRemark.length}/300
+              </p>
+            </div>
 
-                <button
-                  type="button"
-                  onClick={confirmDelete}
-                  className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700"
-                >
-                  <Trash2 size={14} />
-                  Delete Account
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+            <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={closeRejectModal}
+                disabled={isSubmitting}
+                className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC] disabled:opacity-50"
+              >
+                Back
+              </button>
+
+              <button
+                type="button"
+                onClick={rejectResident}
+                disabled={isSubmitting}
+                className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="animate-spin" size={14} />
+                ) : (
+                  <X size={14} />
+                )}
+                {isSubmitting ? "Rejecting..." : "Confirm Reject"}
+              </button>
+            </div>
+          </>
         )}
-      </AnimatePresence>
+      </Modal>
+
+      {/* Edit modal */}
+      <Modal
+        open={Boolean(editingResident)}
+        className="max-w-lg p-6"
+      >
+        {editingResident && (
+          <>
+            <div className="mb-5 flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-[#1A1A2E]">
+                  Edit Account
+                </h3>
+
+                <p className="mt-1 text-xs text-gray-500">
+                  Update the resident's account information.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEditingResident(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  First Name
+                </label>
+
+                <input
+                  value={editForm.first_name}
+                  onChange={(e) =>
+                    handleEditChange("first_name", e.target.value)
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Middle Initial
+                </label>
+
+                <input
+                  value={editForm.middle_initial}
+                  onChange={(e) =>
+                    handleEditChange("middle_initial", e.target.value)
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Last Name
+                </label>
+
+                <input
+                  value={editForm.last_name}
+                  onChange={(e) =>
+                    handleEditChange("last_name", e.target.value)
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Unit No.
+                </label>
+
+                <input
+                  value={editForm.block_and_lot}
+                  onChange={(e) =>
+                    handleEditChange("block_and_lot", e.target.value)
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Email Address
+                </label>
+
+                <input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => handleEditChange("email", e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Address
+                </label>
+
+                <input
+                  value={editForm.address}
+                  onChange={(e) =>
+                    handleEditChange("address", e.target.value)
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Date Registered
+                </label>
+
+                <input
+                  value={editForm.registered}
+                  onChange={(e) =>
+                    handleEditChange("registered", e.target.value)
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Phone
+                </label>
+
+                <input
+                  value={editForm.phone}
+                  onChange={(e) => handleEditChange("phone", e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  Role
+                </label>
+
+                <div className="mt-1 flex flex-col gap-1">
+                  {Array.isArray(editingResident.roles) ? (
+                    editingResident.roles.map((r, i) => (
+                      <RoleBadge key={i} role={r} />
+                    ))
+                  ) : (
+                    <RoleBadge role={editingResident.role} />
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setEditingResident(null)}
+                className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={saveEdit}
+                className="rounded-full bg-[#2E3192] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#252878]"
+              >
+                Save Changes
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
+
+      {/* Delete modal */}
+      <Modal
+        open={Boolean(deletingResident)}
+        className="max-w-md p-6"
+      >
+        {deletingResident && (
+          <>
+            <div className="mb-5 flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-[#1A1A2E]">
+                  Delete Account
+                </h3>
+
+                <p className="mt-1 text-xs text-gray-500">
+                  This action will permanently remove the account.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDeletingResident(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-[#F5F6FA] p-4">
+              <div className="flex items-center gap-3">
+                <Avatar person={deletingResident} colorIndex={deletingResident.id} size="lg" />
+
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[#1A1A2E]">
+                    {getFullName(deletingResident)}
+                  </p>
+
+                  <p className="truncate text-xs text-gray-500">
+                    {deletingResident.email}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs leading-5 text-gray-500">
+              Are you sure you want to delete this account? The resident will
+              be removed from the registered residents list.
+            </p>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setDeletingResident(null)}
+                className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700"
+              >
+                <Trash2 size={14} />
+                Delete Account
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }
@@ -1248,28 +1088,8 @@ export default function ResidentsListPage() {
   usePageTitle("Admin");
 
   return (
-    <div
-      className="min-h-screen w-full bg-cover bg-center bg-fixed p-3 sm:p-4"
-      style={{
-        backgroundImage:
-          "linear-gradient(rgba(23, 24, 74, 0.72), rgba(23, 24, 74, 0.72)), url('/assets/magallanes-village.jpg')",
-      }}
-    >
-      <div className="sticky flex gap-3 sm:gap-4">
-        <Sidebar />
-
-        <motion.main
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.25,
-            ease: "easeOut",
-          }}
-          className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6"
-        >
-          <ResidentsPanel />
-        </motion.main>
-      </div>
-    </div>
+    <DashboardShell sidebar={<Sidebar />} sticky>
+      <ResidentsPanel />
+    </DashboardShell>
   );
 }

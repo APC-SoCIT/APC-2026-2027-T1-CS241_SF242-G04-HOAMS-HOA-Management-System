@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Copy, Check } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import LoadingScreen from "./loading";
 import ApplicationStatus from "./status";
 import { usePageTitle } from "../../hooks/pageTitle";
+import AuthShell from "../../components/layout/auth-shell.jsx";
+import Field from "../../components/ui/field.jsx";
 
 import { getClaimableUnits, submitApplication } from "../../api/registrations.js";
 
@@ -75,31 +77,6 @@ function RegisterHeader({ current }) {
 }
 
 /* ---------------- Shared fields ---------------- */
-
-function Field({ label, value, onChange, className = "", type = "text", disabled = false, placeholder = "" }) {
-  return (
-    <div className={className}>
-      {label && (
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
-          {label}
-        </label>
-      )}
-
-      <input
-        type={type}
-        value={value}
-        disabled={disabled}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all duration-200 ${
-          disabled
-            ? "border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed"
-            : "border-[#2E3192]/20 bg-white text-[#1A1A2E] placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
-        }`}
-      />
-    </div>
-  );
-}
 
 function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "" }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -573,77 +550,56 @@ export default function RegisterFlow() {
   };
 
   return (
-    <div
+    <AuthShell
       onKeyDown={handleEnterKey}
-      className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12"
+      onBack={() => navigate("/")}
+      maxWidthClassName="max-w-4xl"
     >
-      <div
-        className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"
-        style={{
-          backgroundImage: "url('/assets/magallanes-village.jpg')",
-        }}
-      />
+      <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-12">
+        <RegisterHeader current={step} />
 
-      <div className="absolute inset-0 bg-[#17184A]/70" />
-      <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/70 via-[#2E3192]/50 to-[#4B4FC4]/40" />
-      <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#F5D000]/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
+        <main>
+          {step === 0 && (
+            <BasicInfoStep
+              data={data}
+              setData={setData}
+              onNext={() => setStep(1)}
+              onGoToLogin={() => navigate("/login")}
+              onGoToCheckStatus={() => navigate("/registration-status")}
+            />
+          )}
 
-      <button
-        onClick={() => navigate("/")}
-        className="absolute left-4 top-4 z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-[#1A1A2E]/40 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-sm backdrop-blur-md transition-all hover:bg-[#1A1A2E]/60 sm:left-6 sm:top-6 sm:gap-2 sm:rounded-xl sm:bg-white/10 sm:px-4 sm:py-2 sm:text-xs sm:hover:bg-white/20"
-      >
-        <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-        Back to Home
-      </button>
+          {step === 1 && (
+            <PasswordStep
+              data={data}
+              setData={setData}
+              onNext={() => setStep(2)}
+              onBack={() => setStep(0)}
+              isPasswordLocked={isPasswordLocked}
+            />
+          )}
 
-      <div className="relative z-10 mx-auto w-full max-w-4xl">
-        <div className="rounded-[2.5rem] border border-white/20 bg-white p-8 shadow-2xl shadow-black/20 sm:p-12">
-          <RegisterHeader current={step} />
+          {step === 2 && (
+            <IDValidationStep
+              data={data}
+              setData={setData}
+              onNext={() => setStep(3)}
+              onBack={() => setStep(1)}
+            />
+          )}
 
-          <main>
-            {step === 0 && (
-              <BasicInfoStep
-                data={data}
-                setData={setData}
-                onNext={() => setStep(1)}
-                onGoToLogin={() => navigate("/login")}
-                onGoToCheckStatus={() => navigate("/registration-status")}
-              />
-            )}
-
-            {step === 1 && (
-              <PasswordStep
-                data={data}
-                setData={setData}
-                onNext={() => setStep(2)}
-                onBack={() => setStep(0)}
-                isPasswordLocked={isPasswordLocked}
-              />
-            )}
-
-            {step === 2 && (
-              <IDValidationStep
-                data={data}
-                setData={setData}
-                onNext={() => setStep(3)}
-                onBack={() => setStep(1)}
-              />
-            )}
-
-            {step === 3 && (
-              <VerificationStep
-                data={data}
-                onProceedToDashboard={() => navigate("/resident-dashboard")}
-                onRetryRegistration={() => {
-                  setIsPasswordLocked(true);
-                  setStep(0);
-                }}
-              />
-            )}
-          </main>
-        </div>
+          {step === 3 && (
+            <VerificationStep
+              data={data}
+              onProceedToDashboard={() => navigate("/resident-dashboard")}
+              onRetryRegistration={() => {
+                setIsPasswordLocked(true);
+                setStep(0);
+              }}
+            />
+          )}
+        </main>
       </div>
-    </div>
+    </AuthShell>
   );
 }

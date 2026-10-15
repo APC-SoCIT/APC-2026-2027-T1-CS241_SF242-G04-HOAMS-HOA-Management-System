@@ -1,0 +1,37 @@
+/* ---------------- Shared field ----------------
+ * Superset of the Field in register.jsx (className / disabled support) and
+ * the Field in registration-status.jsx (which always wrapped in "w-full" —
+ * that page now passes className="w-full").
+ */
+export default function Field({
+  label,
+  value,
+  onChange,
+  className = "",
+  type = "text",
+  disabled = false,
+  placeholder = "",
+}) {
+  return (
+    <div className={className}>
+      {label && (
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
+          {label}
+        </label>
+      )}
+
+      <input
+        type={type}
+        value={value}
+        disabled={disabled}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className={`w-full rounded-2xl border px-4 py-3 text-sm outline-none transition-all duration-200 ${
+          disabled
+            ? "border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed"
+            : "border-[#2E3192]/20 bg-white text-[#1A1A2E] placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
+        }`}
+      />
+    </div>
+  );
+}

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { Home, Bell, CheckCircle2 } from "lucide-react";
+import { Home, CheckCircle2 } from "lucide-react";
 import Sidebar from "../../components/resident/sidebar";
+import DashboardHeader from "../../components/layout/dashboard-header.jsx";
+import DashboardShell from "../../components/layout/dashboard-shell.jsx";
 import { usePageTitle } from "../../hooks/pageTitle";
 import { useAuth } from "../../context/AuthContext.jsx";
 import {
@@ -12,44 +13,6 @@ import {
   STATUS_STYLES,
   PRIORITY_STYLES,
 } from "../../data/dashboard-mock.js";
-
-function Header({ residentName = "Resident" }) {
-  const today = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "2-digit",
-    year: "numeric",
-  });
-
-  return (
-    <header className="flex items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <img
-          src="/assets/profile.jpg"
-          alt={`${residentName}'s profile`}
-          className="h-16 w-16 shrink-0 rounded-full border-2 border-[#B69A00] object-cover sm:h-20 sm:w-20"
-        />
-
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold text-[#B69A00] sm:text-2xl">
-            Hi, <b>{residentName}</b>!
-          </h1>
-
-          <p className="text-xs text-white sm:text-sm">{today}</p>
-        </div>
-      </div>
-
-      <button
-        aria-label="Notifications"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEF0F7] text-[#2E3192] transition-colors hover:bg-[#E4E7F2]"
-      >
-        <Bell size={20} strokeWidth={1.75} />
-
-        <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-red-500" />
-      </button>
-    </header>
-  );
-}
 
 function AnnouncementsCard() {
   return (
@@ -221,48 +184,28 @@ export default function ResidentDashboard() {
   const [active, setActive] = useState("dashboard");
 
   return (
-    <div
-      className="min-h-screen w-full bg-cover bg-center bg-fixed p-3 sm:p-4"
-      style={{
-        backgroundImage:
-          "linear-gradient(rgba(23, 24, 74, 0.72), rgba(23, 24, 74, 0.72)), url('/assets/magallanes-village.jpg')",
-      }}
-    >
-      <div className="flex gap-3 sm:gap-4">
-        <Sidebar active={active} onChange={setActive} />
+    <DashboardShell sidebar={<Sidebar active={active} onChange={setActive} />}>
+      <DashboardHeader name={user.first_name} defaultName="Resident" />
 
-        <motion.main
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.25,
-            ease: "easeOut",
-          }}
-          className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6"
-        >
-          <Header residentName={user.first_name} />
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <AnnouncementsCard />
+        </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-            <div className="min-w-0 lg:col-span-2">
-              <AnnouncementsCard />
-            </div>
-
-            <div className="min-w-0">
-              <ActivityCard />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-            <div className="min-w-0">
-              <MyUnitsCard />
-            </div>
-
-            <div className="min-w-0 lg:col-span-2">
-              <ConcernsCard />
-            </div>
-          </div>
-        </motion.main>
+        <div className="min-w-0">
+          <ActivityCard />
+        </div>
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+        <div className="min-w-0">
+          <MyUnitsCard />
+        </div>
+
+        <div className="min-w-0 lg:col-span-2">
+          <ConcernsCard />
+        </div>
+      </div>
+    </DashboardShell>
   );
 }
