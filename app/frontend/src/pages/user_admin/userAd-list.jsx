@@ -17,6 +17,7 @@ function ResidentsPanel() {
     residents,
     isLoading,
     errorMessage,
+    roleError,
     search,
     handleSearchChange,
     page,
@@ -83,6 +84,15 @@ function ResidentsPanel() {
               </button>
             </div>
           </div>
+
+          {roleError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"
+            >
+              {roleError}
+            </div>
+          )}
 
           {/* TABLE */}
           <UsersTable

@@ -119,7 +119,6 @@ export default function EditResidentModal({ resident, onClose, onSave }) {
               value={form.phone}
               onChange={(e) => handleChange("phone", e.target.value)}
               placeholder="+63 917 000 0000"
-              required
               className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
             />
           </div>
