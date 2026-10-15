@@ -27,7 +27,7 @@ export default function DashboardShell({ sidebar, sticky = false, children }) {
             duration: 0.25,
             ease: "easeOut",
           }}
-          className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6"
+          className="flex min-w-0 flex-1 flex-col gap-4 pb-24 sm:gap-6 md:pb-0"
         >
           {children}
         </motion.main>
