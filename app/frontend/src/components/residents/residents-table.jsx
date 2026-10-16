@@ -1,6 +1,7 @@
 import { Trash2, Pencil, Eye } from "lucide-react";
 import Avatar from "../ui/avatar.jsx";
 import RoleBadge from "../ui/role-badge.jsx";
+import EmptyState from "../ui/empty-state.jsx";
 import TableSkeleton from "../ui/table-skeleton.jsx";
 import { getNormalizedDate } from "../../utils/date.js";
 import { getFullName } from "../../utils/person.js";
@@ -61,6 +62,15 @@ export default function ResidentsTable({
           <TableSkeleton columnsCount={9} rowsCount={5} />
         ) : (
           <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={COLUMNS.length + 1} className="bg-white">
+                  <EmptyState
+                    title={activeTab === "pending" ? "No pending applications" : "No residents found"}
+                  />
+                </td>
+              </tr>
+            )}
             {rows.map((resident, i) => {
               const isSelected = selected.includes(resident.id);
 
@@ -86,7 +96,7 @@ export default function ResidentsTable({
 
                   <td className="px-3 py-3.5">
                     <div className="flex items-center gap-3">
-                      <Avatar person={resident} colorIndex={i} />
+                      <Avatar person={resident} />
                       <span className="whitespace-nowrap font-medium text-[#1A1A2E]">
                         {getFullName(resident)}
                       </span>

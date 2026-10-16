@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { motion } from "framer-motion";
 import { Trash2, Pencil, Loader2 } from "lucide-react";
+import EmptyState from "../ui/empty-state.jsx";
 import Avatar from "../ui/avatar.jsx";
 import MultiRoleDropdown from "./multi-role-dropdown.jsx";
 import RoleBadges from "./role-badges.jsx";
@@ -93,6 +94,12 @@ export default function UsersTable({
                 {errorMessage}
               </td>
             </tr>
+          ) : rows.length === 0 ? (
+            <tr>
+              <td colSpan={COLUMNS.length + 1} className="bg-white">
+                <EmptyState title="No users found" />
+              </td>
+            </tr>
           ) : (
             rows.map((resident, i) => {
               const isSelected = selected.includes(resident.id);
@@ -127,7 +134,7 @@ export default function UsersTable({
                   {/* NAME */}
                   <td className="px-3 py-3.5">
                     <div className="flex items-center gap-3">
-                      <Avatar person={resident} colorIndex={i} />
+                      <Avatar person={resident} />
                       <span className="whitespace-nowrap font-medium text-[#1A1A2E]">
                         {getFullName(resident)}
                       </span>
