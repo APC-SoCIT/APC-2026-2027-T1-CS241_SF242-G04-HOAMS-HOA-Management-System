@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 
 import Sidebar from "../../components/layout/sidebar.jsx";
+import Card from "../../components/ui/card.jsx";
+import NameFields from "../../components/users/name-fields.jsx";
 import { USER_ADMIN_NAV } from "../../data/nav-items.js";
 import DashboardHeader from "../../components/layout/dashboard-header.jsx";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
@@ -80,15 +82,12 @@ export default function CreateAdminPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [status, setStatus] = useState(null); // { type: "success" | "error", message }
  
-  const handleChange = (event) => {
-    const { name, value } = event.target;
+  const setField = (name, value) => {
     setStatus(null);
-
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    setForm((previous) => ({ ...previous, [name]: value }));
   };
+
+  const handleChange = (event) => setField(event.target.name, event.target.value);
 
   const regeneratePassword = () => {
     setPassword(generatePassword());
@@ -162,14 +161,14 @@ export default function CreateAdminPage() {
         subtitle="Creation of admin and board member accounts"
       />
 
-      <motion.div
+      <Card
+        as={motion.div}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{
           duration: 0.25,
           ease: "easeOut",
         }}
-        className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6"
       >
         <form onSubmit={handleCreateAdmin}>
           <div className="grid gap-4 lg:grid-cols-2">
@@ -204,61 +203,7 @@ export default function CreateAdminPage() {
                   type="email"
                 />
 
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
-                    Administrator Name
-                  </label>
-
-                  <div className="grid grid-cols-[minmax(0,1fr)_80px_minmax(0,1fr)] gap-2">
-                    <div>
-                      <input
-                        type="text"
-                        name="fname"
-                        value={form.fname}
-                        onChange={handleChange}
-                        placeholder="First name"
-                        required
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                      />
-
-                      <p className="mt-1.5 px-1 text-[10px] text-gray-400">
-                        First Name
-                      </p>
-                    </div>
-
-                    <div>
-                      <input
-                        type="text"
-                        name="mi"
-                        value={form.mi}
-                        onChange={handleChange}
-                        placeholder="M.I."
-                        maxLength={3}
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                      />
-
-                      <p className="mt-1.5 px-1 text-[10px] text-gray-400">
-                        M.I.
-                      </p>
-                    </div>
-
-                    <div>
-                      <input
-                        type="text"
-                        name="lname"
-                        value={form.lname}
-                        onChange={handleChange}
-                        placeholder="Last name"
-                        required
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                      />
-
-                      <p className="mt-1.5 px-1 text-[10px] text-gray-400">
-                        Last Name
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <NameFields label="Administrator Name" value={form} onChange={setField} />
 
                 <InputField
                   label="Phone Number"
@@ -410,7 +355,7 @@ export default function CreateAdminPage() {
             </button>
           </motion.div>
         </form>
-      </motion.div>
+      </Card>
     </DashboardShell>
   );
 }
