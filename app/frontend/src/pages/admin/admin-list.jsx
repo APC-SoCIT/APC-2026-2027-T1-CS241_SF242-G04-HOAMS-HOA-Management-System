@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, ChevronDown } from "lucide-react";
 import Sidebar from "../../components/layout/sidebar.jsx";
+import { ADMIN_NAV } from "../../data/nav-items.js";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
 import Pagination from "../../components/ui/pagination.jsx";
 import ResidentsModals from "../../components/residents/residents-modals.jsx";
@@ -152,7 +153,7 @@ export default function ResidentsListPage() {
   usePageTitle("Admin");
 
   return (
-    <DashboardShell sidebar={<Sidebar />} sticky>
+    <DashboardShell sidebar={<Sidebar items={ADMIN_NAV} />} sticky>
       <ResidentsPanel />
     </DashboardShell>
   );

@@ -151,7 +151,7 @@ function ResidentsPanel() {
         <ConfirmDeleteModal
           resident={deletingResident}
           onClose={() => setDeletingResident(null)}
-          onDelete={() => deleteResident(deletingResident.id)}
+          onConfirm={() => deleteResident(deletingResident.id)}
         />
       )}
     </div>
