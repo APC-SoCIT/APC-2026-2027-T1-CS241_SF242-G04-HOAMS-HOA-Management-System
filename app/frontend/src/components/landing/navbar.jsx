@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Menu, X as CloseIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import SiteHeader from "../default/site-header";
+import SiteHeader from "./site-header.jsx";
 import { useAuth } from "../../context/AuthContext";
 import { NAV_LINKS } from "../../data/landing-content.js";
 
