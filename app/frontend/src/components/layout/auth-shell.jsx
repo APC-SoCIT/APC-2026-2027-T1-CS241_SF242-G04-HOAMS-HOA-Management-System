@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import VillageBackdrop from "./village-backdrop.jsx";
 
 /* ---------------- Auth shell ----------------
  * Shared by login, register and registration-status.
@@ -13,21 +14,7 @@ export default function AuthShell({
 }) {
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12">
-      {/* Background Image */}
-      <div
-        className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"
-        style={{
-          backgroundImage: "url('/assets/magallanes-village.jpg')",
-        }}
-      />
-
-      {/* Overlays */}
-      <div className="absolute inset-0 bg-[#17184A]/70" />
-      <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/70 via-[#2E3192]/50 to-[#4B4FC4]/40" />
-
-      {/* Decorative Glows */}
-      <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#F5D000]/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-white/5 blur-3xl" />
+      <VillageBackdrop />
 
       {/* Back Button */}
       {onBack && (

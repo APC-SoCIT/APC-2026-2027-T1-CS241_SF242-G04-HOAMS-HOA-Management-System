@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { getDashboardPath } from "../../utils/navigation.js";
+import VillageBackdrop from "../layout/village-backdrop.jsx";
 
 export default function Hero() {
   const navigate = useNavigate();
@@ -8,24 +9,7 @@ export default function Hero() {
 
   return (
     <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-[#20215E]">
-      {}
-      <div
-        className="absolute inset-0 scale-105 bg-cover bg-center blur-sm"
-        style={{
-          backgroundImage:
-            "url('/assets/magallanes-village.jpg')",
-        }}
-      />
-
-      {}
-      <div className="absolute inset-0 bg-[#17184A]/70" />
-
-      {}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#1F2266]/80 via-[#2E3192]/55 to-[#4B4FC4]/45" />
-
-      {}
-      <div className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#F5D000]/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 -left-40 h-[28rem] w-[28rem] rounded-full bg-white/5 blur-3xl" />
+      <VillageBackdrop variant="hero" />
 
       {}
       <div className="relative z-10 mx-auto w-full max-w-4xl px-6 pb-20 pt-36 text-center sm:pb-24 sm:pt-40">
