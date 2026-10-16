@@ -13,11 +13,12 @@ import {
   Loader2,
 } from "lucide-react";
 
-import Sidebar from "../../components/user_admin/sidebar-user";
+import Sidebar from "../../components/layout/sidebar.jsx";
+import { USER_ADMIN_NAV } from "../../data/nav-items.js";
 import DashboardHeader from "../../components/layout/dashboard-header.jsx";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
-import { usePageTitle } from "../../hooks/pageTitle";
-import { createStaffAccount } from "../../api/users";
+import { usePageTitle } from "../../hooks/use-page-title.js";
+import { createStaffAccount } from "../../api/users.js";
 import { generatePassword } from "../../utils/password.js";
 
 function InputField({
@@ -155,7 +156,7 @@ export default function CreateAdminPage() {
   };
 
   return (
-    <DashboardShell sidebar={<Sidebar />}>
+    <DashboardShell sidebar={<Sidebar items={USER_ADMIN_NAV} />}>
       <DashboardHeader
         title="Create Admin Account"
         subtitle="Creation of admin and board member accounts"

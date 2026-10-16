@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
-import { usePageTitle } from "../../hooks/pageTitle";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import { checkApplicationStatus } from "../../api/registrations.js";
 import AuthShell from "../../components/layout/auth-shell.jsx";
 import Field from "../../components/ui/field.jsx";
-import ApplicationStatus from "./status.jsx";
+import ApplicationStatus from "../../components/register/application-status.jsx";
 import { isKnownStatus } from "../../utils/registration.js";
 
 export default function RegistrationStatus() {

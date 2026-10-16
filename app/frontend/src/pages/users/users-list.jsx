@@ -1,14 +1,15 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, ChevronDown } from "lucide-react";
 
-import Sidebar from "../../components/user_admin/sidebar-user";
+import Sidebar from "../../components/layout/sidebar.jsx";
+import { USER_ADMIN_NAV } from "../../data/nav-items.js";
 import DashboardHeader from "../../components/layout/dashboard-header.jsx";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
 import Pagination from "../../components/ui/pagination.jsx";
-import DeleteResidentModal from "../../components/user_admin/delete-resident-modal.jsx";
-import EditResidentModal from "../../components/user_admin/edit-resident-modal.jsx";
-import UsersTable from "../../components/user_admin/users-table.jsx";
-import { usePageTitle } from "../../hooks/pageTitle";
+import DeleteUserModal from "../../components/users/delete-user-modal.jsx";
+import EditUserModal from "../../components/users/edit-user-modal.jsx";
+import UsersTable from "../../components/users/users-table.jsx";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import { useUsersAdmin } from "../../hooks/use-users-admin.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -138,7 +139,7 @@ function ResidentsPanel() {
 
       {/* EDIT MODAL */}
       {editingResident && (
-        <EditResidentModal
+        <EditUserModal
           resident={editingResident}
           onClose={() => setEditingResident(null)}
           onSave={updateResident}
@@ -147,7 +148,7 @@ function ResidentsPanel() {
 
       {/* DELETE MODAL */}
       {deletingResident && (
-        <DeleteResidentModal
+        <DeleteUserModal
           resident={deletingResident}
           onClose={() => setDeletingResident(null)}
           onDelete={() => deleteResident(deletingResident.id)}
@@ -162,7 +163,7 @@ export default function UserAdminListPage() {
   usePageTitle("Admin");
 
   return (
-    <DashboardShell sidebar={<Sidebar />}>
+    <DashboardShell sidebar={<Sidebar items={USER_ADMIN_NAV} />}>
       <DashboardHeader name={user.first_name} />
       <ResidentsPanel />
     </DashboardShell>

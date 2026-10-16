@@ -1,22 +1,20 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { AuthProvider } from './context/AuthContext.jsx';
-import { ProtectedRoute } from './components/route/ProtectedRoute.jsx';
-import { GuestRoute } from './components/route/GuestRoute.jsx';
+import { ProtectedRoute } from "./components/route/protected-route.jsx";
+import { GuestRoute } from "./components/route/guest-route.jsx";
 
-import LandingPage from "./pages/default/landing-page.jsx";
-import ResidentDashboard from "./pages/resident/resident-dashboard.jsx";
-import LoginPage from "./pages/default/login.jsx";
-import RegisterFlow from "./pages/default/register.jsx";
-import RegistrationStatus from "./pages/default/registration-status.jsx";
-import UnauthorizedPage from './pages/default/unauthorized-page.jsx';
-import NotFoundPage from "./pages/default/not-found.jsx";
+import LandingPage from "./pages/public/landing-page.jsx";
+import LoginPage from "./pages/public/login.jsx";
+import RegisterFlow from "./pages/public/register.jsx";
+import RegistrationStatus from "./pages/public/registration-status.jsx";
+import UnauthorizedPage from "./pages/public/unauthorized-page.jsx";
+import NotFoundPage from "./pages/public/not-found.jsx";
 
-import AdminDashboard from "./pages/admin_board/admin-dashboard.jsx";
-import ResidentsListPage from "./pages/admin_board/admin-list.jsx";
-
-import CreateAdminPage from "./pages/user_admin/userAd-reg.jsx";
-import UserAdminListPage from "./pages/user_admin/userAd-list.jsx";
+import AdminDashboard from "./pages/admin/admin-dashboard.jsx";
+import ResidentsListPage from "./pages/admin/admin-list.jsx";
+import CreateAdminPage from "./pages/users/create-admin.jsx";
+import UserAdminListPage from "./pages/users/users-list.jsx";
 
 export default function App() {
   return (

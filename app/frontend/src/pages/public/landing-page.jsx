@@ -1,4 +1,4 @@
-import { usePageTitle } from "../../hooks/pageTitle";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import Navbar from "../../components/landing/navbar.jsx";
 import Hero from "../../components/landing/hero.jsx";
 import AboutUs from "../../components/landing/about-us.jsx";

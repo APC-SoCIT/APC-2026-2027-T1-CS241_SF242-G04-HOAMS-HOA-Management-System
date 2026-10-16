@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { usePageTitle } from "../../hooks/pageTitle";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import AuthShell from "../../components/layout/auth-shell.jsx";
 import RegisterHeader from "../../components/register/register-header.jsx";
 import BasicInfoStep from "../../components/register/basic-info-step.jsx";

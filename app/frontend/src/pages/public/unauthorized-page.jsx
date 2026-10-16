@@ -1,4 +1,4 @@
-import { usePageTitle } from "../../hooks/pageTitle";
+import { usePageTitle } from "../../hooks/use-page-title";
 
 export default function UnauthorizedPage() {
   usePageTitle("Unauthorized");

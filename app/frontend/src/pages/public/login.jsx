@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { usePageTitle } from "../../hooks/pageTitle";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import { Mail, Lock, Loader2, AlertCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { login } from "../../api/users";

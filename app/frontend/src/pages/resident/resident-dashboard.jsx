@@ -1,21 +1,20 @@
-import { useState } from "react";
-import Sidebar from "../../components/resident/sidebar";
+import Sidebar from "../../components/layout/sidebar.jsx";
+import { RESIDENT_NAV } from "../../data/nav-items.js";
 import DashboardHeader from "../../components/layout/dashboard-header.jsx";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
 import AnnouncementsCard from "../../components/dashboard/announcements-card.jsx";
 import ActivityCard from "../../components/dashboard/activity-card.jsx";
 import MyUnitsCard from "../../components/dashboard/my-units-card.jsx";
 import ConcernsCard from "../../components/dashboard/concerns-card.jsx";
-import { usePageTitle } from "../../hooks/pageTitle";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function ResidentDashboard() {
   usePageTitle("Resident");
   const { user } = useAuth();
-  const [active, setActive] = useState("dashboard");
 
   return (
-    <DashboardShell sidebar={<Sidebar active={active} onChange={setActive} />}>
+    <DashboardShell sidebar={<Sidebar items={RESIDENT_NAV} />}>
       <DashboardHeader name={user.first_name} defaultName="Resident" />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">

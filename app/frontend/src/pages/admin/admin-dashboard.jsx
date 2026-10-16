@@ -1,5 +1,7 @@
 import { useState } from "react";
-import Sidebar from "../../components/admin_board/sidebar-admin";
+import Sidebar from "../../components/layout/sidebar.jsx";
+import { ADMIN_NAV } from "../../data/nav-items.js";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import DashboardHeader from "../../components/layout/dashboard-header.jsx";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
 import AnnouncementsCard from "../../components/dashboard/announcements-card.jsx";
@@ -13,10 +15,8 @@ export default function AdminDashboard() {
   const { user } = useAuth();
   usePageTitle("Admin");
 
-  const [active, setActive] = useState("dashboard");
-
   return (
-    <DashboardShell sidebar={<Sidebar active={active} onChange={setActive} />}>
+    <DashboardShell sidebar={<Sidebar items={ADMIN_NAV} />}>
       <DashboardHeader name={user.first_name} />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">

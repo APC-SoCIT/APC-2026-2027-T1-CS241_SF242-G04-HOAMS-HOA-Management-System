@@ -6,7 +6,7 @@ import Pagination from "../../components/ui/pagination.jsx";
 import ResidentsModals from "../../components/resident/residents-modals.jsx";
 import ResidentsTable from "../../components/resident/residents-table.jsx";
 import ResidentsTabs from "../../components/resident/residents-tabs.jsx";
-import { usePageTitle } from "../../hooks/pageTitle";
+import { usePageTitle } from "../../hooks/use-page-title.js";
 import { useResidentsAdmin } from "../../hooks/use-residents-admin.js";
 
 function ResidentsPanel() {
