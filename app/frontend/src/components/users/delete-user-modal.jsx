@@ -4,7 +4,7 @@ import { getFullName } from "../../utils/person.js";
 
 // User-admin version (centered icon dialog). Not the same UI as
 // components/residents/delete-resident-modal.jsx.
-export default function DeleteResidentModal({ resident, onClose, onDelete }) {
+export default function DeleteUserModal({ resident, onClose, onDelete }) {
   return (
     <Modal
       onBackdropMouseDown={onClose}

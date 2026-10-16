@@ -5,7 +5,7 @@ import { Check, Loader2, LayoutGrid, ShieldCheck, UserRound } from "lucide-react
 const GAP = 8;
 const HIDDEN = { top: 0, left: 0, visibility: "hidden" };
 
-export default function MultiRoleDropdown({ currentRoles = [], onSave, onClose, dropUp = false, isUpdating = false }) {
+export default function MultiRoleDropdown({ anchorRef, currentRoles = [], onSave, onClose, isUpdating = false }) {
   const rawRoles = Array.isArray(currentRoles) ? currentRoles : [currentRoles];
   const [selectedRoles, setSelectedRoles] = useState(Array.from(new Set(rawRoles)));
   const panelRef = useRef(null);

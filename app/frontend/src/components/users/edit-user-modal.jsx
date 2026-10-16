@@ -4,7 +4,7 @@ import Modal from "../ui/modal.jsx";
 
 // User-admin version (self-contained form state, native <form>). Not the same
 // UI as components/residents/edit-resident-modal.jsx.
-export default function EditResidentModal({ resident, onClose, onSave }) {
+export default function EditUserModal({ resident, onClose, onSave }) {
   const [form, setForm] = useState({
     fname: resident.fname || "",
     mi: resident.mi || "",
