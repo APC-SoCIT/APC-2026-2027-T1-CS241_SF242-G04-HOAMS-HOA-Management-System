@@ -11,6 +11,7 @@ import RegistrationStatus from "./pages/public/registration-status.jsx";
 import UnauthorizedPage from "./pages/public/unauthorized-page.jsx";
 import NotFoundPage from "./pages/public/not-found.jsx";
 
+import ResidentDashboard from "./pages/resident/resident-dashboard.jsx";
 import AdminDashboard from "./pages/admin/admin-dashboard.jsx";
 import ResidentsListPage from "./pages/admin/admin-list.jsx";
 import CreateAdminPage from "./pages/users/create-admin.jsx";

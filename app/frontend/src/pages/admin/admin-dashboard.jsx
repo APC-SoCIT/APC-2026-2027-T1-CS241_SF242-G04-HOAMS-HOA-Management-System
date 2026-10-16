@@ -1,4 +1,3 @@
-import { useState } from "react";
 import Sidebar from "../../components/layout/sidebar.jsx";
 import { ADMIN_NAV } from "../../data/nav-items.js";
 import { usePageTitle } from "../../hooks/use-page-title.js";
@@ -8,7 +7,6 @@ import AnnouncementsCard from "../../components/dashboard/announcements-card.jsx
 import ActivityCard from "../../components/dashboard/activity-card.jsx";
 import MyUnitsCard from "../../components/dashboard/my-units-card.jsx";
 import ConcernsCard from "../../components/dashboard/concerns-card.jsx";
-import { usePageTitle } from "../../hooks/pageTitle";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function AdminDashboard() {

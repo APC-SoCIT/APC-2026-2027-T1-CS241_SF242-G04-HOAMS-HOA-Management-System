@@ -6,7 +6,7 @@ import { USER_ADMIN_NAV } from "../../data/nav-items.js";
 import DashboardHeader from "../../components/layout/dashboard-header.jsx";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
 import Pagination from "../../components/ui/pagination.jsx";
-import DeleteUserModal from "../../components/users/delete-user-modal.jsx";
+import ConfirmDeleteModal from "../../components/ui/confirm-delete-modal.jsx";
 import EditUserModal from "../../components/users/edit-user-modal.jsx";
 import UsersTable from "../../components/users/users-table.jsx";
 import { usePageTitle } from "../../hooks/use-page-title.js";
@@ -148,7 +148,7 @@ function ResidentsPanel() {
 
       {/* DELETE MODAL */}
       {deletingResident && (
-        <DeleteUserModal
+        <ConfirmDeleteModal
           resident={deletingResident}
           onClose={() => setDeletingResident(null)}
           onDelete={() => deleteResident(deletingResident.id)}
