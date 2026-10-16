@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import LoadingScreen from '../../pages/default/loading.jsx';
-import { useAuth } from '../../context/AuthContext';
+import LoadingScreen from "../ui/loading-screen.jsx";
+import { useAuth } from '../../context/AuthContext.jsx';
 
 export const ProtectedRoute = ({ allowedRoles = [] }) => {
   const { user, isLoading, hasAnyRole } = useAuth();

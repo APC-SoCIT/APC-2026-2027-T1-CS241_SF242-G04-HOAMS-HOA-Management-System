@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import LoadingScreen from '../../pages/default/loading.jsx';
-import { useAuth } from '../../context/AuthContext';
+import LoadingScreen from "../ui/loading-screen.jsx";
+import { useAuth } from '../../context/AuthContext.jsx';
 import { getDashboardPath } from '../../utils/navigation.js';
 
 export const GuestRoute = () => {
