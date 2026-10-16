@@ -31,12 +31,14 @@ export default function Hero() {
         </p>
 
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-          <button
-            onClick={() => navigate(user ? getDashboardPath(user) : "/login")}
-            className="w-full rounded-md bg-[#F5D000] px-7 py-3.5 text-sm font-bold text-[#1A1A2E] shadow-lg transition-all hover:scale-[1.02] hover:bg-[#FFD91A] sm:w-auto"
-          >
-            Access Dashboard
-          </button>
+          {user && (
+            <button
+              onClick={() => navigate(getDashboardPath(user))}
+              className="w-full rounded-md bg-[#F5D000] px-7 py-3.5 text-sm font-bold text-[#1A1A2E] shadow-lg transition-all hover:scale-[1.02] hover:bg-[#FFD91A] sm:w-auto"
+            >
+              Access Dashboard
+            </button>
+          )}
 
           { !user &&
           <button
