@@ -73,7 +73,7 @@ export default function ResidentsModals({ admin }) {
       {/* Delete modal */}
       <ConfirmDeleteModal
         resident={deletingResident}
-        description="They will be removed from the registered residents list."
+        description="The resident will be removed from the registered residents list."
         onClose={() => setDeletingResident(null)}
         onConfirm={confirmDelete}
       />
