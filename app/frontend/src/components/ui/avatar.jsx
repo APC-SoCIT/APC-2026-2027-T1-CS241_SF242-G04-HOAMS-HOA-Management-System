@@ -1,4 +1,4 @@
-import { initials } from "../../utils/person.js";
+import { initials, getFullName } from "../../utils/person.js";
 
 export const AVATAR_COLORS = ["#2E3192", "#B69A00", "#4B4FC4"];
 
@@ -8,14 +8,21 @@ const SIZE_CLASSES = {
   lg: "h-11 w-11 text-sm",
 };
 
-/* colorIndex is used as-is with `% AVATAR_COLORS.length`:
- * pass the row index in tables, `resident.id` in modals (original behavior). */
-export default function Avatar({ person, colorIndex = 0, size = "sm" }) {
+// Stable color per person: hash of id (name when there is no id), so table and modal agree.
+const hash = (value) => {
+  let h = 0;
+  for (const ch of String(value)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h;
+};
+
+export default function Avatar({ person, size = "sm" }) {
+  const seed = person?.id ?? getFullName(person);
+  
   return (
     <div
       className={`flex ${SIZE_CLASSES[size]} items-center justify-center rounded-full font-semibold text-white`}
       style={{
-        backgroundColor: AVATAR_COLORS[colorIndex % AVATAR_COLORS.length],
+        backgroundColor: AVATAR_COLORS[hash(seed) % AVATAR_COLORS.length],
       }}
     >
       {initials(person)}
