@@ -1,115 +1,107 @@
-import { NavLink, useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
-import { useAuth } from "../../context/AuthContext"; // VERIFY: hook name/path and `logout`
+import { useNavigate, useLocation } from "react-router-dom";
+import { Settings, LogOut, User } from "lucide-react";
 
-const ROW = "flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors";
+import { useAuth } from "../../context/AuthContext.jsx";
 
-function DesktopItem({ item }) {
-  const Icon = item.icon;
-
-  if (!item.to || item.disabled) {
-    return (
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        title="Coming soon"
-        className={`${ROW} cursor-not-allowed text-gray-300`}
-      >
-        <Icon className="h-5 w-5 shrink-0" />
-        {item.label}
-      </button>
-    );
-  }
-
+function SidebarButton({ icon: Icon, label, active, onClick }) {
   return (
-    <NavLink
-      to={item.to}
-      end
-      className={({ isActive }) =>
-        `${ROW} ${
-          isActive
-            ? "bg-indigo-600 text-white shadow-sm"
-            : "text-gray-600 hover:bg-gray-100"
-        }`
-      }
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={[
+        "flex h-12 w-12 md:h-11 md:w-11 items-center justify-center rounded-2xl transition-all duration-150",
+        active
+          ? "bg-[#4652A3] text-white"
+          : "text-neutral-500 hover:bg-[#E9EBF7] hover:text-[#303873]",
+      ].join(" ")}
     >
-      <Icon className="h-5 w-5 shrink-0" />
-      {item.label}
-    </NavLink>
-  );
-}
-
-function MobileItem({ item }) {
-  const Icon = item.icon;
-  return (
-    <NavLink
-      to={item.to}
-      end
-      className={({ isActive }) =>
-        `flex flex-1 flex-col items-center gap-1 rounded-xl px-2 py-2 text-[11px] font-medium ${
-          isActive ? "bg-indigo-600 text-white" : "text-gray-500"
-        }`
-      }
-    >
-      <Icon className="h-5 w-5" />
-      {item.label}
-    </NavLink>
+      <Icon size={20} strokeWidth={1.75} />
+    </button>
   );
 }
 
 /* ---------------- Sidebar ----------------
  * items -> ADMIN_NAV / RESIDENT_NAV / USER_ADMIN_NAV from data/nav-items.js
- * Desktop: vertical sidebar. Mobile: floating bottom bar (pair with
- * pb-24 md:pb-0 in DashboardShell) that includes Logout.
+ * Item shape: { id, label, icon, path }
+ * Desktop: floating icon column + bottom group (Settings, Log out, Profile).
+ * Mobile: floating bottom pill with the nav icons only.
  */
-export default function Sidebar({ items }) {
+export default function Sidebar({ items = [] }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const { handleLogout } = useAuth();
 
-  const main = items.filter((item) => item.group !== "bottom");
-  const bottom = items.filter((item) => item.group === "bottom");
-  const mobileItems = items.filter((item) => item.to && !item.disabled);
+  const isActive = (path) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   return (
-    <>
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-r border-gray-100 bg-white p-4 md:flex">
-        <div>
-          <div className="mb-6 px-4 text-xl font-bold text-indigo-700">MVA</div>
-          <nav className="flex flex-col gap-1">
-            {main.map((item) => (
-              <DesktopItem key={item.label} item={item} />
-            ))}
-          </nav>
-        </div>
+    <aside
+        className="
+            fixed bottom-4 left-1/2 -translate-x-1/2
+            z-50
 
-        <div className="flex flex-col gap-1">
-          {bottom.map((item) => (
-            <DesktopItem key={item.label} item={item} />
-          ))}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className={`${ROW} text-red-600 hover:bg-red-50`}
-          >
-            <LogOut className="h-5 w-5 shrink-0" />
-            Logout
-          </button>
-        </div>
-      </aside>
+            flex flex-row items-center justify-center
+            w-fit
+            rounded-full
+            bg-[#F4F5FA]
+            px-4 py-3
+            shadow-lg
 
-      <nav className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-1 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/5 md:hidden">
-        {mobileItems.map((item) => (
-          <MobileItem key={item.label} item={item} />
+            md:sticky md:top-[80px]
+            md:left-auto md:bottom-auto
+            md:translate-x-0
+            md:flex-col
+            md:w-18
+            md:h-full
+            md:rounded-full
+            md:px-0 md:py-6
+            md:shadow-none
+        "
+    >
+
+      <nav className="flex flex-row items-center gap-2 md:flex-col md:gap-3">
+        {items.map((item) => (
+          <SidebarButton
+            key={item.id}
+            icon={item.icon}
+            label={item.label}
+            active={isActive(item.path)}
+            onClick={() => navigate(item.path)}
+          />
         ))}
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex flex-1 flex-col items-center gap-1 rounded-xl px-2 py-2 text-[11px] font-medium text-red-600"
-        >
-          <LogOut className="h-5 w-5" />
-          Logout
-        </button>
       </nav>
-    </>
+
+      <div className="hidden md:flex flex-col items-center gap-3 mt-44">
+        <SidebarButton
+          icon={Settings}
+          label="Settings"
+          active={isActive("/settings")}
+          onClick={() => navigate("#")}
+        />
+        <SidebarButton
+          icon={LogOut}
+          label="Log out"
+          active={false}
+          onClick={handleLogout}
+        />
+
+        <button
+        aria-label="Profile"
+        title="Profile"
+        onClick={() => navigate("#")}
+        className={[
+            "flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150",
+            isActive("/admin/profile")
+              ? "bg-[#4652A3] text-white"
+              : "bg-neutral-300/70 text-neutral-600 hover:bg-neutral-300",
+        ].join(" ")}
+        >
+        <User size={18} strokeWidth={1.75} />
+        </button>
+
+      </div>
+    </aside>
   );
 }

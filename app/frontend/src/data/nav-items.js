@@ -1,9 +1,10 @@
 import {
-  LayoutDashboard,
-  Users,
+  LayoutGrid,
+  MessageSquareWarning,
+  IdCard,
+  Home,
+  UserPen,
   UserPlus,
-  UserCircle,
-  Settings,
 } from "lucide-react";
 
 // VERIFY: set each value to the path declared in App.jsx. They are the only
@@ -16,31 +17,26 @@ const PATHS = {
   userAdminCreate: "/user-admin/register-staff",
 };
 
-/* Item shape: { label, icon, to?, disabled?, group? }
- *  - no `to`, or disabled: true -> rendered as a disabled button (dead link)
- *  - group: "bottom"            -> pinned to the lower block of the sidebar
- * Logout is not a nav item; Sidebar renders it itself.
- * Profile/Settings have no route yet: flip `disabled` off and add `to` when
- * the route exists. */
-const PROFILE = { label: "Profile", icon: UserCircle, group: "bottom", disabled: true };
-const SETTINGS = { label: "Settings", icon: Settings, group: "bottom", disabled: true };
+/* Item shape: { id, label, icon, path }
+ *  - path "#" -> placeholder (no route yet)
+ * Settings, Log out and Profile are not nav items; Sidebar renders them itself. */
 
 export const ADMIN_NAV = [
-  { label: "Dashboard", icon: LayoutDashboard, to: PATHS.adminDashboard },
-  { label: "Residents", icon: Users, to: PATHS.adminResidents },
-  PROFILE,
-  SETTINGS,
+  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.adminDashboard },
+  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
+  { id: "units", label: "My Units", icon: Home, path: "#" },
+  { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
 ];
 
 export const RESIDENT_NAV = [
-  { label: "Dashboard", icon: LayoutDashboard, to: PATHS.residentDashboard },
-  PROFILE,
-  SETTINGS,
+  { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.residentDashboard },
+  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
+  { id: "units", label: "My Units", icon: Home, path: "#" },
 ];
 
 export const USER_ADMIN_NAV = [
-  { label: "Users", icon: Users, to: PATHS.userAdminList },
-  { label: "Create Admin", icon: UserPlus, to: PATHS.userAdminCreate },
-  PROFILE,
-  SETTINGS,
+  { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.userAdminList },
+  { id: "useradd", label: "Admin Creation", icon: UserPlus, path: PATHS.userAdminCreate },
 ];
