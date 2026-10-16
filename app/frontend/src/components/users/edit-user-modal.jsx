@@ -31,7 +31,7 @@ export default function EditUserModal({ resident, onClose, onSave }) {
 
   return (
     <Modal
-      label="Edit resident"
+      label="Edit user"
       onClose={onClose}
       closeOnBackdrop
       backdropClassName="z-[100] bg-black/40"
@@ -42,9 +42,9 @@ export default function EditUserModal({ resident, onClose, onSave }) {
     >
       <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
         <div>
-          <h3 className="text-lg font-bold text-[#1A1A2E]">Edit Resident</h3>
+          <h3 className="text-lg font-bold text-[#1A1A2E]">Edit User</h3>
           <p className="mt-1 text-xs text-gray-500">
-            Update the resident's account information.
+            Update the user's account information.
           </p>
         </div>
         <button
