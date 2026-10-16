@@ -1,10 +1,7 @@
 import { motion } from "framer-motion";
 
-/* ---------------- Dashboard shell ----------------
- * sidebar -> the page's own <Sidebar ... /> element (each role has a different one)
- * sticky  -> admin-list's wrapper had an extra "sticky" class; keep it opt-in
- */
-export default function DashboardShell({ sidebar, sticky = false, children }) {
+// sidebar -> the page's own <Sidebar ... /> element (each role has a different one)
+export default function DashboardShell({ sidebar, children }) {
   return (
     <div
       className="min-h-screen w-full bg-cover bg-center bg-fixed p-3 sm:p-4"
@@ -13,11 +10,7 @@ export default function DashboardShell({ sidebar, sticky = false, children }) {
           "linear-gradient(rgba(23, 24, 74, 0.72), rgba(23, 24, 74, 0.72)), url('/assets/magallanes-village.jpg')",
       }}
     >
-      <div
-        className={
-          sticky ? "sticky flex gap-3 sm:gap-4" : "flex gap-3 sm:gap-4"
-        }
-      >
+      <div className="flex gap-3 sm:gap-4">
         {sidebar}
 
         <motion.main
