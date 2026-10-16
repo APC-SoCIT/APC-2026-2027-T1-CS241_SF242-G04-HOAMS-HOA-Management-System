@@ -1,7 +1,8 @@
 import { LayoutGrid, ShieldCheck, UserRound, UserRoundCog } from "lucide-react";
 
 // label      -> short badge text      longLabel -> dropdown row title
-// badgeClass -> pill colors           iconClass -> round icon bubble (dropdown)
+// badgeClass -> pill colors           badgeIcon -> icon inside the pill (tables)
+// icon       -> dropdown row icon     iconClass -> round icon bubble (dropdown)
 export const ROLES = {
   resident: {
     value: "resident",
@@ -9,6 +10,7 @@ export const ROLES = {
     longLabel: "Resident",
     description: "Standard resident access",
     icon: UserRound,
+    badgeIcon: UserRound,
     badgeClass: "border-[#E1E3E8] bg-[#F7F8FA] text-gray-600",
     iconClass: "bg-gray-100 text-gray-500",
   },
@@ -18,7 +20,8 @@ export const ROLES = {
     longLabel: "Board Member",
     description: "HOA Board duties",
     icon: LayoutGrid,
-    badgeClass: "border-[#FBBF24] bg-[#FEF3C7] text-[#92400E]",
+    badgeIcon: ShieldCheck,
+    badgeClass: "border-[#E8D98A] bg-[#FFF9D9] text-[#6F5B00]",
     iconClass: "bg-[#FEF3C7] text-[#92400E]",
   },
   administrative_staff: {
@@ -27,6 +30,7 @@ export const ROLES = {
     longLabel: "Administrative Staff",
     description: "System administration",
     icon: ShieldCheck,
+    badgeIcon: ShieldCheck,
     badgeClass: "border-[#D8D9F2] bg-[#F0F1FB] text-[#2E3192]",
     iconClass: "bg-[#EEF0FA] text-[#2E3192]",
   },
@@ -36,6 +40,7 @@ export const ROLES = {
     longLabel: "User Administrator",
     description: "User management",
     icon: UserRoundCog,
+    badgeIcon: UserRoundCog,
     badgeClass: "border-[#CDE6DC] bg-[#EEF8F3] text-[#1E6B4B]",
     iconClass: "bg-[#EEF8F3] text-[#1E6B4B]",
   },

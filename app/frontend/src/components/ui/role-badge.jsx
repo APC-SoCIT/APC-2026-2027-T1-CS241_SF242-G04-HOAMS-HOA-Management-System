@@ -1,7 +1,7 @@
 import { getRole } from "../../utils/roles.js";
 
 export default function RoleBadge({ role }) {
-  const { label, icon: Icon, badgeClass } = getRole(role);
+  const { label, badgeIcon: Icon, badgeClass } = getRole(role);
 
   return (
     <div className={`flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeClass}`}>

@@ -18,7 +18,7 @@ export default function RoleBadges({ roles = [], isEditing, onClick, isUpdating 
           </span>
         ) : (
           normalizedRoles.map((role) => {
-            const { label, icon: Icon, badgeClass } = getRole(role);
+            const { label, badgeIcon: Icon, badgeClass } = getRole(role);
             return (
               <span key={role} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeClass}`}>
                 <Icon size={11} strokeWidth={1.8} />
