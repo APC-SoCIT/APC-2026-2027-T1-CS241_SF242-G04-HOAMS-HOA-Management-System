@@ -1,14 +1,8 @@
-import {
-  ChevronDown,
-  Loader2,
-  LayoutGrid,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
+import { getRole, normalizeRoles } from "../../utils/roles.js";
 
 export default function RoleBadges({ roles = [], isEditing, onClick, isUpdating }) {
-  const rawRoles = Array.isArray(roles) ? roles : [roles];
-  const normalizedRoles = Array.from(new Set(rawRoles));
+  const normalizedRoles = normalizeRoles(roles);
 
   return (
     <button
@@ -24,28 +18,11 @@ export default function RoleBadges({ roles = [], isEditing, onClick, isUpdating 
           </span>
         ) : (
           normalizedRoles.map((role) => {
-            const isBoard = role === "board_member" || role === "board";
-            const isAdmin = role === "administrative_staff" || role === "admin";
-
+            const { label, icon: Icon, badgeClass } = getRole(role);
             return (
-              <span
-                key={role}
-                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                  isBoard
-                    ? "border-[#FBBF24] bg-[#FEF3C7] text-[#92400E]"
-                    : isAdmin
-                    ? "border-[#D8D9F2] bg-[#F0F1FB] text-[#2E3192]"
-                    : "border-[#E1E3E8] bg-[#F7F8FA] text-gray-600"
-                }`}
-              >
-                {isBoard ? (
-                  <LayoutGrid size={11} strokeWidth={1.8} />
-                ) : isAdmin ? (
-                  <ShieldCheck size={11} strokeWidth={1.8} />
-                ) : (
-                  <UserRound size={11} strokeWidth={1.8} />
-                )}
-                {isBoard ? "Board" : isAdmin ? "Admin" : "Resident"}
+              <span key={role} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeClass}`}>
+                <Icon size={11} strokeWidth={1.8} />
+                {label}
               </span>
             );
           })

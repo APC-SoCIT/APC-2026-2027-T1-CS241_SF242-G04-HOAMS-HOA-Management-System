@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Loader2, LayoutGrid, ShieldCheck, UserRound } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
+import { ASSIGNABLE_ROLES, ROLES, normalizeRoles, toggleRole } from "../../utils/roles.js";
 
 const GAP = 8;
 const HIDDEN = { top: 0, left: 0, visibility: "hidden" };
 
 export default function MultiRoleDropdown({ anchorRef, currentRoles = [], onSave, onClose, isUpdating = false }) {
-  const rawRoles = Array.isArray(currentRoles) ? currentRoles : [currentRoles];
-  const [selectedRoles, setSelectedRoles] = useState(Array.from(new Set(rawRoles)));
+  const [selectedRoles, setSelectedRoles] = useState(() => normalizeRoles(currentRoles));
   const panelRef = useRef(null);
   const [pos, setPos] = useState(null);
 
@@ -61,52 +61,6 @@ export default function MultiRoleDropdown({ anchorRef, currentRoles = [], onSave
     };
   }, [anchorRef, onClose]);
 
-  const availableRoles = [
-    {
-      value: "resident",
-      label: "Resident",
-      description: "Standard resident access",
-      icon: <UserRound size={14} />,
-      iconClass: "bg-gray-100 text-gray-500",
-    },
-    {
-      value: "board_member",
-      label: "Board Member",
-      description: "HOA Board duties",
-      icon: <LayoutGrid size={14} />,
-      iconClass: "bg-[#FEF3C7] text-[#92400E]",
-    },
-    {
-      value: "administrative_staff",
-      label: "Administrative Staff",
-      description: "System administration",
-      icon: <ShieldCheck size={14} />,
-      iconClass: "bg-[#EEF0FA] text-[#2E3192]",
-    },
-  ];
-
-  const handleToggleRole = (roleValue) => {
-    setSelectedRoles((prev) => {
-      let updated;
-      if (prev.includes(roleValue)) {
-        updated = prev.filter((r) => r !== roleValue);
-        if (updated.length === 0) updated = ["resident"];
-      } else {
-        updated = [...prev, roleValue];
-        if (roleValue === "board_member") {
-          updated = updated.filter(
-            (r) => r !== "administrative_staff" && r !== "admin"
-          );
-        } else if (roleValue === "administrative_staff") {
-          updated = updated.filter(
-            (r) => r !== "board_member" && r !== "board"
-          );
-        }
-      }
-      return Array.from(new Set(updated));
-    });
-  };
-
   return createPortal(
     <div
       ref={panelRef}
@@ -118,13 +72,15 @@ export default function MultiRoleDropdown({ anchorRef, currentRoles = [], onSave
       </div>
 
       <div className="space-y-1">
-        {availableRoles.map((role) => {
-          const isChecked = selectedRoles.includes(role.value);
+        {ASSIGNABLE_ROLES.map((value) => {
+          const role = ROLES[value];
+          const Icon = role.icon;
+          const isChecked = selectedRoles.includes(value);
 
           return (
             <div
-              key={role.value}
-              onClick={() => !isUpdating && handleToggleRole(role.value)}
+              key={value}
+              onClick={() => !isUpdating && setSelectedRoles((prev) => toggleRole(prev, value))}
               className={`flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 transition-colors ${
                 isChecked
                   ? "bg-[#2E3192]/5 text-[#1A1A2E]"
@@ -135,10 +91,10 @@ export default function MultiRoleDropdown({ anchorRef, currentRoles = [], onSave
                 <div
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${role.iconClass}`}
                 >
-                  {role.icon}
+                  <Icon size={14} />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold leading-none">{role.label}</p>
+                  <p className="text-xs font-semibold leading-none">{role.longLabel}</p>
                   <p className="mt-0.5 text-[10px] text-gray-400">{role.description}</p>
                 </div>
               </div>
