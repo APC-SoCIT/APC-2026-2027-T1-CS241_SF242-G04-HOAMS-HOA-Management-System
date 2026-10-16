@@ -10,7 +10,6 @@ export function useUsersAdmin() {
 
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // debounced `search`
-  const [roleError, setRoleError] = useState("");
   const [editingRoleId, setEditingRoleId] = useState(null);
   const [updatingRoleId, setUpdatingRoleId] = useState(null);
 
@@ -81,7 +80,6 @@ export function useUsersAdmin() {
   // Connected updateRoles function using the backend updateRole API helper
   const updateRoles = async (residentId, newRoles) => {
     try {
-      setRoleError("");
       setUpdatingRoleId(residentId);
       const updatedUser = await updateRole(residentId, newRoles);
 
@@ -108,7 +106,7 @@ export function useUsersAdmin() {
         err.response?.data?.detail ||
         err.message ||
         "Failed to update user roles.";
-      setRoleError(typeof apiError === "string" ? apiError : JSON.stringify(apiError));
+      alert(typeof apiError === "string" ? apiError : JSON.stringify(apiError));
     } finally {
       setUpdatingRoleId(null);
     }
@@ -143,7 +141,6 @@ export function useUsersAdmin() {
     residents,
     isLoading,
     errorMessage,
-    roleError,
     search,
     handleSearchChange,
     page,
