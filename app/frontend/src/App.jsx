@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { AuthProvider } from './context/AuthContext.jsx';
+import { LogoutProvider } from "./context/LogoutContext.jsx";
 import { ProtectedRoute } from "./components/route/protected-route.jsx";
 import { GuestRoute } from "./components/route/guest-route.jsx";
 
@@ -22,38 +23,40 @@ export default function App() {
     <BrowserRouter>
       {/* 1. Global Auth Provider wrapped around Routes */}
       <AuthProvider>
-        <Routes>
-          {/* ================= PUBLIC ROUTES ================= */}
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/unauthorized" element={<UnauthorizedPage />} />
+        <LogoutProvider>
+          <Routes>
+            {/* ================= PUBLIC ROUTES ================= */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-          {/* ================= GUEST ONLY ROUTES ================= */}
-          <Route element={<GuestRoute />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterFlow />} />
-            <Route path="/registration-status" element={<RegistrationStatus />} />
-          </Route>
+            {/* ================= GUEST ONLY ROUTES ================= */}
+            <Route element={<GuestRoute />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterFlow />} />
+              <Route path="/registration-status" element={<RegistrationStatus />} />
+            </Route>
 
-          {/* ================= RESIDENT ROUTES ================= */}
-          <Route path="/resident" element={<ProtectedRoute allowedRoles={['resident']} />}>
-            <Route path="dashboard" element={<ResidentDashboard />} />
-          </Route>
+            {/* ================= RESIDENT ROUTES ================= */}
+            <Route path="/resident" element={<ProtectedRoute allowedRoles={['resident']} />}>
+              <Route path="dashboard" element={<ResidentDashboard />} />
+            </Route>
 
-          {/* ================= ADMIN STAFF ROUTES ================= */}
-          <Route path="/admin" element={ <ProtectedRoute allowedRoles={['administrative_staff', 'board_member']} />}>
-            <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="list" element={<ResidentsListPage />} />
-          </Route>
+            {/* ================= ADMIN STAFF ROUTES ================= */}
+            <Route path="/admin" element={ <ProtectedRoute allowedRoles={['administrative_staff', 'board_member']} />}>
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="list" element={<ResidentsListPage />} />
+            </Route>
 
-          {/* ================= USER ADMINISTRATOR ROUTES ================= */}
-          <Route path="/user-admin" element={ <ProtectedRoute allowedRoles={['user_administrator']} />}>
-            <Route path="list" element={<UserAdminListPage />} />
-            <Route path="register-staff" element={<CreateAdminPage />} />
-          </Route>
+            {/* ================= USER ADMINISTRATOR ROUTES ================= */}
+            <Route path="/user-admin" element={ <ProtectedRoute allowedRoles={['user_administrator']} />}>
+              <Route path="list" element={<UserAdminListPage />} />
+              <Route path="register-staff" element={<CreateAdminPage />} />
+            </Route>
 
-          {/* ================= FALLBACK ================= */}
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+            {/* ================= FALLBACK ================= */}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </LogoutProvider>
       </AuthProvider>
     </BrowserRouter>
   );

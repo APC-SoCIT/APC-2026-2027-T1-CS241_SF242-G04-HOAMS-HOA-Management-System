@@ -3,6 +3,7 @@ import { Menu, X as CloseIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import SiteHeader from "./site-header.jsx";
 import { useAuth } from "../../context/AuthContext";
+import { useLogout } from "../../context/LogoutContext.jsx";
 import { NAV_LINKS } from "../../data/landing-content.js";
 
 function DesktopNavLink({ link }) {
@@ -70,7 +71,8 @@ function MobileNavLink({ link, onNavigate }) {
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { user, handleLogout } = useAuth();
+  const { user } = useAuth();
+  const { logout } = useLogout();
   const [open, setOpen] = useState(false);
 
   const mobilePanel = (
@@ -92,7 +94,7 @@ export default function Navbar() {
           <button
             onClick={() => {
               setOpen(false);
-              user ? handleLogout() : navigate("/login");
+              user ? logout() : navigate("/login");
             }}
             className="mt-3 w-full rounded-md bg-[#2E3192] px-5 py-3 text-sm font-semibold text-white"
           >
@@ -114,7 +116,7 @@ export default function Navbar() {
         ))}
 
         <button
-          onClick={() => (user ? handleLogout() : navigate("/login"))}
+          onClick={() => (user ? logout() : navigate("/login"))}
           className="rounded-md bg-[#2E3192] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#25276F]"
         >
           {user ? "Logout" : "Login"}

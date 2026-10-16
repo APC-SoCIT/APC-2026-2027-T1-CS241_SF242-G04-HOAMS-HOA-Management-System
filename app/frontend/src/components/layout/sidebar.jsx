@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Settings, LogOut, User } from "lucide-react";
 
-import { useAuth } from "../../context/AuthContext.jsx";
+import { useLogout } from "../../context/LogoutContext.jsx";
 
 function SidebarButton({ icon: Icon, label, active, onClick }) {
   return (
@@ -31,7 +31,7 @@ export default function Sidebar({ items = [] }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { handleLogout } = useAuth();
+  const { handleLogout } = useLogout();
 
   const isActive = (path) =>
     location.pathname === path || location.pathname.startsWith(`${path}/`);
