@@ -1,11 +1,20 @@
 import { X } from "lucide-react";
+import Modal from "../ui/modal.jsx";
 import { getApplicationIdImage } from "../../api/registrations.js";
 import { getFullName } from "../../utils/person.js";
 
 export default function ImageViewerModal({ resident, onClose }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative flex min-h-[300px] min-w-[300px] max-h-[90vh] w-full max-w-4xl items-center justify-center rounded-3xl bg-[#111] p-3 shadow-2xl">
+    <Modal
+      open={Boolean(resident)}
+      dark
+      label="Submitted document"
+      onClose={onClose}
+      backdropClassName="z-[60] bg-black/70"
+      className="relative flex max-h-[90vh] min-h-[300px] min-w-[300px] max-w-4xl items-center justify-center p-3"
+    >
+      {resident && (
+        <>
         <button
           type="button"
           onClick={onClose}
@@ -20,7 +29,8 @@ export default function ImageViewerModal({ resident, onClose }) {
           alt={`Submitted document of ${getFullName(resident)}`}
           className="max-h-[82vh] max-w-full rounded-2xl object-contain"
         />
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 }

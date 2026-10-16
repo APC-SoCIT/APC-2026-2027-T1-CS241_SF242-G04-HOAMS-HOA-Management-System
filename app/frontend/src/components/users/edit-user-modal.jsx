@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import Modal from "../ui/modal.jsx";
+import NameFields from "./name-fields.jsx";
 
 // User-admin version (self-contained form state, native <form>). Not the same
 // UI as components/residents/edit-resident-modal.jsx.
@@ -30,7 +31,9 @@ export default function EditUserModal({ resident, onClose, onSave }) {
 
   return (
     <Modal
-      onBackdropMouseDown={onClose}
+      label="Edit resident"
+      onClose={onClose}
+      closeOnBackdrop
       backdropClassName="z-[100] bg-black/40"
       className="max-w-lg overflow-hidden"
       offsetY={20}
@@ -55,46 +58,7 @@ export default function EditUserModal({ resident, onClose, onSave }) {
 
       <form onSubmit={handleSubmit}>
         <div className="space-y-5 px-6 py-6">
-          <div>
-            <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">
-              Resident Name
-            </label>
-            <div className="grid grid-cols-[1fr_90px_1fr] gap-2">
-              <div>
-                <input
-                  type="text"
-                  value={form.fname}
-                  onChange={(e) => handleChange("fname", e.target.value)}
-                  placeholder="First name"
-                  required
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                />
-                <p className="mt-1.5 px-1 text-[10px] text-gray-400">First Name</p>
-              </div>
-              <div>
-                <input
-                  type="text"
-                  value={form.mi}
-                  onChange={(e) => handleChange("mi", e.target.value)}
-                  placeholder="M.I."
-                  maxLength={3}
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                />
-                <p className="mt-1.5 px-1 text-[10px] text-gray-400">M.I.</p>
-              </div>
-              <div>
-                <input
-                  type="text"
-                  value={form.lname}
-                  onChange={(e) => handleChange("lname", e.target.value)}
-                  placeholder="Last name"
-                  required
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
-                />
-                <p className="mt-1.5 px-1 text-[10px] text-gray-400">Last Name</p>
-              </div>
-            </div>
-          </div>
+          <NameFields label="Resident Name" value={form} onChange={handleChange} />
 
           <div>
             <label className="mb-2 block text-xs font-semibold text-[#1A1A2E]">

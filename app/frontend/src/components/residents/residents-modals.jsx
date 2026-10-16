@@ -1,5 +1,5 @@
-import DeleteResidentModal from "./delete-resident-modal.jsx";
 import EditResidentModal from "./edit-resident-modal.jsx";
+import ConfirmDeleteModal from "../ui/confirm-delete-modal.jsx";
 import ImageViewerModal from "./image-viewer-modal.jsx";
 import RejectRemarkModal from "./reject-remark-modal.jsx";
 import ReviewApplicationModal from "./review-application-modal.jsx";
@@ -34,24 +34,20 @@ export default function ResidentsModals({ admin }) {
   return (
     <>
       {/* Review modal */}
-      {reviewingResident && (
-        <ReviewApplicationModal
-          resident={reviewingResident}
-          isSubmitting={isSubmitting}
-          onClose={closeReview}
-          onViewImage={() => setViewingImage(true)}
-          onReject={openRejectModal}
-          onAccept={acceptResident}
-        />
-      )}
+      <ReviewApplicationModal
+        resident={reviewingResident}
+        isSubmitting={isSubmitting}
+        onClose={closeReview}
+        onViewImage={() => setViewingImage(true)}
+        onReject={openRejectModal}
+        onAccept={acceptResident}
+      />
 
       {/* Submitted image viewer */}
-      {viewingImage && reviewingResident && (
-        <ImageViewerModal
-          resident={reviewingResident}
-          onClose={() => setViewingImage(false)}
-        />
-      )}
+      <ImageViewerModal
+        resident={viewingImage ? reviewingResident : null}
+        onClose={() => setViewingImage(false)}
+      />
 
       {/* Reject remark popup */}
       <RejectRemarkModal
@@ -75,8 +71,9 @@ export default function ResidentsModals({ admin }) {
       />
 
       {/* Delete modal */}
-      <DeleteResidentModal
+      <ConfirmDeleteModal
         resident={deletingResident}
+        description="They will be removed from the registered residents list."
         onClose={() => setDeletingResident(null)}
         onConfirm={confirmDelete}
       />

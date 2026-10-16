@@ -1,7 +1,20 @@
 import { Eye, Check, X, Loader2 } from "lucide-react";
 import Avatar from "../ui/avatar.jsx";
+import Modal from "../ui/modal.jsx";
+import InfoItem from "../ui/info-item.jsx";
 import { getNormalizedDate } from "../../utils/date.js";
 import { getFullName } from "../../utils/person.js";
+
+const getInfoItems = (r) => [
+  { label: "First Name", value: r.first_name },
+  { label: "Middle Initial", value: r.middle_initial },
+  { label: "Last Name", value: r.last_name },
+  { label: "Unit No.", value: r.unit?.block_and_lot },
+  { label: "Email Address", value: r.email, wide: true },
+  { label: "Date Registered", value: getNormalizedDate(r.submitted_at) },
+  { label: "Phone", value: r.phone },
+  { label: "Address", value: r.unit?.address, wide: true },
+];
 
 export default function ReviewApplicationModal({
   resident,
@@ -12,8 +25,14 @@ export default function ReviewApplicationModal({
   onAccept,
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+    <Modal
+      open={Boolean(resident)}
+      label="Review account"
+      className="max-w-lg p-6"
+      onClose={isSubmitting ? undefined : onClose}
+    >
+      {resident && (
+        <>
         <div className="mb-5 flex items-start justify-between">
           <div>
             <h3 className="text-lg font-bold text-[#1A1A2E]">
@@ -35,7 +54,7 @@ export default function ReviewApplicationModal({
         </div>
 
         <div className="mb-5 flex items-center gap-3 rounded-2xl bg-[#F5F6FA] p-4">
-          <Avatar person={resident} colorIndex={resident.id} size="lg" />
+          <Avatar person={resident} size="lg" />
 
           <div>
             <p className="font-semibold text-[#1A1A2E]">
@@ -47,85 +66,11 @@ export default function ReviewApplicationModal({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              First Name
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-              {resident.first_name}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              Middle Initial
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-              {resident.middle_initial}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              Last Name
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-              {resident.last_name}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              Unit No.
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-              {resident.unit?.block_and_lot}
-            </p>
-          </div>
-
-          <div className="sm:col-span-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              Email Address
-            </p>
-
-            <p className="mt-1 break-all text-sm font-medium text-[#1A1A2E]">
-              {resident.email}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              Date Registered
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-              {getNormalizedDate(resident.submitted_at)}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              Phone
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-              {resident.phone}
-            </p>
-          </div>
-
-          <div className="sm:col-span-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-              Address
-            </p>
-
-            <p className="mt-1 text-sm font-medium text-[#1A1A2E]">
-              {resident.unit?.address}
-            </p>
-          </div>
+          {getInfoItems(resident).map(({ label, value, wide }) => (
+            <InfoItem key={label} label={label} className={wide ? "sm:col-span-2" : ""}>
+              {value}
+            </InfoItem>
+          ))}
         </div>
 
         <div className="mt-5 rounded-2xl border border-[#D6D8E5] bg-[#F8F9FC] p-4">
@@ -185,7 +130,8 @@ export default function ReviewApplicationModal({
             {isSubmitting ? "Accepting..." : "Accept"}
           </button>
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 }

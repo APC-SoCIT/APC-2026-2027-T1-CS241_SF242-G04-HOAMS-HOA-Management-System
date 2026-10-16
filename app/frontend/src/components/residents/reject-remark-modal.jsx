@@ -15,6 +15,8 @@ export default function RejectRemarkModal({
   return (
     <Modal
       open={open && Boolean(resident)}
+      label="Reject application"
+      onClose={isSubmitting ? undefined : onClose}
       backdropClassName="z-[70] bg-black/50"
       className="max-w-md p-6"
     >

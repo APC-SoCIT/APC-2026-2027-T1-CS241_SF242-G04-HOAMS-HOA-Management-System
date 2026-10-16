@@ -1,18 +1,30 @@
+import { useId } from "react";
 import { X } from "lucide-react";
 import Modal from "../ui/modal.jsx";
 import RoleBadge from "../ui/role-badge.jsx";
 
+const INPUT_CLASS = "mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10";
+
+const FIELDS = [
+  { name: "first_name", label: "First Name" },
+  { name: "middle_initial", label: "Middle Initial" },
+  { name: "last_name", label: "Last Name" },
+  { name: "block_and_lot", label: "Unit No." },
+  { name: "email", label: "Email Address", type: "email", wide: true },
+  { name: "address", label: "Address", wide: true },
+  { name: "registered", label: "Date Registered" },
+  { name: "phone", label: "Phone" },
+];
+
 // Admin-list version (account edit). Not the same UI as the user-admin one.
-export default function EditResidentModal({
-  resident,
-  form,
-  onFieldChange,
-  onSave,
-  onClose,
-}) {
+export default function EditResidentModal({ resident, form, onFieldChange, onSave, onClose }) {
+  const uid = useId();
+
   return (
     <Modal
       open={Boolean(resident)}
+      label="Edit account"
+      onClose={onClose}
       className="max-w-lg p-6"
     >
       {resident && (
@@ -38,114 +50,20 @@ export default function EditResidentModal({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                First Name
-              </label>
-
-              <input
-                value={form.first_name}
-                onChange={(e) =>
-                  onFieldChange("first_name", e.target.value)
-                }
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
-
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Middle Initial
-              </label>
-
-              <input
-                value={form.middle_initial}
-                onChange={(e) =>
-                  onFieldChange("middle_initial", e.target.value)
-                }
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
-
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Last Name
-              </label>
-
-              <input
-                value={form.last_name}
-                onChange={(e) =>
-                  onFieldChange("last_name", e.target.value)
-                }
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
-
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Unit No.
-              </label>
-
-              <input
-                value={form.block_and_lot}
-                onChange={(e) =>
-                  onFieldChange("block_and_lot", e.target.value)
-                }
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Email Address
-              </label>
-
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => onFieldChange("email", e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Address
-              </label>
-
-              <input
-                value={form.address}
-                onChange={(e) =>
-                  onFieldChange("address", e.target.value)
-                }
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
-
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Date Registered
-              </label>
-
-              <input
-                value={form.registered}
-                onChange={(e) =>
-                  onFieldChange("registered", e.target.value)
-                }
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
-
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                Phone
-              </label>
-
-              <input
-                value={form.phone}
-                onChange={(e) => onFieldChange("phone", e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-              />
-            </div>
+            {FIELDS.map(({ name, label, type = "text", wide }) => (
+              <div key={name} className={wide ? "sm:col-span-2" : undefined}>
+                <label htmlFor={`${uid}-${name}`} className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                  {label}
+                </label>
+                <input
+                  id={`${uid}-${name}`}
+                  type={type}
+                  value={form[name]}
+                  onChange={(e) => onFieldChange(name, e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            ))}
 
             <div className="sm:col-span-2">
               <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
