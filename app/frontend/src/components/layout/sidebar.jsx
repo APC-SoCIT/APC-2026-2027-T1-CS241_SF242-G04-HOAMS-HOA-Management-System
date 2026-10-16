@@ -31,7 +31,7 @@ export default function Sidebar({ items = [] }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { handleLogout } = useLogout();
+  const { logout } = useLogout();
 
   const isActive = (path) =>
     location.pathname === path || location.pathname.startsWith(`${path}/`);
@@ -84,7 +84,7 @@ export default function Sidebar({ items = [] }) {
           icon={LogOut}
           label="Log out"
           active={false}
-          onClick={handleLogout}
+          onClick={logout}
         />
 
         <button
