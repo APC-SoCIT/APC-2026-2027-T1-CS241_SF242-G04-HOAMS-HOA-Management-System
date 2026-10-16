@@ -15,20 +15,20 @@ export default function ImageViewerModal({ resident, onClose }) {
     >
       {resident && (
         <>
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
-        >
-          <X size={18} />
-        </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
+          >
+            <X size={18} />
+          </button>
 
-        <img
-          src={getApplicationIdImage(resident.id)}
-          crossOrigin="use-credentials"
-          alt={`Submitted document of ${getFullName(resident)}`}
-          className="max-h-[82vh] max-w-full rounded-2xl object-contain"
-        />
+          <img
+            src={getApplicationIdImage(resident.id)}
+            crossOrigin="use-credentials"
+            alt={`Submitted document of ${getFullName(resident)}`}
+            className="max-h-[82vh] max-w-full rounded-2xl object-contain"
+          />
         </>
       )}
     </Modal>
