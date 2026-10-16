@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 /* ---------------- Shared field ----------------
  * Superset of the Field in register.jsx (className / disabled support) and
  * the Field in registration-status.jsx (which always wrapped in "w-full" —
@@ -12,15 +14,18 @@ export default function Field({
   disabled = false,
   placeholder = "",
 }) {
+  const id = useId();
+
   return (
     <div className={className}>
       {label && (
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
+        <label htmlFor={id} className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
           {label}
         </label>
       )}
 
       <input
+        id={id}
         type={type}
         value={value}
         disabled={disabled}
