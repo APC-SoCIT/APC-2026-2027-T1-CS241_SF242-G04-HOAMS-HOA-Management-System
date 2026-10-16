@@ -6,15 +6,17 @@ import { getDashboardPath } from '../../utils/navigation.js';
 export const GuestRoute = () => {
   const { user, isLoading } = useAuth();
 
-  if (isLoading) {
-    return <LoadingScreen/>;
-  }
-
-  // If user is already logged in, redirect them to their dashboard
-  if (user) {
+  // Session confirmed and the user is already logged in: send them to their dashboard
+  if (!isLoading && user) {
     return <Navigate to={getDashboardPath(user)} replace />;
   }
 
-  // User is not logged in; allow access to login/register pages
-  return <Outlet />;
+  // Guest pages don't need any user data, so the requested page renders right away.
+  // While the session check runs, a blocking overlay sits on top of it.
+  return (
+    <>
+      <Outlet />
+      {isLoading && <LoadingScreen />}
+    </>
+  );
 };

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Copy, Check } from "lucide-react";
-import LoadingScreen from "../ui/loading-screen.jsx";
+import { LoadingIndicator } from "../ui/loading-screen.jsx";
 import ApplicationStatus from "./application-status.jsx";
 import { submitApplication } from "../../api/registrations.js";
 
@@ -68,7 +68,7 @@ export default function VerificationStep({ data, onProceedToDashboard, onRetryRe
   if (verifying) {
     return (
       <div className="py-12">
-        <LoadingScreen
+        <LoadingIndicator
           message="Submitting your registration..."
           subMessage="Hang tight while we send your details for review."
         />
