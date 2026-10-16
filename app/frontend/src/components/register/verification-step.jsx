@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Copy, Check } from "lucide-react";
-import LoadingScreen from "../../pages/default/loading.jsx";
-import ApplicationStatus from "../../pages/default/status.jsx";
+import LoadingScreen from "../ui/loading-screen.jsx";
+import ApplicationStatus from "./application-status.jsx";
 import { submitApplication } from "../../api/registrations.js";
 
 export default function VerificationStep({ data, onProceedToDashboard, onRetryRegistration }) {
