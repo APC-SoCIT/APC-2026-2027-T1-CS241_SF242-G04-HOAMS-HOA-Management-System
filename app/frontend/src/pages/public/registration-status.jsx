@@ -107,29 +107,30 @@ export default function RegistrationStatus() {
               </button>
             </form>
           )}
-          {statusResult && (
-            <>
-              {isKnownStatus(currentStatus) ? (
-                <ApplicationStatus
-                  status={currentStatus}
-                  errorMessage={statusResult.rejection_reason}
-                  onProceed={() => navigate("/login")}
-                  onRetry={() => navigate("/register")}
-                />
-              ) : (
+          {statusResult &&
+            (isKnownStatus(currentStatus) ? (
+              <ApplicationStatus
+                variant="lookup"
+                status={currentStatus}
+                errorMessage={statusResult.rejection_reason}
+                onProceed={() => navigate("/login")}
+                onRetry={() => navigate("/register")}
+                onCheckAnother={resetSearch}
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-3">
                 <p className="text-center text-sm text-[#1A1A2E]/70">
                   We couldn't determine the status of this application. Please try again later or contact the HOA office.
                 </p>
-              )}
-              <button
-                type="button"
-                onClick={resetSearch}
-                className="mt-2 w-full text-center text-sm font-bold text-gray-500 hover:text-gray-700"
-              >
-                Check another application
-              </button>
-            </>
-          )}
+                <button
+                  type="button"
+                  onClick={resetSearch}
+                  className="text-sm font-bold text-gray-500 hover:text-gray-700"
+                >
+                  Check another application
+                </button>
+              </div>
+            ))}
         </main>
       </div>
     </AuthShell>

@@ -83,10 +83,10 @@ export default function VerificationStep({ data, onProceedToDashboard, onRetryRe
         <p className="mt-2 max-w-sm text-sm text-[#1A1A2E]/60">{error}</p>
         <button
           type="button"
-          onClick={submit}
+          onClick={onRetryRegistration}
           className="mt-8 rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95"
         >
-          Retry
+          Start Re-registration
         </button>
       </div>
     );
