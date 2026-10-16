@@ -18,7 +18,7 @@ export const ROLES = {
     label: "Board",
     longLabel: "Board Member",
     description: "HOA Board duties",
-    icon: LayoutGrid,
+    icon: ShieldCheck,
     badgeIcon: ShieldCheck,
     badgeClass: "border-[#E8D98A] bg-[#FFF9D9] text-[#6F5B00]",
   },
