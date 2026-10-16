@@ -88,10 +88,8 @@ export default function MultiRoleDropdown({ anchorRef, currentRoles = [], onSave
               } ${isUpdating ? "cursor-not-allowed opacity-60" : ""}`}
             >
               <div className="flex items-center gap-2.5">
-                <div
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${role.iconClass}`}
-                >
-                  <Icon size={14} />
+                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${role.badgeClass}`}>
+                  <Icon size={14} strokeWidth={1.8} />
                 </div>
                 <div>
                   <p className="text-xs font-semibold leading-none">{role.longLabel}</p>

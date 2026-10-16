@@ -12,7 +12,6 @@ export const ROLES = {
     icon: UserRound,
     badgeIcon: UserRound,
     badgeClass: "border-[#E1E3E8] bg-[#F7F8FA] text-gray-600",
-    iconClass: "bg-gray-100 text-gray-500",
   },
   board_member: {
     value: "board_member",
@@ -22,7 +21,6 @@ export const ROLES = {
     icon: LayoutGrid,
     badgeIcon: ShieldCheck,
     badgeClass: "border-[#E8D98A] bg-[#FFF9D9] text-[#6F5B00]",
-    iconClass: "bg-[#FEF3C7] text-[#92400E]",
   },
   administrative_staff: {
     value: "administrative_staff",
@@ -32,7 +30,6 @@ export const ROLES = {
     icon: ShieldCheck,
     badgeIcon: ShieldCheck,
     badgeClass: "border-[#D8D9F2] bg-[#F0F1FB] text-[#2E3192]",
-    iconClass: "bg-[#EEF0FA] text-[#2E3192]",
   },
   user_administrator: {
     value: "user_administrator",
@@ -42,7 +39,6 @@ export const ROLES = {
     icon: UserRoundCog,
     badgeIcon: UserRoundCog,
     badgeClass: "border-[#CDE6DC] bg-[#EEF8F3] text-[#1E6B4B]",
-    iconClass: "bg-[#EEF8F3] text-[#1E6B4B]",
   },
 };
 
