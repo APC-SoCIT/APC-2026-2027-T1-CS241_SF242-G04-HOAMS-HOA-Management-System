@@ -28,6 +28,26 @@ def get_user_privilege_rank(user) -> int:
     return max(ranks, default=0)
 
 
+def resolve_target_user(obj):
+    """Return the User an object belongs to, or None if it cannot be resolved."""
+    if isinstance(obj, User):
+        return obj
+
+    related_user = getattr(obj, "user", None)
+    if isinstance(related_user, User):
+        return related_user
+
+    owner = getattr(obj, "owner", None)
+    if isinstance(owner, User):
+        return owner
+    if owner is not None:
+        owner_user = getattr(owner, "user", None)
+        if isinstance(owner_user, User):
+            return owner_user
+
+    return None
+
+
 class RequireHigherPrivilege(BasePermission):
     """
     Grants permission ONLY if request.user has a strictly HIGHER privilege 
@@ -40,23 +60,14 @@ class RequireHigherPrivilege(BasePermission):
         return bool(request.user and request.user.is_authenticated)
 
     def has_object_permission(self, request, view, obj):
-        actor_rank = get_user_privilege_rank(request.user)
-        
-        # 1. Resolve the target user object
-        if isinstance(obj, User):
-            target_user = obj
-        else:
-            # Handle related objects (e.g., Profile, UserTask, etc.)
-            target_user = getattr(obj, 'user', None) or getattr(obj, 'owner', None)
-
-        if not target_user:
+        target_user = resolve_target_user(obj)
+        if target_user is None:
             return False
 
+        actor_rank = get_user_privilege_rank(request.user)
         target_rank = get_user_privilege_rank(target_user)
 
-        # 2. Strict inequality check
-        # Returns True only if Actor > Target
-        # Returns False if Actor == Target (Equal) or Actor < Target (Lower)
+        # Strictly higher only: equal rank (including self) is denied.
         return actor_rank > target_rank
 
 
@@ -105,15 +116,24 @@ class IsUserAdministratorRole(BasePermission):
 
 
 class IsSelfRole(BasePermission):
-    """A user may act on their own account based on role.
+    """Allows a user to act only on their own account (or a record linked to it).
 
-    Allows a user to act on their own account if they have the specified role.
-    Use this instead of combining role checks with OR/AND logic.
+    The target's user id is obj.pk for a User, or obj.user_id for objects that
+    carry it (e.g. Resident). Any other object is denied.
     """
 
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated)
+
     def has_object_permission(self, request, view, obj):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and obj.id == request.user.id
-        )
+        if not (request.user and request.user.is_authenticated):
+            return False
+
+        if isinstance(obj, User):
+            target_user_id = obj.pk
+        elif hasattr(obj, "user_id"):
+            target_user_id = obj.user_id
+        else:
+            return False
+
+        return target_user_id == request.user.pk
