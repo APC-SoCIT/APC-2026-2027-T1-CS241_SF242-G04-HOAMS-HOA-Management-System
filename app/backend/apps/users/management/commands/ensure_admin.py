@@ -1,9 +1,17 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from django.core.exceptions import ValidationError
 import os
 
 from decouple import config
+
+from apps.common.validators import (
+    validate_email_address,
+    validate_middle_initial,
+    validate_person_name,
+)
 
 User = get_user_model()
 
@@ -38,6 +46,27 @@ class Command(BaseCommand):
                     f"User Administrator already exists: {existing_admin.email}"
                 )
             )
+            return
+
+        # Apply the same rules as the API so the DB CHECK constraints are never
+        # the first thing to reject these values.
+        checks = [
+            ("USER_ADMIN_EMAIL", admin_email, validate_email_address),
+            ("USER_ADMIN_PASSWORD", admin_password, validate_password),
+            ("USER_ADMIN_FNAME", admin_first_name, validate_person_name),
+            ("USER_ADMIN_LNAME", admin_last_name, validate_person_name),
+        ]
+        if admin_middle_initial:  # optional
+            checks.append(("USER_ADMIN_MI", admin_middle_initial, validate_middle_initial))
+
+        problems = []
+        for env_name, value, validator in checks:
+            try:
+                validator(value)
+            except ValidationError as exc:
+                problems.extend(f"  {env_name}: {message}" for message in exc.messages)
+        if problems:
+            self.stderr.write("ERROR: cannot create the User Administrator:\n" + "\n".join(problems))
             return
 
         # Create the User Administrator

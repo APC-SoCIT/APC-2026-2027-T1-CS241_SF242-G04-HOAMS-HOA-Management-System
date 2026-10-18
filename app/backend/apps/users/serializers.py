@@ -1,7 +1,9 @@
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 
+from apps.common.fields import EmailAddressField, MiddleInitialField, NameField, PasswordField, PhoneNumberField
 from apps.users.models import User, UserRole
+from apps.users.selectors import get_user_by_email
 from apps.users.services import create_staff_account
 from apps.residents.models import Resident
 
@@ -24,11 +26,23 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class StaffAccountCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
+    email = EmailAddressField()
+    password = PasswordField()
+    first_name = NameField()
+    middle_initial = MiddleInitialField()  # optional
+    last_name = NameField()
+    phone = PhoneNumberField()  # optional
 
     class Meta:
         model = User
         fields = ["email", "password", "first_name", "middle_initial", "last_name", "phone"]
+
+    def validate_email(self, value):
+        # Declaring `email` explicitly drops the auto-generated UniqueValidator,
+        # so check here (case-insensitively, like the rest of the codebase).
+        if get_user_by_email(email=value) is not None:
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
 
     def create(self, validated_data):
         return create_staff_account(**validated_data)
@@ -36,7 +50,9 @@ class StaffAccountCreateSerializer(serializers.ModelSerializer):
 
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    password = serializers.CharField(write_only=True)
+    # Format rules are not applied at login (older accounts must still work),
+    # but whitespace must not be trimmed or it would differ from what was registered.
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
 
     def validate(self, attrs):
         user = authenticate(
@@ -53,9 +69,14 @@ class LoginSerializer(serializers.Serializer):
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):
+    first_name = NameField()
+    last_name = NameField()
+    middle_initial = MiddleInitialField()
+    phone = PhoneNumberField()
+
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "phone"]
+        fields = ["first_name", "last_name", "middle_initial", "phone"]
 
 
 class RoleUpdateSerializer(serializers.Serializer):

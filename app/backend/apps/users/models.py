@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 
+from apps.common.constraints import personal_info_constraints
+from apps.common.validators import MIDDLE_INITIAL_MAX_LENGTH, NAME_MAX_LENGTH, PHONE_MAX_LENGTH
 from apps.users.managers import UserManager
 
 
@@ -24,10 +26,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     Role = UserRole
 
     email = models.EmailField(unique=True)
-    first_name = models.CharField(max_length=150)
-    last_name = models.CharField(max_length=150)
-    middle_initial = models.CharField(max_length=4, blank=True)
-    phone = models.CharField(max_length=30, blank=True)
+    first_name = models.CharField(max_length=NAME_MAX_LENGTH)
+    last_name = models.CharField(max_length=NAME_MAX_LENGTH)
+    middle_initial = models.CharField(max_length=MIDDLE_INITIAL_MAX_LENGTH, blank=True)
+    phone = models.CharField(max_length=PHONE_MAX_LENGTH, blank=True)
 
     status = models.CharField(max_length=20, choices=UserStatus.choices, default=UserStatus.ACTIVE)
     updated_at = models.DateTimeField(auto_now=True)
@@ -36,12 +38,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = []
+    REQUIRED_FIELDS = ["first_name", "last_name"]
 
     STAFF_ROLES = {UserRole.ADMINISTRATIVE_STAFF, UserRole.BOARD_MEMBER, UserRole.USER_ADMINISTRATOR}
 
     class Meta:
         db_table = "users"
+        constraints = personal_info_constraints()
 
     def __str__(self):
         return self.email
