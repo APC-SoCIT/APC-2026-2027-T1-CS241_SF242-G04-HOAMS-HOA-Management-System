@@ -160,12 +160,21 @@ DATABASES = {
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
+# Policy: 8-64 characters, at least one uppercase letter, one lowercase letter
+# and one number, plus Django's similarity, common and numeric checks. Anything
+# that validates passwords (the API, createsuperuser, changepassword, the
+# admin's forms) runs this list, so it is the one place the policy lives.
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 8},
+    },
+    {
+        # Composition rules + max length (64 by default); see apps/common/validators.py.
+        'NAME': 'apps.common.validators.PasswordPolicyValidator',
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
