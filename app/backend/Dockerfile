@@ -37,10 +37,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /install /usr/local
 COPY . /app/
 
+# Strip Windows CRLF so the shell script runs, then make it executable
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && \
+    chmod +x /app/docker-entrypoint.sh
+
 RUN adduser --disabled-password --gecos "" django-user && \
     chown -R django-user:django-user /app
 
 USER django-user
 
-# Starts Gunicorn on Render's assigned $PORT
-CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 3 --timeout 120 config.wsgi:application"]
+# Migrates, ensures the admin exists, then starts Gunicorn on Render's $PORT
+CMD ["sh", "/app/docker-entrypoint.sh"]
