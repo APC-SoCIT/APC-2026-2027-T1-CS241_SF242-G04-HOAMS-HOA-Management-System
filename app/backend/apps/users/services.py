@@ -1,8 +1,13 @@
+import secrets
+from datetime import timedelta
 from typing import List, Union
+
+from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.users.models import User, UserRole, UserStatus, RESIDENT_ROLES, STAFF_ROLES, UserRoleAssignment
+from apps.users.models import AuthToken, User, UserRole, UserStatus, RESIDENT_ROLES, STAFF_ROLES, UserRoleAssignment
 from apps.residents.models import Resident
 
 
@@ -79,7 +84,34 @@ def assign_roles(*, user: User, roles: List[Union[str, UserRole]]) -> User:
 def deactivate_user(*, user: User) -> User:
     """Soft-deletes by marking the account inactive rather than removing the row,
     since users are referenced by residents, concern_tickets, announcements, and
-    documents elsewhere in the schema. `is_active` is derived from `status`."""
+    documents elsewhere in the schema. `is_active` is derived from `status`.
+    All of the user's auth tokens are revoked."""
     user.status = UserStatus.INACTIVE
     user.save(update_fields=["status", "updated_at"])
+    revoke_all_auth_tokens(user)
     return user
+
+
+@transaction.atomic
+def issue_auth_token(user: User):
+    """Create a new token for this login. Returns (raw_key, token).
+    The raw key is never stored; only its SHA-256 hash is."""
+    now = timezone.now()
+    AuthToken.objects.filter(user=user, expires_at__lte=now).delete()
+    raw_key = secrets.token_urlsafe(32)
+    token = AuthToken.objects.create(
+        user=user,
+        key_hash=AuthToken.hash_key(raw_key),
+        expires_at=now + timedelta(seconds=settings.AUTH_TOKEN_TTL_SECONDS),
+    )
+    return raw_key, token
+
+
+def revoke_auth_token(token: AuthToken) -> None:
+    """Revoke a single token (one device)."""
+    AuthToken.objects.filter(pk=token.pk).delete()
+
+
+def revoke_all_auth_tokens(user: User) -> None:
+    """Revoke every token of the user (all devices)."""
+    AuthToken.objects.filter(user=user).delete()

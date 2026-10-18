@@ -1,6 +1,5 @@
 from django.conf import settings
 from rest_framework import generics, permissions, status
-from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db.models import prefetch_related_objects
@@ -21,7 +20,13 @@ from apps.users.serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
-from apps.users.services import assign_roles, deactivate_user, update_user
+from apps.users.services import (
+    assign_roles,
+    deactivate_user,
+    issue_auth_token,
+    revoke_auth_token,
+    update_user,
+)
 
 
 class StaffAccountCreateView(generics.CreateAPIView):
@@ -48,8 +53,8 @@ class LoginView(APIView):
         # 1. Fetch related roles for the existing user instance (1 query instead of 2)
         prefetch_related_objects([user], "role_assignments")
 
-        # 2. Retrieve or create the authentication token
-        token, _ = Token.objects.get_or_create(user=user)
+        # 2. Issue a NEW token for this login (other devices keep their own)
+        raw_key, _token = issue_auth_token(user)
 
         # 3. Construct JSON response payload
         response = Response({
@@ -62,11 +67,11 @@ class LoginView(APIView):
         # 4. Set HttpOnly cookie
         response.set_cookie(
             key="auth_token",
-            value=token.key,
+            value=raw_key,
             httponly=True,                          # Prevents JavaScript reading (XSS protection)
             secure=is_https,                        # HTTPS only in production
-            samesite="None" if is_https else "Lax", # Prevents CSRF on cross-site requests
-            max_age=60 * 60 * 24 * 7,               # Cookie lifetime in seconds (7 days)
+            samesite="None" if is_https else "Lax", # Cross-site sends are gated by the Origin check
+            max_age=settings.AUTH_TOKEN_TTL_SECONDS,
         )
         return response
 
@@ -75,22 +80,25 @@ class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        # 1. Safely delete token from database (prevents AttributeError if token is missing)
-        if hasattr(request.user, "auth_token"):
-            request.user.auth_token.delete()
+        # 1. Revoke only this device's token (request.auth is the AuthToken)
+        if request.auth is not None:
+            revoke_auth_token(request.auth)
 
         # 2. Instantiate response FIRST
         response = Response({"message": "Logout successful"})
 
         is_https = request.is_secure() or request.headers.get("X-Forwarded-Proto") == "https"
 
-        # 3. Attach delete_cookie to the response instance
-        response.delete_cookie(
+        # 3. Expire the cookie with the same attributes used at login
+        response.set_cookie(
             key="auth_token",
-            samesite="None" if is_https else "Lax",
+            value="",
+            max_age=0,
+            expires="Thu, 01 Jan 1970 00:00:00 GMT",
+            path="/",
             secure=is_https,
             httponly=True,
-            path="/",  # Ensures cookie is cleared across all endpoints
+            samesite="None" if is_https else "Lax",
         )
 
         return response

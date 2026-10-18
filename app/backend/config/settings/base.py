@@ -68,7 +68,6 @@ INSTALLED_APPS = [
 
     'corsheaders',
     'rest_framework',
-    'rest_framework.authtoken',
     'apps.common',
     'apps.users',
     'apps.properties',
@@ -77,6 +76,9 @@ INSTALLED_APPS = [
 ]
 
 AUTH_USER_MODEL = "users.User"
+
+# Lifetime of login tokens (also used as the auth cookie's max_age). Default: 7 days.
+AUTH_TOKEN_TTL_SECONDS = config("AUTH_TOKEN_TTL_SECONDS", default=60 * 60 * 24 * 7, cast=int)
 
 SUPABASE_S3_ENDPOINT_URL = config("SUPABASE_S3_ENDPOINT_URL")
 SUPABASE_S3_REGION = config("SUPABASE_S3_REGION")
