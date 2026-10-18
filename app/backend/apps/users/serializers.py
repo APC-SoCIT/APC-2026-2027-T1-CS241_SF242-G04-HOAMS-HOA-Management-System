@@ -54,15 +54,26 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
     def validate(self, attrs):
+        email = attrs["email"].strip().lower()
+        password = attrs["password"]
+
         user = authenticate(
             request=self.context.get("request"),
-            username=attrs["email"],
-            password=attrs["password"],
+            username=email,
+            password=password,
         )
-        if not user:
+        if user is None:
+            # ModelBackend returns None for inactive users, so check separately.
+            # Only reveal "not active" when the password is correct.
+            candidate = get_user_by_email(email=email)
+            if (
+                candidate is not None
+                and not candidate.is_active
+                and candidate.check_password(password)
+            ):
+                raise serializers.ValidationError("This account is not active.")
             raise serializers.ValidationError("Invalid email or password.")
-        if not user.is_active:
-            raise serializers.ValidationError("This account is not active.")
+
         attrs["user"] = user
         return attrs
 
