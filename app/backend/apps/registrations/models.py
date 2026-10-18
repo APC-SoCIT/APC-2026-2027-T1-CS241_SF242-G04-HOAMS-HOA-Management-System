@@ -25,11 +25,6 @@ class ApplicationStatus(models.TextChoices):
     REJECTED = "rejected", "Rejected"
 
 
-def id_document_upload_to(instance, filename):
-    ext = Path(filename).suffix.lower()
-    return f"registrations/id_documents/{uuid.uuid4().hex}{ext}"
-
-
 class RegistrationApplication(models.Model):
     reference_no = models.CharField(
         max_length=20,
