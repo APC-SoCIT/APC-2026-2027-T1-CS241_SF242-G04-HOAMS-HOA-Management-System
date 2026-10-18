@@ -62,15 +62,15 @@ def assign_roles(*, user: User, roles: List[Union[str, UserRole]]) -> User:
             {"roles": "Cannot assign a resident role to a user without a profile in the residents table."}
         )
 
-    # Clear previous role assignments to sync with the updated role list
-    UserRoleAssignment.objects.filter(user=user).delete()
+    # Replace only non-administrator assignments; user_administrator is never deleted here
+    UserRoleAssignment.objects.filter(user=user).exclude(
+        role=UserRole.USER_ADMINISTRATOR
+    ).delete()
 
-    # Bulk create new role assignments
-    new_assignments = [
-        UserRoleAssignment(user=user, role=role)
-        for role in set(target_roles)
-    ]
-    UserRoleAssignment.objects.bulk_create(new_assignments)
+    UserRoleAssignment.objects.bulk_create(
+        [UserRoleAssignment(user=user, role=role) for role in set(target_roles)],
+        ignore_conflicts=True,
+    )
 
     return user
 
@@ -79,8 +79,7 @@ def assign_roles(*, user: User, roles: List[Union[str, UserRole]]) -> User:
 def deactivate_user(*, user: User) -> User:
     """Soft-deletes by marking the account inactive rather than removing the row,
     since users are referenced by residents, concern_tickets, announcements, and
-    documents elsewhere in the schema."""
+    documents elsewhere in the schema. `is_active` is derived from `status`."""
     user.status = UserStatus.INACTIVE
-    user.is_active = False
-    user.save(update_fields=["status", "is_active", "updated_at"])
+    user.save(update_fields=["status", "updated_at"])
     return user
