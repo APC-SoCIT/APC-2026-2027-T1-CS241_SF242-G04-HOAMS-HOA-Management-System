@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.db import models
-from django.utils import timezone
 
 from apps.common.storage import get_resident_id_storage, id_document_upload_to
 
