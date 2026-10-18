@@ -115,6 +115,13 @@ def revoke_auth_token(token: AuthToken) -> None:
     AuthToken.objects.filter(pk=token.pk).delete()
 
 
+def revoke_auth_token_by_key(raw_key: str) -> None:
+    """Revoke the token matching this raw key. Unknown/stale keys are ignored."""
+    if not raw_key:
+        return
+    AuthToken.objects.filter(key_hash=AuthToken.hash_key(raw_key)).delete()
+
+
 def revoke_all_auth_tokens(user: User) -> None:
     """Revoke every token of the user (all devices)."""
     AuthToken.objects.filter(user=user).delete()
