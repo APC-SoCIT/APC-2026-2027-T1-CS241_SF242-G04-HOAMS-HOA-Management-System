@@ -1,8 +1,8 @@
-from django.contrib.auth import password_validation
 from django.core.validators import FileExtensionValidator
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
+from apps.common.fields import EmailAddressField, MiddleInitialField, NameField, PasswordField, PhoneNumberField
 from apps.properties.models import Property
 from apps.registrations.models import RegistrationApplication
 from apps.registrations.selectors import list_claimable_properties, pending_application_exists
@@ -18,14 +18,12 @@ class ClaimablePropertySerializer(serializers.ModelSerializer):
 
 
 class ApplicationSubmitSerializer(serializers.Serializer):
-    first_name = serializers.CharField(max_length=150)
-    last_name = serializers.CharField(max_length=150)
-    middle_initial = serializers.CharField(max_length=4)
-    email = serializers.EmailField()
-    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
-    password = serializers.CharField(
-        write_only=True, min_length=8, style={"input_type": "password"}
-    )
+    first_name = NameField()
+    last_name = NameField()
+    middle_initial = MiddleInitialField()  # optional
+    email = EmailAddressField()
+    phone = PhoneNumberField()  # optional
+    password = PasswordField()
     # Only units without an owner are valid choices.
     unit = serializers.PrimaryKeyRelatedField(queryset=list_claimable_properties())
     # ImageField makes Pillow open the file, so a renamed .exe fails here.
@@ -38,10 +36,6 @@ class ApplicationSubmitSerializer(serializers.Serializer):
             raise serializers.ValidationError("An account with this email already exists.")
         if pending_application_exists(email=value):
             raise serializers.ValidationError("An application for this email is already pending review.")
-        return value
-
-    def validate_password(self, value):
-        password_validation.validate_password(value)  # runs AUTH_PASSWORD_VALIDATORS
         return value
 
     def validate_id_document(self, value):

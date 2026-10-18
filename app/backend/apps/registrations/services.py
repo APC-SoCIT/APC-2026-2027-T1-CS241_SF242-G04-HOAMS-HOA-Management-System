@@ -18,7 +18,7 @@ def _ensure_pending(application: RegistrationApplication) -> None:
 
 @transaction.atomic
 def submit_application(
-    *, first_name, last_name, middle_initial, email, password, unit, id_document, phone=""
+    *, first_name, last_name, email, password, unit, id_document, middle_initial="", phone=""
 ) -> RegistrationApplication:
     try:
         return RegistrationApplication.objects.create(
