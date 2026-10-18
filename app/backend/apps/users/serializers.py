@@ -5,7 +5,6 @@ from apps.common.fields import EmailAddressField, MiddleInitialField, NameField,
 from apps.users.models import User, UserRole
 from apps.users.selectors import get_user_by_email
 from apps.users.services import create_staff_account
-from apps.residents.models import Resident
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -104,18 +103,7 @@ class RoleUpdateSerializer(serializers.Serializer):
                 "A user cannot simultaneously be both a Board Member and Administrative Staff."
             )
 
-        # 3. Prevent assigning Resident role if user lacks a row in the residents table
-        resident_role_values = {UserRole.RESIDENT, "resident"}
-        has_resident = bool(roles_set.intersection(resident_role_values))
-
-        if has_resident:
-            # Gets target user from serializer instance or context
-            user = self.instance or self.context.get("user")
-            if user and not Resident.objects.filter(user=user).exists():
-                raise serializers.ValidationError(
-                    "Cannot assign a resident role to a user without a profile in the residents table."
-                )
-
+        # The resident-profile requirement is enforced in services.assign_roles (400 on "roles").
         return list(roles_set)
 
     def save(self, **kwargs):
