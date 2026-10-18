@@ -77,6 +77,9 @@ def assign_roles(*, user: User, roles: List[Union[str, UserRole]]) -> User:
         ignore_conflicts=True,
     )
 
+    # Drop cached roles/prefetch so the response reflects the new assignments
+    user.refresh_role_cache()
+
     return user
 
 

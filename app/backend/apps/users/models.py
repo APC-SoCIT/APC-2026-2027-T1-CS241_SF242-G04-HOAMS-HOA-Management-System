@@ -64,9 +64,23 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_staff(self) -> bool:
-        return self.role_assignments.filter(
-            role__in=self.STAFF_ROLES
-        ).exists()
+        return bool(self.get_role_set() & self.STAFF_ROLES)
+
+    def get_role_set(self) -> frozenset:
+        """Role strings for this user, computed once per instance.
+        Uses a role_assignments prefetch if present."""
+        cached = self.__dict__.get("_role_set_cache")
+        if cached is None:
+            cached = frozenset(a.role for a in self.role_assignments.all())
+            self._role_set_cache = cached
+        return cached
+
+    def refresh_role_cache(self) -> None:
+        """Drop the cached role set and the role_assignments prefetch cache."""
+        self.__dict__.pop("_role_set_cache", None)
+        prefetched = getattr(self, "_prefetched_objects_cache", None)
+        if prefetched:
+            prefetched.pop("role_assignments", None)
 
     @property
     def is_active(self) -> bool:

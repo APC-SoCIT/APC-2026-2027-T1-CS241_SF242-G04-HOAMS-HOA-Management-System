@@ -15,17 +15,16 @@ def get_user_privilege_rank(user) -> int:
     """Returns the highest numerical rank for a given user."""
     if not user or not user.is_authenticated:
         return 0
-    
+
     # Superusers bypass standard role limits
     if user.is_superuser:
         return float('inf')  # Always highest
 
-    # Fetch all assigned roles for the user
-    user_roles = user.role_assignments.values_list('role', flat=True)
-    
-    # Return the maximum rank among their assigned roles
-    ranks = [ROLE_RANKS.get(role, 0) for role in user_roles]
-    return max(ranks, default=0)
+    return max((ROLE_RANKS.get(role, 0) for role in user.get_role_set()), default=0)
+
+
+def _has_role(user, role) -> bool:
+    return bool(user and user.is_authenticated and role in user.get_role_set())
 
 
 def resolve_target_user(obj):
@@ -75,44 +74,28 @@ class IsResidentRole(BasePermission):
     """Allows access only to accounts with the resident role."""
 
     def has_permission(self, request, view):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and request.user.role_assignments.filter(role=UserRole.RESIDENT).exists()
-        )
+        return _has_role(request.user, UserRole.RESIDENT)
 
 
 class IsBoardMemberRole(BasePermission):
     """Allows access only to accounts with the board_member role."""
 
     def has_permission(self, request, view):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and request.user.role_assignments.filter(role=UserRole.BOARD_MEMBER).exists()
-        )
+        return _has_role(request.user, UserRole.BOARD_MEMBER)
 
 
 class IsAdministrativeStaffRole(BasePermission):
     """Allows access only to accounts with the administrative_staff role."""
 
     def has_permission(self, request, view):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and request.user.role_assignments.filter(role=UserRole.ADMINISTRATIVE_STAFF).exists()
-        )
+        return _has_role(request.user, UserRole.ADMINISTRATIVE_STAFF)
 
 
 class IsUserAdministratorRole(BasePermission):
     """Allows access only to accounts with the user_administrator role."""
 
     def has_permission(self, request, view):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and request.user.role_assignments.filter(role=UserRole.USER_ADMINISTRATOR).exists()
-        )
+        return _has_role(request.user, UserRole.USER_ADMINISTRATOR)
 
 
 class IsSelfRole(BasePermission):
