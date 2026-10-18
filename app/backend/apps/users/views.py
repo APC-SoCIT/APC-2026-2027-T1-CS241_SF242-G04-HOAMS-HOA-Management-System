@@ -135,7 +135,7 @@ class UserDetailView(generics.RetrieveAPIView):
 
 
 class UserUpdateView(APIView):
-    permission_classes = [permissions.IsAuthenticated, RequireHigherPrivilege]
+    permission_classes = [permissions.IsAuthenticated, IsSelfRole | RequireHigherPrivilege]
 
     def patch(self, request, pk):
         user = get_user_by_id(user_id=pk)
@@ -151,12 +151,12 @@ class RoleUpdateView(APIView):
 
     def patch(self, request, pk):
         user = get_user_by_id(user_id=pk)
+        self.check_object_permissions(request, user)
         serializer = RoleUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
-        # Pass the validated list of roles to your service/utility function
+
         user = assign_roles(user=user, roles=serializer.validated_data["roles"])
-        
+
         return Response(UserSerializer(user).data)
 
 
@@ -165,5 +165,7 @@ class UserDeleteView(APIView):
 
     def delete(self, request, pk):
         user = get_user_by_id(user_id=pk)
+        self.check_object_permissions(request, user)
         deactivate_user(user=user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
