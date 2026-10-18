@@ -198,9 +198,12 @@ CACHES = {
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
 # Policy: 8-64 characters, at least one uppercase letter, one lowercase letter
-# and one number, plus Django's similarity, common and numeric checks. Anything
-# that validates passwords (the API, createsuperuser, changepassword, the
-# admin's forms) runs this list, so it is the one place the policy lives.
+# and one number, plus Django's similarity, common and numeric checks. The list
+# is the one place the policy lives. The API's PasswordField calls
+# validate_password(value) without a user, so UserAttributeSimilarityValidator
+# does nothing there; it only takes effect on the admin add/password-change
+# forms and the createsuperuser/changepassword commands, which pass the user.
+# The other validators apply on every path.
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
