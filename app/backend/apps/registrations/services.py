@@ -66,6 +66,9 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
     user.password = application.password
     user.save(update_fields=["password", "updated_at"])
 
+    # The hash now lives on the user; don't keep a second copy. The ID file stays: the Resident uses it.
+    application.password = make_password(None)
+
     resident = Resident.objects.create(
         user=user,
         registration_application=application,
@@ -79,7 +82,7 @@ def approve_application(*, application_id: int, reviewer: User) -> RegistrationA
     application.status = ApplicationStatus.APPROVED
     application.reviewed_by = reviewer
     application.reviewed_at = now
-    application.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+    application.save(update_fields=["status", "reviewed_by", "reviewed_at", "password"])
     return application
 
 
