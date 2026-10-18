@@ -7,7 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.users.models import AuthToken, User, UserRole, UserStatus, RESIDENT_ROLES, STAFF_ROLES, UserRoleAssignment
+from apps.users.models import AuthToken, User, UserRole, UserStatus, RESIDENT_ROLES, UserRoleAssignment
 from apps.residents.models import Resident
 
 

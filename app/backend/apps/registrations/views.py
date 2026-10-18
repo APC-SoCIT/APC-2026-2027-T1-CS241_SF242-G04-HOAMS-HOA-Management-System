@@ -23,12 +23,7 @@ from apps.registrations.services import (
     reject_application,
     submit_application,
 )
-from apps.users.permissions import (
-    RequireHigherPrivilege,
-    IsBoardMemberRole,
-    IsAdministrativeStaffRole,
-    IsUserAdministratorRole
-)
+from apps.users.permissions import IsBoardMemberRole, IsAdministrativeStaffRole
 
 audit_logger = logging.getLogger("audit")
 
