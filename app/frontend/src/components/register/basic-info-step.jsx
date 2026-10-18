@@ -1,0 +1,188 @@
+import { useState, useEffect } from "react";
+import Field from "../ui/field.jsx";
+import { getClaimableUnits } from "../../api/registrations.js";
+import { isBasicInfoValid } from "../../utils/registration.js";
+
+function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "" }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Filter options based on block_and_lot query
+  const filteredOptions = options.filter((unit) =>
+    (unit.block_and_lot || "").toLowerCase().includes((displayValue || "").toLowerCase())
+  );
+
+  return (
+    <div className={`relative ${className}`}>
+      {label && (
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
+          {label}
+        </label>
+      )}
+
+      <input
+        type="text"
+        value={displayValue}
+        placeholder={placeholder}
+        onChange={(e) => {
+          onSelectUnit({ id: null, block_and_lot: e.target.value });
+          setIsOpen(true);
+        }}
+        onFocus={() => setIsOpen(true)}
+        onBlur={() => setIsOpen(false)}
+        className="w-full rounded-2xl border border-[#2E3192]/20 bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
+      />
+
+      {isOpen && filteredOptions.length > 0 && (
+        <ul className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-gray-100 bg-white py-1 shadow-lg shadow-black/5">
+          {filteredOptions.map((unit) => (
+            <li
+              key={unit.id}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onSelectUnit(unit);
+                setIsOpen(false);
+              }}
+              className="cursor-pointer px-4 py-2.5 text-sm text-[#1A1A2E] transition-colors hover:bg-[#2E3192]/5"
+            >
+              {unit.block_and_lot}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }) {
+  const [units, setUnits] = useState([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const claimableUnits = await getClaimableUnits();
+        if (Array.isArray(claimableUnits)) {
+          setUnits(claimableUnits);
+        }
+      } catch (err) {
+        console.error("Failed to load claimable units:", err);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleUnitSelect = (selectedUnit) => {
+    setData({
+      ...data,
+      unitId: selectedUnit.id,
+      blockLot: selectedUnit.block_and_lot,
+    });
+  };
+
+  const isStepValid = isBasicInfoValid(data);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (isStepValid) onNext();
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+      <div>
+        <h2 className="mb-5 text-lg font-bold text-[#1A1A2E]">Personal Info</h2>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <Field
+              className="min-w-0 flex-1"
+              label="First Name"
+              value={data.firstName}
+              placeholder="e.g. Juan"
+              onChange={(v) => setData({ ...data, firstName: v })}
+            />
+            <Field
+              className="min-w-0 flex-1"
+              label="Last Name"
+              value={data.lastName}
+              placeholder="e.g. Dela Cruz"
+              onChange={(v) => setData({ ...data, lastName: v })}
+            />
+          </div>
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <Field
+              className="w-full sm:w-32"
+              label="M.I."
+              value={data.middleInitial}
+              placeholder="e.g. A"
+              onChange={(v) => setData({ ...data, middleInitial: v })}
+            />
+            <SearchDropdownField
+              className="min-w-0 flex-1"
+              label="Block & Lot No."
+              displayValue={data.blockLot}
+              placeholder="Select your property unit"
+              onSelectUnit={handleUnitSelect}
+              options={units}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="h-px w-full bg-[#2E3192]/10" />
+
+      <div>
+        <h2 className="mb-5 text-lg font-bold text-[#1A1A2E]">Contact Info</h2>
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <Field
+            className="min-w-0 flex-1"
+            type="email"
+            label="Email Address"
+            value={data.email}
+            placeholder="name@example.com"
+            onChange={(v) => setData({ ...data, email: v })}
+          />
+          <Field
+            className="min-w-0 flex-1"
+            type="tel"
+            label="Phone Number"
+            value={data.phone}
+            placeholder="0912 345 6789"
+            onChange={(v) => setData({ ...data, phone: v })}
+          />
+        </div>
+      </div>
+
+      <div className="mt-2 flex flex-col-reverse items-center justify-between gap-4 sm:flex-row sm:gap-6">
+        <div className="flex flex-col items-start gap-1">
+          <button
+            type="button"
+            onClick={onGoToLogin}
+            className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
+          >
+            Already have an account?{" "}
+            <span className="font-bold text-[#2E3192] underline underline-offset-2">
+              Login here
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onGoToCheckStatus}
+            className="text-xs font-medium text-[#1A1A2E]/70 hover:text-[#1A1A2E]"
+          >
+            Already registered an account?{" "}
+            <span className="font-bold text-[#2E3192] underline underline-offset-2">
+              Check status here
+            </span>
+          </button>
+        </div>
+
+        <button
+          type="submit"
+          disabled={!isStepValid}
+          className="w-full rounded-2xl bg-[#2E3192] px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-[#1F2266] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 sm:w-auto"
+        >
+          Next Step
+        </button>
+      </div>
+    </form>
+  );
+}
