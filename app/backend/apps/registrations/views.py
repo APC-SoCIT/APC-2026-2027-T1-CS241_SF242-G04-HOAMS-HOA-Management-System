@@ -1,6 +1,7 @@
 from django.http import FileResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import NotFound
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -40,10 +41,7 @@ class ApplicationByReferenceView(APIView):
             serializer = ApplicationReceiptSerializer(application)
             return Response(serializer.data)
         except RegistrationApplication.DoesNotExist:
-            return Response(
-                {"error": "Application not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise NotFound("Application not found.") from None
 
 
 class ClaimableUnitListView(generics.ListAPIView):
@@ -129,10 +127,7 @@ class SecureApplicationDocumentView(APIView):
         application = get_object_or_404(RegistrationApplication, pk=pk)
 
         if not application.id_document:
-            return Response(
-                {"detail": "No document associated with this application."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise NotFound("Application not found.") from None
 
         # 2. Generate short-lived signed URL (e.g. 60 seconds)
         file_storage = application.id_document.storage
