@@ -2,6 +2,7 @@ import hashlib
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
+from django.db.models.functions import Lower
 
 from apps.common.constraints import personal_info_constraints
 from apps.common.validators import MIDDLE_INITIAL_MAX_LENGTH, NAME_MAX_LENGTH, PHONE_MAX_LENGTH
@@ -46,8 +47,18 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         db_table = "users"
-        constraints = personal_info_constraints()
+        constraints = [
+            *personal_info_constraints(),
+            models.UniqueConstraint(
+                Lower("email"),
+                name="users_user_email_ci_unique",
+                violation_error_message="An account with this email already exists.",
+            ),
+        ]
 
+    def clean(self):
+        super().clean()
+        self.email = type(self).objects.normalize_email(self.email)
     def __str__(self):
         return self.email
 

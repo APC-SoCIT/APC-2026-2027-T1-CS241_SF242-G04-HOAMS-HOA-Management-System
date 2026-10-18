@@ -53,6 +53,8 @@ class EmailAddressField(serializers.CharField):
     """
     Deliberately a CharField, not serializers.EmailField: DRF's EmailField adds
     its own validator on top of ours and would report the same error twice.
+
+    The returned value is stripped and lower-cased (the stored form).
     """
 
     default_validators = [validators.validate_email_address]
@@ -60,6 +62,9 @@ class EmailAddressField(serializers.CharField):
     def __init__(self, **kwargs):
         kwargs.setdefault("max_length", validators.EMAIL_MAX_LENGTH)
         super().__init__(**kwargs)
+
+    def to_internal_value(self, data):
+        return super().to_internal_value(data).strip().lower()
 
 
 class PasswordField(serializers.CharField):
