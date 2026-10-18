@@ -22,3 +22,11 @@ CORS_ALLOWED_ORIGINS = load_origins(  # noqa: F405
 CSRF_TRUSTED_ORIGINS = load_origins(  # noqa: F405
     "CSRF_TRUSTED_ORIGINS", default=DEV_FRONTEND_ORIGINS
 )
+
+# base.py derives these from the DEBUG env default (False), before the override
+# above, so recompute them with the dev DEBUG. Plain http://localhost needs
+# non-Secure cookies; SameSite stays "Lax" (base default).
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+AUTH_COOKIE_SECURE = config("AUTH_COOKIE_SECURE", default=False, cast=bool)
+validate_auth_cookie_settings(AUTH_COOKIE_SAMESITE, AUTH_COOKIE_SECURE)  # noqa: F405

@@ -56,6 +56,22 @@ def load_origins(name, default=""):
     return clean_origins(name, entries)
 
 
+AUTH_COOKIE_SAMESITE_CHOICES = ("Lax", "Strict", "None")
+
+
+def validate_auth_cookie_settings(samesite, secure):
+    """Fail fast on auth cookie combinations browsers would silently reject."""
+    if samesite not in AUTH_COOKIE_SAMESITE_CHOICES:
+        raise ImproperlyConfigured(
+            f"AUTH_COOKIE_SAMESITE must be one of {AUTH_COOKIE_SAMESITE_CHOICES}, got {samesite!r}."
+        )
+    if samesite == "None" and not secure:
+        raise ImproperlyConfigured(
+            "AUTH_COOKIE_SAMESITE=None requires AUTH_COOKIE_SECURE=True "
+            "(browsers reject SameSite=None cookies that are not Secure)."
+        )
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -79,6 +95,25 @@ AUTH_USER_MODEL = "users.User"
 
 # Lifetime of login tokens (also used as the auth cookie's max_age). Default: 7 days.
 AUTH_TOKEN_TTL_SECONDS = config("AUTH_TOKEN_TTL_SECONDS", default=60 * 60 * 24 * 7, cast=int)
+
+# "auth_token" cookie attributes. Login and logout both go through
+# apps.users.views.set_auth_cookie / clear_auth_cookie so they always match.
+# SameSite: "Lax" (default), "Strict" or "None". "None" is only needed when the
+# frontend and API are on different registrable domains, and requires Secure.
+AUTH_COOKIE_SAMESITE = config("AUTH_COOKIE_SAMESITE", default="Lax").strip().capitalize()
+# Leave unset for a host-only cookie, or e.g. ".example.com" to share it between subdomains.
+AUTH_COOKIE_DOMAIN = config("AUTH_COOKIE_DOMAIN", default="").strip() or None
+AUTH_COOKIE_SECURE = config("AUTH_COOKIE_SECURE", default=not DEBUG, cast=bool)
+
+# SECURITY: when True, login also returns {"token": <raw key>} in the JSON body,
+# for browsers that block third-party cookies (Safari). This weakens the HttpOnly
+# protection: the token becomes readable by JavaScript, so an XSS bug can steal it.
+# The better fix is to host the API on a subdomain of the frontend's registrable
+# domain (e.g. app.example.com + api.example.com, then AUTH_COOKIE_SAMESITE=Lax and
+# AUTH_COOKIE_DOMAIN=.example.com) or to proxy /api through the frontend domain.
+AUTH_RETURN_TOKEN_IN_BODY = config("AUTH_RETURN_TOKEN_IN_BODY", default=False, cast=bool)
+
+validate_auth_cookie_settings(AUTH_COOKIE_SAMESITE, AUTH_COOKIE_SECURE)
 
 SUPABASE_S3_ENDPOINT_URL = config("SUPABASE_S3_ENDPOINT_URL")
 SUPABASE_S3_REGION = config("SUPABASE_S3_REGION")
@@ -137,10 +172,11 @@ CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-csrftoken',
 ]
 
-SESSION_COOKIE_SAMESITE = 'None'
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SAMESITE = 'None'
-CSRF_COOKIE_SECURE = True
+# Django admin only uses sessions (same-site), so Lax is enough.
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SECURE = not DEBUG
 
 ROOT_URLCONF = 'config.urls'
 
