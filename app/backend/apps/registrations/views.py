@@ -1,9 +1,11 @@
-from django.http import FileResponse, HttpResponseRedirect
-from django.shortcuts import get_object_or_404
+import logging
+
+from django.http import FileResponse
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import NotFound
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from apps.common.throttling import ReferenceLookupThrottle, RegistrationSubmitThrottle
@@ -27,6 +29,8 @@ from apps.users.permissions import (
     IsAdministrativeStaffRole,
     IsUserAdministratorRole
 )
+
+audit_logger = logging.getLogger("audit")
 
 
 class ApplicationByReferenceView(APIView):
@@ -91,8 +95,22 @@ class ApplicationIdDocumentView(APIView):
 
     def get(self, request, pk):
         application = get_application(application_id=pk)
-        response = FileResponse(application.id_document.open("rb"))
+        if not application.id_document:
+            raise NotFound("No ID document on file.")
+        try:
+            file = application.id_document.open("rb")
+        except FileNotFoundError:
+            raise NotFound("No ID document on file.") from None
+
+        audit_logger.info(
+            "id_document_access staff_user_id=%s application_id=%s ip=%s",
+            request.user.pk,
+            application.pk,
+            BaseThrottle().get_ident(request),
+        )
+        response = FileResponse(file)
         response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
         return response
 
 
@@ -116,21 +134,3 @@ class ApplicationRejectView(APIView):
             reason=serializer.validated_data["reason"],
         )
         return Response(ApplicationSerializer(application, context={"request": request}).data)
-
-
-class SecureApplicationDocumentView(APIView):
-    permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
-
-    def get(self, request, pk):
-        # 1. Fetch application
-        application = get_object_or_404(RegistrationApplication, pk=pk)
-
-        if not application.id_document:
-            raise NotFound("Application not found.") from None
-
-        # 2. Generate short-lived signed URL (e.g. 60 seconds)
-        file_storage = application.id_document.storage
-        signed_url = file_storage.url(application.id_document.name, expire=60)
-
-        # 3. Redirect browser to Supabase CDN
-        return HttpResponseRedirect(signed_url)
