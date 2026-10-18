@@ -95,9 +95,21 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "EXCEPTION_HANDLER": "apps.common.exceptions.custom_exception_handler",
-    # "DEFAULT_THROTTLE_RATES": {
-    #     "registration_submit": "5/hour",
-    # },
+    "DEFAULT_THROTTLE_CLASSES": [
+        "apps.common.throttling.AnonThrottle",
+        "apps.common.throttling.UserThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "60/min",
+        "user": "300/min",
+        "login_ip": "20/min",
+        "login_email": "5/min",
+        "registration_submit": "5/hour",
+        "reference_lookup": "30/min",
+    },
+    # Number of trusted proxies in front of the app. Without it DRF trusts the
+    # whole X-Forwarded-For header, which a client can spoof to dodge limits.
+    "NUM_PROXIES": config("THROTTLE_NUM_PROXIES", default=1, cast=int),
 }
 
 MIDDLEWARE = [
@@ -165,6 +177,20 @@ DATABASES = {
             'sslmode': 'require',  # Supabase requires SSL connections
         },
     }
+}
+
+
+# Shared counters for rate limiting (Gunicorn runs several worker processes).
+# Django requires a "default" alias; it is declared exactly as Django's implicit default.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    },
+    "throttle": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "throttle_cache",
+        "OPTIONS": {"MAX_ENTRIES": 50000},
+    },
 }
 
 

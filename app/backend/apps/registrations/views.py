@@ -4,10 +4,9 @@ from rest_framework import generics, permissions, status
 from rest_framework.exceptions import NotFound
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.users.models import UserRole
+from apps.common.throttling import ReferenceLookupThrottle, RegistrationSubmitThrottle
 from apps.registrations.models import RegistrationApplication
 from apps.registrations.selectors import get_application, list_applications, list_claimable_properties
 from apps.registrations.serializers import (
@@ -34,6 +33,7 @@ class ApplicationByReferenceView(APIView):
     """Get application by reference_no. Public endpoint."""
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
+    throttle_classes = [ReferenceLookupThrottle]
 
     def get(self, request, reference_no):
         try:
@@ -59,8 +59,7 @@ class ApplicationSubmitView(APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
     parser_classes = [MultiPartParser, FormParser]
-    # throttle_classes = [ScopedRateThrottle]
-    # throttle_scope = "registration_submit"
+    throttle_classes = [RegistrationSubmitThrottle]
 
     def post(self, request):
         serializer = ApplicationSubmitSerializer(data=request.data)

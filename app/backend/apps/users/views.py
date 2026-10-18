@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db.models import prefetch_related_objects
 
+from apps.common.throttling import LoginEmailThrottle, LoginIPThrottle
 from apps.users.models import UserRole
 from apps.users.permissions import (
     RequireHigherPrivilege,
@@ -44,6 +45,7 @@ class StaffAccountCreateView(generics.CreateAPIView):
 class LoginView(APIView):
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [LoginIPThrottle, LoginEmailThrottle]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
