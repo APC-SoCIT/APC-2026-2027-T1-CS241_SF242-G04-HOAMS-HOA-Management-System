@@ -11,7 +11,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
-from decouple import config
+from decouple import config, Csv
+from django.core.exceptions import ImproperlyConfigured
 from corsheaders.defaults import default_headers
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -23,16 +24,36 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-@ijp19p8=#7vyzau#qfxvl=vwr(09$z#01xo@i%rfj$n#dkqbl'
+SECRET_KEY = config("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config("DEBUG", default=False, cast=bool)
 
-ALLOWED_HOSTS = [
-    "mva-hoams.onrender.com",
-    "localhost",
-    "127.0.0.1",
-]
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="", cast=Csv())
+
+
+def clean_origins(name, entries):
+    """Strip whitespace/trailing slashes, drop blanks and duplicates, require a scheme."""
+    cleaned = []
+    for entry in entries:
+        entry = entry.strip().rstrip("/")
+        if not entry:
+            continue
+        if not entry.startswith(("http://", "https://")):
+            raise ImproperlyConfigured(
+                f"{name}: origin {entry!r} must start with http:// or https://."
+            )
+        if entry not in cleaned:
+            cleaned.append(entry)
+    return cleaned
+
+
+def load_origins(name, default=""):
+    """Read a comma-separated origin list from env and append FRONTEND_URL."""
+    entries = config(name, default=default, cast=Csv())
+    if FRONTEND_URL:
+        entries = [*entries, FRONTEND_URL]
+    return clean_origins(name, entries)
 
 
 # Application definition
@@ -90,15 +111,11 @@ MIDDLEWARE = [
 
 CORS_ALLOW_CREDENTIALS = True
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+FRONTEND_URL = config("FRONTEND_URL", default="")
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+CORS_ALLOWED_ORIGINS = load_origins("CORS_ALLOWED_ORIGINS")
+
+CSRF_TRUSTED_ORIGINS = load_origins("CSRF_TRUSTED_ORIGINS")
 
 CORS_ALLOW_HEADERS = list(default_headers) + [
     'content-type',
@@ -110,14 +127,6 @@ SESSION_COOKIE_SAMESITE = 'None'
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SAMESITE = 'None'
 CSRF_COOKIE_SECURE = True
-
-FRONTEND_URL = config("FRONTEND_URL", default="")
-if FRONTEND_URL:
-    clean_url = FRONTEND_URL.rstrip("/")
-    if clean_url not in CORS_ALLOWED_ORIGINS:
-        CORS_ALLOWED_ORIGINS.append(clean_url)
-    if clean_url not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(clean_url)
 
 ROOT_URLCONF = 'config.urls'
 
@@ -209,5 +218,29 @@ STATIC_URL = 'static/'
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "WARNING",
+    },
+    "loggers": {
+        "audit": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "apps": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
