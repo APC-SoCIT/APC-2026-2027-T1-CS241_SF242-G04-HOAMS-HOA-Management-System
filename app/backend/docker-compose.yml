@@ -13,33 +13,47 @@ services:
       - hoams_pgdata:/var/lib/postgresql/data
 
   s3_local:
-    image: localstack/localstack:latest
+    image: rustfs/rustfs:latest
     container_name: s3_local
     restart: always
+    command: ["/data"]
     ports:
-      - "4566:4566"
+      - "9000:9000"
+      - "9001:9001"
     environment:
-      - SERVICES=s3
-      - AWS_DEFAULT_REGION=${SUPABASE_S3_REGION}
-    # This bootstrap script runs immediately after LocalStack initializes the S3 service
-    entrypoint: >
-      bash -c "
-      (wrap() {
-        echo 'Waiting for S3 service...';
-        until awslocal s3api head-bucket --bucket id-registration 2>/dev/null; do
-          echo 'Creating id-registration bucket...';
-          awslocal s3 mb s3://id-registration;
-          sleep 2;
-        done;
-        echo 'Bucket setup complete.';
-      } && wrap) &
-      exec /usr/local/bin/docker-entrypoint.sh
-      "
+      RUSTFS_ACCESS_KEY: ${SUPABASE_S3_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${SUPABASE_S3_SECRET_ACCESS_KEY}
+      RUSTFS_REGION: ${SUPABASE_S3_REGION}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
     volumes:
-      - hoams_s3data:/var/lib/localstack
+      - hoams_s3data:/data
+      - hoams_s3logs:/var/log/rustfs
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  s3_init:
+    image: rustfs/rc:latest
+    depends_on:
+      s3_local:
+        condition: service_healthy
+    environment:
+      RUSTFS_ACCESS_KEY: ${SUPABASE_S3_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${SUPABASE_S3_SECRET_ACCESS_KEY}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        /usr/bin/rc alias set local http://s3_local:9000 "$$RUSTFS_ACCESS_KEY" "$$RUSTFS_SECRET_KEY" >/dev/null
+        /usr/bin/rc ls local/id-registration >/dev/null 2>&1 || /usr/bin/rc mb local/id-registration
 
 volumes:
   hoams_pgdata:
     name: hoams_pgdata
   hoams_s3data:
     name: hoams_s3data
+  hoams_s3logs:
+    name: hoams_s3logs
