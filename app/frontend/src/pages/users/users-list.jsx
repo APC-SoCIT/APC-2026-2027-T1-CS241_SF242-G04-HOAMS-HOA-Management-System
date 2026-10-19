@@ -38,6 +38,7 @@ function ResidentsPanel() {
     deletingResident,
     setDeletingResident,
     deleteResident,
+    isDeleting,
   } = useUsersAdmin();
 
   return (
@@ -140,6 +141,7 @@ function ResidentsPanel() {
       {deletingResident && (
         <ConfirmDeleteModal
           resident={deletingResident}
+          isSubmitting={isDeleting}
           onClose={() => setDeletingResident(null)}
           onConfirm={() => deleteResident(deletingResident.id)}
         />
@@ -154,7 +156,7 @@ export default function UserAdminListPage() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={USER_ADMIN_NAV} />}>
-      <DashboardHeader name={user.first_name} />
+      <DashboardHeader name={user.firstName} />
       <ResidentsPanel />
     </DashboardShell>
   );

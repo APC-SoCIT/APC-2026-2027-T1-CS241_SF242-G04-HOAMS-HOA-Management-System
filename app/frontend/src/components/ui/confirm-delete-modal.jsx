@@ -1,18 +1,20 @@
-import { Trash2, X } from "lucide-react";
+import { Loader2, Trash2, X } from "lucide-react";
 import Modal from "./modal.jsx";
 import Avatar from "./avatar.jsx";
 import { getFullName } from "../../utils/person.js";
 
-// description -> sentence after the confirmation question
+// description  -> sentence after the confirmation question
+// isSubmitting -> true while the delete request is in flight (locks the modal)
 export default function ConfirmDeleteModal({
   resident,
   title = "Delete Account",
   description = "This action cannot be undone.",
+  isSubmitting = false,
   onClose,
   onConfirm,
 }) {
   return (
-    <Modal open={Boolean(resident)} label={title} onClose={onClose} className="max-w-md p-6">
+    <Modal open={Boolean(resident)} label={title} onClose={isSubmitting ? undefined : onClose} className="max-w-md p-6">
       {resident && (
         <>
           <div className="mb-5 flex items-start justify-between">
@@ -29,7 +31,9 @@ export default function ConfirmDeleteModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              disabled={isSubmitting}
+              aria-label="Close"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50"
             >
               <X size={18} />
             </button>
@@ -59,7 +63,8 @@ export default function ConfirmDeleteModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC]"
+              disabled={isSubmitting}
+              className="rounded-full bg-[#F1F2F6] px-5 py-2.5 text-xs font-medium text-gray-600 transition-colors hover:bg-[#E5E6EC] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -67,10 +72,11 @@ export default function ConfirmDeleteModal({
             <button
               type="button"
               onClick={onConfirm}
-              className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700"
+              disabled={isSubmitting}
+              className="flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
             >
-              <Trash2 size={14} />
-              Delete Account
+              {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+              {isSubmitting ? "Deleting..." : "Delete Account"}
             </button>
           </div>
         </>
