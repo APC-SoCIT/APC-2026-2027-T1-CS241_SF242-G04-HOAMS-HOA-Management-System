@@ -88,7 +88,7 @@ In the tables below, **Staff** means `administrative_staff` or `board_member`.
   "first_name": "Maria",
   "last_name": "Santos",
   "middle_initial": "L.",
-  "phone": "0917-123-4567",
+  "phone": "09171234567",
   "status": "active",
   "is_active": true,
   "roles": ["resident"]
@@ -124,7 +124,7 @@ In the tables below, **Staff** means `administrative_staff` or `board_member`.
   "last_name": "Santos",
   "middle_initial": "L.",
   "email": "maria@example.com",
-  "phone": "0917-123-4567",
+  "phone": "09171234567",
   "unit": { "id": 3, "block_and_lot": "B5 L12", "address": "12 Sampaguita St." },
   "status": "approved",
   "submitted_at": "2026-10-18T07:21:05.123456Z",
@@ -146,7 +146,7 @@ In the tables below, **Staff** means `administrative_staff` or `board_member`.
   "middle_initial": "L.",
   "last_name": "Santos",
   "email": "maria@example.com",
-  "phone": "0917-123-4567",
+  "phone": "09171234567",
   "unit": { "id": 3, "block_and_lot": "B5 L12", "address": "12 Sampaguita St." },
   "roles": ["resident"],
   "created_at": "2026-10-19T02:00:00.000000Z",
@@ -166,7 +166,7 @@ Shared by registration, staff creation, and profile editing.
 |---|---|---|
 | `first_name`, `last_name` | Required, non-blank, max 150. Letters (including accented Latin), with single spaces, hyphens, or apostrophes between words and an optional trailing period per word (`Maria`, `Ma. Theresa`, `O'Brien`, `Anne-Marie`). | `invalid_name` |
 | `middle_initial` | Optional (may be omitted or `""`). One letter with an optional period (`M` or `M.`), max 2 chars. | `invalid_middle_initial` |
-| `phone` | Optional (may be omitted or `""`). Format `09XX-XXX-YYYY`, 13 chars. | `invalid_phone` |
+| `phone` | Optional (may be omitted or `""`). Format `09XXXXXXXXX`, 11 chars. | `invalid_phone` |
 | `email` | Required, max 254, valid address. Trimmed and lowercased by the server. | `invalid_email` |
 | `password` | Required. 8–64 chars, at least one uppercase letter, one lowercase letter, and one number; must not be too common or entirely numeric. Whitespace is not trimmed. All failing rules are reported together. | `password_too_short`, `password_too_long`, `password_no_uppercase`, `password_no_lowercase`, `password_no_digit`, `password_too_common`, `password_entirely_numeric` |
 
@@ -640,6 +640,6 @@ curl https://<host>/api/users/me/ -H "Authorization: Token <key>"
 ```bash
 curl -X POST https://<host>/api/registrations/apply/ \
   -F first_name=Maria -F last_name=Santos -F middle_initial=L. \
-  -F email=maria@example.com -F phone=0917-123-4567 \
+  -F email=maria@example.com -F phone=09171234567 \
   -F password=Str0ngPass -F unit=3 -F id_document=@id.jpg
 ```
