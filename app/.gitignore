@@ -1,6 +1,6 @@
 **/__pycache__/
 
-**/.env
-**/.env.local
+**/.env*
+!**/.env.example
 
 **/*.xml
