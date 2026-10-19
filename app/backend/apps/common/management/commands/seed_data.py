@@ -32,7 +32,6 @@ import uuid
 from datetime import timedelta
 from pathlib import Path
 
-from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -54,7 +53,8 @@ from apps.users.models import User, UserRole, UserRoleAssignment
 
 # >>> Path to the ID image used for every registration application. <<<
 # Must be .jpg / .jpeg / .png and at most 5 MB. Override with --id-image.
-DEFAULT_ID_IMAGE_PATH = Path(settings.BASE_DIR) / "seed_assets" / "sample_id.jpg"
+# Lives next to this file: apps/common/management/commands/seed_assets/sample_id.jpg
+DEFAULT_ID_IMAGE_PATH = Path(__file__).resolve().parent / "seed_assets" / "sample_id.jpg"
 
 DEFAULT_PASSWORD = "Password123!"
 
