@@ -48,6 +48,6 @@ def personal_info_constraints():
         models.CheckConstraint(
             condition=Q(phone="") | Q(phone__regex=PHONE_PATTERN),
             name="%(app_label)s_%(class)s_phone_valid",
-            violation_error_message="Enter a valid phone number in the format 09XX-XXX-YYYY.",
+            violation_error_message="Enter a valid phone number.",
         ),
     ]

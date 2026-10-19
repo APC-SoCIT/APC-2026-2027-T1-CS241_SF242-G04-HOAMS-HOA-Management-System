@@ -32,9 +32,9 @@ NAME_MAX_LENGTH = 150
 MIDDLE_INITIAL_PATTERN = rf"\A[{_LETTERS}]\.?\Z"
 MIDDLE_INITIAL_MAX_LENGTH = 2
 
-# 09XX-XXX-YYYY
-PHONE_PATTERN = r"\A09[0-9]{2}-[0-9]{3}-[0-9]{4}\Z"
-PHONE_MAX_LENGTH = 13
+# 09XXXXXXXXX (11 digits, no dashes)
+PHONE_PATTERN = r"\A09[0-9]{9}\Z"
+PHONE_MAX_LENGTH = 11
 
 # Deliberately coarse. Django's own validate_email does the fine-grained check;
 # this only guarantees a shape the DB CHECK constraint is guaranteed to accept.
@@ -59,7 +59,7 @@ validate_middle_initial = RegexValidator(
 
 validate_phone_number = RegexValidator(
     regex=PHONE_PATTERN,
-    message="Enter a valid phone number in the format 09XX-XXX-YYYY.",
+    message="Enter a valid phone number in the format 09XXXXXXXXX.",
     code="invalid_phone",
 )
 

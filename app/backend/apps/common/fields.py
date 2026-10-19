@@ -38,7 +38,7 @@ class MiddleInitialField(serializers.CharField):
 
 
 class PhoneNumberField(serializers.CharField):
-    """Format 09XX-XXX-YYYY. Optional: may be omitted or blank."""
+    """Format 09XXXXXXXXX. Optional: may be omitted or blank."""
 
     default_validators = [validators.validate_phone_number]
 

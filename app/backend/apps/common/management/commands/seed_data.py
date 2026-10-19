@@ -384,10 +384,7 @@ class Command(BaseCommand):
 
         phone = ""
         if self.rng.random() < PROB_PHONE:
-            phone = (
-                f"{self.rng.choice(PHONE_PREFIXES)}-"
-                f"{self.rng.randint(0, 999):03d}-{self.rng.randint(0, 9999):04d}"
-            )
+            phone = f"{self.rng.choice(PHONE_PREFIXES)}{self.rng.randint(0, 9999999):07d}"
 
         return {
             "first_name": first,
