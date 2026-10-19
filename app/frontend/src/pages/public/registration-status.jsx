@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePageTitle } from "../../hooks/use-page-title.js";
 import { checkApplicationStatus } from "../../api/registrations.js";
+import { ApiError, ERROR_CODES } from "../../api/errors.js";
+import { useToast } from "../../context/ToastContext.jsx";
 import AuthShell from "../../components/layout/auth-shell.jsx";
 import Field from "../../components/ui/field.jsx";
 import ApplicationStatus from "../../components/register/application-status.jsx";
@@ -11,11 +13,12 @@ import { isKnownStatus } from "../../utils/registration.js";
 export default function RegistrationStatus() {
   usePageTitle("Check Status");
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [referenceNo, setReferenceNo] = useState("");
   const [isChecking, setIsChecking] = useState(false);
-  const [statusResult, setStatusResult] = useState(null); // stores backend response object
-  const [errorMessage, setErrorMessage] = useState("");
+  const [statusResult, setStatusResult] = useState(null); // the application receipt
+  const [referenceError, setReferenceError] = useState("");
 
   const handleCheckStatus = async (e) => {
     e.preventDefault();
@@ -23,18 +26,19 @@ export default function RegistrationStatus() {
     if (!trimmedRef) return;
 
     setIsChecking(true);
-    setErrorMessage("");
+    setReferenceError("");
     setStatusResult(null);
 
     try {
       const response = await checkApplicationStatus(trimmedRef);
       setStatusResult(response);
     } catch (err) {
-      setErrorMessage(
-        err.response?.data?.detail ||
-          err.message ||
-          "No application found matching this reference number. Please verify and try again."
-      );
+      if (err instanceof ApiError && err.code === ERROR_CODES.NOT_FOUND) {
+        // About the value just typed, so it goes under the input.
+        setReferenceError("No application matches this reference number. Check it and try again.");
+      } else {
+        toast.error(err, { fallback: "Couldn't check the status. Try again." });
+      }
     } finally {
       setIsChecking(false);
     }
@@ -42,7 +46,7 @@ export default function RegistrationStatus() {
 
   const resetSearch = () => {
     setStatusResult(null);
-    setErrorMessage("");
+    setReferenceError("");
     setReferenceNo("");
   };
 
@@ -77,16 +81,14 @@ export default function RegistrationStatus() {
               <Field
                 className="w-full"
                 label="Reference Number"
-                placeholder="e.g. REG-2026-XXXXX"
+                placeholder="e.g. MVA-2026-A1B2C3D4"
                 value={referenceNo}
-                onChange={setReferenceNo}
+                error={referenceError}
+                onChange={(value) => {
+                  setReferenceNo(value);
+                  if (referenceError) setReferenceError("");
+                }}
               />
-
-              {errorMessage && (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-center text-xs font-medium text-rose-600">
-                  {errorMessage}
-                </div>
-              )}
 
               <button
                 type="submit"
@@ -112,7 +114,7 @@ export default function RegistrationStatus() {
               <ApplicationStatus
                 variant="lookup"
                 status={currentStatus}
-                errorMessage={statusResult.rejection_reason}
+                errorMessage={statusResult.rejectionReason}
                 onProceed={() => navigate("/login")}
                 onRetry={() => navigate("/register")}
                 onCheckAnother={resetSearch}
