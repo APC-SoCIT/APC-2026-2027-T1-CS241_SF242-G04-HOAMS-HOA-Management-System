@@ -25,6 +25,7 @@ import { useFormErrors } from "../../hooks/use-form-errors.js";
 import { useToast } from "../../context/ToastContext.jsx";
 import { createStaffAccount } from "../../api/users.js";
 import { generatePassword } from "../../utils/password.js";
+import { formatPhoneInput } from "../../utils/phone.js";
 
 function InputField({
   label,
@@ -216,8 +217,8 @@ export default function CreateAdminPage() {
                   label="Phone Number"
                   name="phone"
                   value={form.phone}
-                  onChange={handleChange}
-                  placeholder="0917-123-4567"
+                  onChange={(event) => setField("phone", formatPhoneInput(event.target.value))}
+                  placeholder="0917 123 4567"
                   icon={Phone}
                   type="tel"
                   error={errors.phone}

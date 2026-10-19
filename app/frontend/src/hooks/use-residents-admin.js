@@ -6,6 +6,7 @@ import {
   rejectApplication,
 } from "../api/registrations.js";
 import { useToast } from "../context/ToastContext.jsx";
+import { formatPhoneInput } from "../utils/phone.js";
 import { getNormalizedDate } from "../utils/date.js";
 import { getFullName } from "../utils/person.js";
 import { useFormErrors } from "./use-form-errors.js";
@@ -202,7 +203,7 @@ export function useResidentsAdmin() {
   const handleEditChange = (field, value) => {
     setEditForm((prev) => ({
       ...prev,
-      [field]: value,
+      [field]: field === "phone" ? formatPhoneInput(value) : value,
     }));
   };
 

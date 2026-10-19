@@ -4,6 +4,7 @@ import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from 
 import { useToast } from "../../context/ToastContext.jsx";
 import { getClaimableUnits } from "../../api/registrations.js";
 import { isBasicInfoValid } from "../../utils/registration.js";
+import { formatPhoneInput } from "../../utils/phone.js";
 
 function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "", error }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -164,9 +165,9 @@ export default function BasicInfoStep({ data, setData, errors = {}, onNext, onGo
             type="tel"
             label="Phone Number"
             value={data.phone}
-            placeholder="0917-123-4567"
+            placeholder="0917 123 4567"
             error={errors.phone}
-            onChange={(v) => setData({ ...data, phone: v })}
+            onChange={(v) => setData({ ...data, phone: formatPhoneInput(v) })}
           />
         </div>
       </div>

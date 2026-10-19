@@ -15,9 +15,12 @@
  *   - camelCase keys
  *   - text fields are always strings ("" instead of null / undefined)
  *   - list fields are always arrays
+ *   - phone is spaced ("09XX XXX XXXX") in the app and sent as digits ("09XXXXXXXXX")
  *   - nested objects that may be absent (unit) are null
  *   - fields no component reads are left out; add them here when one needs them
  */
+
+import { formatPhone, toPhoneDigits } from "../utils/phone.js";
 
 /* ---------- Field names (used to key validation errors) ---------- */
 
@@ -41,6 +44,7 @@ export const toAppFieldName = (wireName) => {
 const text = (value) => (value == null ? "" : String(value));
 const trimmed = (value) => text(value).trim();
 const optionalTrimmed = (value) => (value === undefined ? undefined : trimmed(value));
+const optionalPhone = (value) => (value === undefined ? undefined : toPhoneDigits(value));
 const uniqueList = (value) => (Array.isArray(value) ? [...new Set(value)] : []);
 const definedOnly = (object) =>
   Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
@@ -66,7 +70,7 @@ export const mapUser = (user) => ({
   firstName: text(user.first_name),
   middleInitial: text(user.middle_initial),
   lastName: text(user.last_name),
-  phone: text(user.phone),
+  phone: formatPhone(user.phone),
   status: text(user.status),
   roles: uniqueList(user.roles),
 });
@@ -77,7 +81,7 @@ export const mapResident = (resident) => ({
   middleInitial: text(resident.middle_initial),
   lastName: text(resident.last_name),
   email: text(resident.email),
-  phone: text(resident.phone),
+  phone: formatPhone(resident.phone),
   unit: mapUnit(resident.unit),
   roles: uniqueList(resident.roles),
   createdAt: text(resident.created_at),
@@ -89,7 +93,7 @@ export const mapApplication = (application) => ({
   middleInitial: text(application.middle_initial),
   lastName: text(application.last_name),
   email: text(application.email),
-  phone: text(application.phone),
+  phone: formatPhone(application.phone),
   unit: mapUnit(application.unit),
   status: text(application.status).toLowerCase(),
   submittedAt: text(application.submitted_at),
@@ -127,7 +131,7 @@ export const toProfilePayload = ({ firstName, middleInitial, lastName, phone }) 
     first_name: optionalTrimmed(firstName),
     middle_initial: optionalTrimmed(middleInitial),
     last_name: optionalTrimmed(lastName),
-    phone: optionalTrimmed(phone),
+    phone: optionalPhone(phone),
   });
 
 export const toStaffPayload = ({ email, password, firstName, middleInitial, lastName, phone }) => ({
@@ -136,7 +140,7 @@ export const toStaffPayload = ({ email, password, firstName, middleInitial, last
   first_name: trimmed(firstName),
   middle_initial: trimmed(middleInitial),
   last_name: trimmed(lastName),
-  phone: trimmed(phone),
+  phone: toPhoneDigits(phone),
 });
 
 export const toRolesPayload = (roles) => ({ roles });
@@ -159,7 +163,7 @@ export const toApplicationFormData = ({
   form.append("middle_initial", trimmed(middleInitial));
   form.append("last_name", trimmed(lastName));
   form.append("email", trimmed(email));
-  form.append("phone", trimmed(phone));
+  form.append("phone", toPhoneDigits(phone));
   form.append("password", password ?? ""); // never trimmed
   if (unitId != null) form.append("unit", String(unitId));
   if (idFile) form.append("id_document", idFile);

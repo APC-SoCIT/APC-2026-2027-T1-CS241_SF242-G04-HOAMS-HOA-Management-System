@@ -4,6 +4,7 @@ import Modal from "../ui/modal.jsx";
 import NameFields from "./name-fields.jsx";
 import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
 import { useFormErrors } from "../../hooks/use-form-errors.js";
+import { formatPhoneInput } from "../../utils/phone.js";
 
 const INPUT_BASE =
   "w-full rounded-xl border bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:bg-white focus:ring-2";
@@ -116,8 +117,8 @@ export default function EditUserModal({ resident, onClose, onSave }) {
               id={`${uid}-phone`}
               type="tel"
               value={form.phone}
-              onChange={(e) => handleChange("phone", e.target.value)}
-              placeholder="0917-123-4567"
+              onChange={(e) => handleChange("phone", formatPhoneInput(e.target.value))}
+              placeholder="0917 123 4567"
               {...fieldErrorProps(`${uid}-phone-error`, errors.phone)}
               className={`${INPUT_BASE} ${hasErrors(errors.phone) ? FIELD_ERROR_INPUT_CLASS : INPUT_OK}`}
             />
