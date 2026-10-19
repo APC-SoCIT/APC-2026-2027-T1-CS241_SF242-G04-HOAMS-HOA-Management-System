@@ -1,12 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { usePageTitle } from "../../hooks/use-page-title.js";
-import { Mail, Lock, Loader2, AlertCircle } from "lucide-react";
+import { Mail, Lock, Loader2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { login } from "../../api/users";
+import { login } from "../../api/users.js";
+import { useFormErrors } from "../../hooks/use-form-errors.js";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../../components/ui/field-error.jsx";
 import { getDashboardPath } from "../../utils/navigation.js";
 import AuthShell from "../../components/layout/auth-shell.jsx";
+
+const LOGIN_FIELDS = ["email", "password"];
+
+const INPUT_BASE_CLASS =
+  "w-full rounded-2xl border bg-white py-3 pl-11 pr-4 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:ring-4 disabled:bg-gray-50 disabled:opacity-60";
+const INPUT_OK_CLASS = "border-[#2E3192]/20 focus:border-[#2E3192] focus:ring-[#2E3192]/10";
 
 export default function LoginPage() {
   usePageTitle("Login");
@@ -15,7 +22,7 @@ export default function LoginPage() {
 
   const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { errors, clearError, clearErrors, handleError } = useFormErrors(LOGIN_FIELDS);
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -23,24 +30,17 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    clearErrors();
     setLoading(true);
 
     try {
       const res = await login(form);
-      setUser(res.user || null);
-      navigate(getDashboardPath(res.user || { roles: [] }));
+      setUser(res.user);
+      navigate(getDashboardPath(res.user));
     } catch (err) {
-      console.error("Login failed", err);
-
-      // Extract Django REST framework / API error messages gracefully
-      const errorMessage =
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        err.response?.data?.non_field_errors?.[0] ||
-        "Invalid email or password. Please try again.";
-
-      setError(errorMessage);
+      // "Invalid email or password." arrives as a toast; per-field problems
+      // (e.g. a missing value) appear under the field.
+      handleError(err);
     } finally {
       setLoading(false);
     }
@@ -69,18 +69,6 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
-          {/* Failure / Error Banner */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="flex items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-600"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
-              <span>{error}</span>
-            </motion.div>
-          )}
-
           {/* Email Field */}
           <div>
             <label
@@ -102,13 +90,16 @@ export default function LoginPage() {
                 disabled={loading}
                 value={form.email}
                 onChange={(e) => {
-                  if (error) setError("");
+                  clearError("email");
                   setForm({ ...form, email: e.target.value });
                 }}
-                className="w-full rounded-2xl border border-[#2E3192]/20 bg-white py-3 pl-11 pr-4 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10 disabled:bg-gray-50 disabled:opacity-60"
+                {...fieldErrorProps("email-error", errors.email)}
+                className={`${INPUT_BASE_CLASS} ${hasErrors(errors.email) ? FIELD_ERROR_INPUT_CLASS : INPUT_OK_CLASS}`}
                 placeholder="resident@example.com"
               />
             </div>
+
+            <FieldError id="email-error" errors={errors.email} />
           </div>
 
           {/* Password Field */}
@@ -132,13 +123,16 @@ export default function LoginPage() {
                 disabled={loading}
                 value={form.password}
                 onChange={(e) => {
-                  if (error) setError("");
+                  clearError("password");
                   setForm({ ...form, password: e.target.value });
                 }}
-                className="w-full rounded-2xl border border-[#2E3192]/20 bg-white py-3 pl-11 pr-4 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10 disabled:bg-gray-50 disabled:opacity-60"
+                {...fieldErrorProps("password-error", errors.password)}
+                className={`${INPUT_BASE_CLASS} ${hasErrors(errors.password) ? FIELD_ERROR_INPUT_CLASS : INPUT_OK_CLASS}`}
                 placeholder="••••••••"
               />
             </div>
+
+            <FieldError id="password-error" errors={errors.password} />
           </div>
 
           {/* Remember Me & Forgot Password */}
