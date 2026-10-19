@@ -19,7 +19,10 @@ import NameFields from "../../components/users/name-fields.jsx";
 import { USER_ADMIN_NAV } from "../../data/nav-items.js";
 import DashboardHeader from "../../components/layout/dashboard-header.jsx";
 import DashboardShell from "../../components/layout/dashboard-shell.jsx";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../../components/ui/field-error.jsx";
 import { usePageTitle } from "../../hooks/use-page-title.js";
+import { useFormErrors } from "../../hooks/use-form-errors.js";
+import { useToast } from "../../context/ToastContext.jsx";
 import { createStaffAccount } from "../../api/users.js";
 import { generatePassword } from "../../utils/password.js";
 
@@ -32,7 +35,10 @@ function InputField({
   icon: Icon,
   type = "text",
   maxLength,
+  error,
 }) {
+  const errorId = `${name}-error`;
+
   return (
     <div className="w-full">
       <label
@@ -57,24 +63,37 @@ function InputField({
           onChange={onChange}
           placeholder={placeholder}
           maxLength={maxLength}
-          required={name !== "mi"}
-          className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:bg-white focus:ring-2 focus:ring-[#2E3192]/10"
+          required
+          {...fieldErrorProps(errorId, error)}
+          className={`w-full rounded-xl border bg-gray-50 py-2.5 pl-10 pr-4 text-sm text-[#1A1A2E] outline-none transition focus:bg-white focus:ring-2 ${
+            hasErrors(error)
+              ? FIELD_ERROR_INPUT_CLASS
+              : "border-gray-200 focus:border-[#2E3192] focus:ring-[#2E3192]/10"
+          }`}
         />
       </div>
+
+      <FieldError id={errorId} errors={error} />
     </div>
   );
 }
 
+const CREATE_ADMIN_FIELDS = ["email", "firstName", "middleInitial", "lastName", "phone", "password"];
+
+const EMPTY_FORM = {
+  email: "",
+  firstName: "",
+  middleInitial: "",
+  lastName: "",
+  phone: "",
+};
+
 export default function CreateAdminPage() {
   usePageTitle("Admin");
+  const toast = useToast();
+  const { errors, clearError, clearErrors, handleError } = useFormErrors(CREATE_ADMIN_FIELDS);
 
-  const [form, setForm] = useState({
-    email: "",
-    fname: "",
-    mi: "",
-    lname: "",
-    phone: "",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const [password, setPassword] = useState(() => generatePassword());
   const [showPassword, setShowPassword] = useState(false);
@@ -82,6 +101,7 @@ export default function CreateAdminPage() {
   const [isCreating, setIsCreating] = useState(false);
  
   const setField = (name, value) => {
+    clearError(name);
     setForm((previous) => ({ ...previous, [name]: value }));
   };
 
@@ -90,6 +110,7 @@ export default function CreateAdminPage() {
   const regeneratePassword = () => {
     setPassword(generatePassword());
     setCopied(false);
+    clearError("password");
   };
 
   const copyPassword = async () => {
@@ -107,13 +128,7 @@ export default function CreateAdminPage() {
   };
 
   const resetForm = () => {
-    setForm({
-      email: "",
-      fname: "",
-      mi: "",
-      lname: "",
-      phone: "",
-    });
+    setForm(EMPTY_FORM);
 
     setPassword(generatePassword());
     setShowPassword(false);
@@ -125,28 +140,16 @@ export default function CreateAdminPage() {
 
     if (isCreating) return;
 
+    clearErrors();
     setIsCreating(true);
 
-    const adminData = {
-      email: form.email.trim(),
-      first_name: form.fname.trim(),
-      middle_initial: form.mi.trim(),
-      last_name: form.lname.trim(),
-      phone: form.phone.trim(),
-      password,
-    };
-
     try {
-      await createStaffAccount(adminData);
+      await createStaffAccount({ ...form, password });
 
       resetForm();
-      alert("Admin account created successfully!");
-
+      toast.success("Admin account created successfully.");
     } catch (error) {
-      console.error("Failed to create admin account:", error);
-      const message = error.response?.data?.detail || error.message || "Something went wrong while creating the account.";
-      alert(message);
-
+      handleError(error, { fallback: "Couldn't create the account. Try again." });
     } finally {
       setIsCreating(false);
     }
@@ -199,18 +202,25 @@ export default function CreateAdminPage() {
                   placeholder="admin@example.com"
                   icon={Mail}
                   type="email"
+                  error={errors.email}
                 />
 
-                <NameFields label="Administrator Name" value={form} onChange={setField} />
+                <NameFields
+                  label="Administrator Name"
+                  value={form}
+                  onChange={setField}
+                  errors={errors}
+                />
 
                 <InputField
                   label="Phone Number"
                   name="phone"
                   value={form.phone}
                   onChange={handleChange}
-                  placeholder="+63 917 000 0000"
+                  placeholder="0917-123-4567"
                   icon={Phone}
                   type="tel"
+                  error={errors.phone}
                 />
               </div>
             </motion.section>
@@ -256,7 +266,10 @@ export default function CreateAdminPage() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     readOnly
-                    className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-24 font-mono text-sm text-[#1A1A2E] outline-none"
+                    {...fieldErrorProps("generated-password-error", errors.password)}
+                    className={`w-full rounded-xl border bg-white py-2.5 pl-10 pr-24 font-mono text-sm text-[#1A1A2E] outline-none ${
+                      hasErrors(errors.password) ? "border-rose-400" : "border-gray-200"
+                    }`}
                   />
 
                   <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
@@ -291,6 +304,8 @@ export default function CreateAdminPage() {
                     </button>
                   </div>
                 </div>
+
+                <FieldError id="generated-password-error" errors={errors.password} />
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-[11px] leading-5 text-gray-500">
