@@ -108,7 +108,7 @@ export default function ResidentsTable({
                   </td>
 
                   <td className="px-3 py-3.5 text-gray-500">
-                    {resident.unit?.block_and_lot}
+                    {resident.unit?.blockAndLot}
                   </td>
 
                   <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
@@ -118,8 +118,8 @@ export default function ResidentsTable({
                   <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
                     {getNormalizedDate(
                       activeTab === "residents"
-                        ? resident.created_at
-                        : resident.submitted_at
+                        ? resident.createdAt
+                        : resident.submittedAt
                     )}
                   </td>
 

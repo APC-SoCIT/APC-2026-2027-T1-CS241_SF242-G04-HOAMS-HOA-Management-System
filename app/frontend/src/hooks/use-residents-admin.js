@@ -5,14 +5,19 @@ import {
   approveApplication,
   rejectApplication,
 } from "../api/registrations.js";
+import { useToast } from "../context/ToastContext.jsx";
 import { getNormalizedDate } from "../utils/date.js";
 import { getFullName } from "../utils/person.js";
+import { useFormErrors } from "./use-form-errors.js";
 import { usePagination } from "./use-pagination.js";
 import { useRowSelection } from "./use-row-selection.js";
 
-const matchesSearch = (resident, q) => [getFullName(resident), resident.unit?.block_and_lot].some((v) => v?.toLowerCase().includes(q));
+const matchesSearch = (resident, q) => [getFullName(resident), resident.unit?.blockAndLot].some((v) => v?.toLowerCase().includes(q));
+
+const REJECT_FIELDS = ["reason"];
 
 export function useResidentsAdmin() {
+  const toast = useToast();
   const [residents, setResidents] = useState([]);
   const [pendingResidents, setPendingResidents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +35,12 @@ export function useResidentsAdmin() {
   // Reject remark popup
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectRemark, setRejectRemark] = useState("");
-  const [rejectError, setRejectError] = useState(false);
+  const {
+    errors: rejectFieldErrors,
+    setFieldErrors: setRejectFieldErrors,
+    clearErrors: clearRejectErrors,
+    handleError: handleRejectError,
+  } = useFormErrors(REJECT_FIELDS);
 
   useEffect(() => {
     let ignore = false;
@@ -53,9 +63,10 @@ export function useResidentsAdmin() {
         ["residents", residentsRes],
         ["pending applications", applicationsRes],
       ].filter(([, r]) => r.status === "rejected");
-      failed.forEach(([name, r]) =>
-        console.error(`Failed to load ${name}:`, r.reason)
-      );
+      failed.forEach(([name, r]) => {
+        console.error(`Failed to load ${name}:`, r.reason);
+        toast.error(r.reason, { fallback: `Couldn't load ${name}.` });
+      });
       if (failed.length)
         setError(`Failed to load ${failed.map(([n]) => n).join(" and ")}.`);
 
@@ -66,14 +77,14 @@ export function useResidentsAdmin() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [toast]);
 
   const [editForm, setEditForm] = useState({
-    first_name: "",
-    middle_initial: "",
-    last_name: "",
+    firstName: "",
+    middleInitial: "",
+    lastName: "",
     email: "",
-    block_and_lot: "",
+    blockAndLot: "",
     address: "",
     registered: "",
     phone: "",
@@ -92,7 +103,9 @@ export function useResidentsAdmin() {
       setResidents(await listResidents());
     } catch (err) {
       console.error("Failed to refresh residents:", err);
-      setError("Application approved, but the residents list could not be refreshed.");
+      const message = "Application approved, but the residents list could not be refreshed.";
+      setError(message);
+      toast.error(message);
     }
   };
 
@@ -114,6 +127,7 @@ export function useResidentsAdmin() {
       setViewingImage(false);
     } catch (error) {
       console.error("Failed to approve application:", error);
+      toast.error(error, { fallback: "Couldn't approve the application. Try again." });
     } finally {
       setIsSubmitting(false);
     }
@@ -121,14 +135,14 @@ export function useResidentsAdmin() {
 
   const openRejectModal = () => {
     setRejectRemark("");
-    setRejectError(false);
+    clearRejectErrors();
     setShowRejectModal(true);
   };
 
   const closeRejectModal = () => {
     setShowRejectModal(false);
     setRejectRemark("");
-    setRejectError(false);
+    clearRejectErrors();
   };
 
   const rejectResident = async () => {
@@ -137,7 +151,7 @@ export function useResidentsAdmin() {
     const remark = rejectRemark.trim();
 
     if (!remark) {
-      setRejectError(true);
+      setRejectFieldErrors({ reason: ["Enter a reason for rejecting this application."] });
       return;
     }
 
@@ -156,6 +170,7 @@ export function useResidentsAdmin() {
       setViewingImage(false);
     } catch (error) {
       console.error("Failed to reject application:", error);
+      handleRejectError(error, { fallback: "Couldn't reject the application. Try again." });
     } finally {
       setIsSubmitting(false);
     }
@@ -173,13 +188,13 @@ export function useResidentsAdmin() {
     setEditingResident(resident);
 
     setEditForm({
-      first_name: resident.first_name,
-      middle_initial: resident.middle_initial,
-      last_name: resident.last_name,
+      firstName: resident.firstName,
+      middleInitial: resident.middleInitial,
+      lastName: resident.lastName,
       email: resident.email,
-      block_and_lot: resident.unit?.block_and_lot || "",
+      blockAndLot: resident.unit?.blockAndLot || "",
       address: resident.unit?.address || "",
-      registered: getNormalizedDate(resident.created_at),
+      registered: getNormalizedDate(resident.createdAt),
       phone: resident.phone,
     });
   };
@@ -191,16 +206,18 @@ export function useResidentsAdmin() {
     }));
   };
 
-  // TODO: API - edit is local-only (no update endpoint wired); lost on reload.
+  // TODO: API - edit is local-only; lost on reload. The API has no resident
+  // update endpoint, and a Resident id is not a User id, so PATCH
+  // /users/{id}/edit/ can't be used from here yet.
   const saveEdit = () => {
     if (!editingResident) return;
     const {
-      first_name,
-      middle_initial,
-      last_name,
+      firstName,
+      middleInitial,
+      lastName,
       email,
       phone,
-      block_and_lot,
+      blockAndLot,
       address,
     } = editForm;
 
@@ -209,12 +226,12 @@ export function useResidentsAdmin() {
         resident.id === editingResident.id
           ? {
               ...resident,
-              first_name,
-              middle_initial,
-              last_name,
+              firstName,
+              middleInitial,
+              lastName,
               email,
               phone,
-              unit: { ...resident.unit, block_and_lot, address },
+              unit: { ...resident.unit, blockAndLot, address },
             }
           : resident
       )
@@ -223,7 +240,7 @@ export function useResidentsAdmin() {
     setEditingResident(null);
   };
 
-  // TODO: API — delete is local-only; row returns on reload.
+  // TODO: API — delete is local-only; row returns on reload (no resident delete endpoint).
   const confirmDelete = () => {
     if (!deletingResident) return;
 
@@ -255,7 +272,7 @@ export function useResidentsAdmin() {
 
   const changeRejectRemark = (value) => {
     setRejectRemark(value);
-    if (rejectError) setRejectError(false);
+    clearRejectErrors();
   };
 
   return {
@@ -287,7 +304,7 @@ export function useResidentsAdmin() {
     setViewingImage,
     showRejectModal,
     rejectRemark,
-    rejectError,
+    rejectErrors: rejectFieldErrors.reason,
     changeRejectRemark,
     openRejectModal,
     closeRejectModal,

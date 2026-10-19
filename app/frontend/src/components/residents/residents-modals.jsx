@@ -16,7 +16,7 @@ export default function ResidentsModals({ admin }) {
     setViewingImage,
     showRejectModal,
     rejectRemark,
-    rejectError,
+    rejectErrors,
     changeRejectRemark,
     openRejectModal,
     closeRejectModal,
@@ -54,7 +54,7 @@ export default function ResidentsModals({ admin }) {
         open={showRejectModal}
         resident={reviewingResident}
         remark={rejectRemark}
-        error={rejectError}
+        errors={rejectErrors}
         isSubmitting={isSubmitting}
         onRemarkChange={changeRejectRemark}
         onClose={closeRejectModal}

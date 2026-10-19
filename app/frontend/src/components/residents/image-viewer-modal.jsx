@@ -1,9 +1,12 @@
 import { X } from "lucide-react";
 import Modal from "../ui/modal.jsx";
 import { getApplicationIdImage } from "../../api/registrations.js";
+import { useToast } from "../../context/ToastContext.jsx";
 import { getFullName } from "../../utils/person.js";
 
 export default function ImageViewerModal({ resident, onClose }) {
+  const toast = useToast();
+
   return (
     <Modal
       open={Boolean(resident)}
@@ -26,6 +29,7 @@ export default function ImageViewerModal({ resident, onClose }) {
           <img
             src={getApplicationIdImage(resident.id)}
             crossOrigin="use-credentials"
+            onError={() => toast.error("Couldn't load the ID document. Close this window and try again.")}
             alt={`Submitted document of ${getFullName(resident)}`}
             className="max-h-[82vh] max-w-full rounded-2xl object-contain"
           />

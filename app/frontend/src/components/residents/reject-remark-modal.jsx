@@ -1,12 +1,13 @@
 import { X, Loader2 } from "lucide-react";
 import Modal from "../ui/modal.jsx";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
 import { getFullName } from "../../utils/person.js";
 
 export default function RejectRemarkModal({
   open,
   resident,
   remark,
-  error,
+  errors, // string[] | undefined: from the browser check or the API's "reason" errors
   isSubmitting,
   onRemarkChange,
   onClose,
@@ -47,11 +48,12 @@ export default function RejectRemarkModal({
             </button>
           </div>
 
-          <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+          <label htmlFor="reject-reason" className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
             Remarks
           </label>
 
           <textarea
+            id="reject-reason"
             value={remark}
             onChange={(e) => onRemarkChange(e.target.value)}
             disabled={isSubmitting}
@@ -64,19 +66,18 @@ export default function RejectRemarkModal({
             rows={4}
             maxLength={300}
             placeholder="e.g. The submitted ID is unclear or does not match the provided details."
+            {...fieldErrorProps("reject-reason-error", errors)}
             className={`mt-1 w-full resize-none rounded-xl border bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:ring-2 disabled:opacity-50 ${
-              error
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10"
+              hasErrors(errors)
+                ? FIELD_ERROR_INPUT_CLASS
                 : "border-[#D6D8E5] focus:border-[#2E3192] focus:ring-[#2E3192]/10"
             }`}
           />
 
-          <div className="mt-1 flex items-center justify-between">
-            <p className="text-[11px] text-rose-600">
-              {error ? "Please enter a reason for rejection." : ""}
-            </p>
+          <div className="mt-1 flex items-start justify-between gap-3">
+            <FieldError id="reject-reason-error" errors={errors} className="mt-0" />
 
-            <p className="text-[10px] text-gray-400">
+            <p className="ml-auto shrink-0 text-[10px] text-gray-400">
               {remark.length}/300
             </p>
           </div>

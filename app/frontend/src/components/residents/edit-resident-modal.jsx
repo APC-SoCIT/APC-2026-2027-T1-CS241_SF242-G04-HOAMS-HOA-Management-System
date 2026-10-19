@@ -2,14 +2,16 @@ import { useId } from "react";
 import { X } from "lucide-react";
 import Modal from "../ui/modal.jsx";
 import RoleBadge from "../ui/role-badge.jsx";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
 
-const INPUT_CLASS = "mt-1 w-full rounded-xl border border-[#D6D8E5] bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10";
+const INPUT_BASE_CLASS = "mt-1 w-full rounded-xl border bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:ring-2";
+const INPUT_OK_CLASS = "border-[#D6D8E5] focus:border-[#2E3192] focus:ring-[#2E3192]/10";
 
 const FIELDS = [
-  { name: "first_name", label: "First Name" },
-  { name: "middle_initial", label: "Middle Initial" },
-  { name: "last_name", label: "Last Name" },
-  { name: "block_and_lot", label: "Unit No." },
+  { name: "firstName", label: "First Name" },
+  { name: "middleInitial", label: "Middle Initial" },
+  { name: "lastName", label: "Last Name" },
+  { name: "blockAndLot", label: "Unit No." },
   { name: "email", label: "Email Address", type: "email", wide: true },
   { name: "address", label: "Address", wide: true },
   { name: "registered", label: "Date Registered" },
@@ -17,7 +19,8 @@ const FIELDS = [
 ];
 
 // Admin-list version (account edit). Not the same UI as the user-admin one.
-export default function EditResidentModal({ resident, form, onFieldChange, onSave, onClose }) {
+// errors -> optional { fieldName: string[] }, for when saving goes through the API.
+export default function EditResidentModal({ resident, form, errors = {}, onFieldChange, onSave, onClose }) {
   const uid = useId();
 
   return (
@@ -60,8 +63,10 @@ export default function EditResidentModal({ resident, form, onFieldChange, onSav
                   type={type}
                   value={form[name]}
                   onChange={(e) => onFieldChange(name, e.target.value)}
-                  className={INPUT_CLASS}
+                  {...fieldErrorProps(`${uid}-${name}-error`, errors[name])}
+                  className={`${INPUT_BASE_CLASS} ${hasErrors(errors[name]) ? FIELD_ERROR_INPUT_CLASS : INPUT_OK_CLASS}`}
                 />
+                <FieldError id={`${uid}-${name}-error`} errors={errors[name]} />
               </div>
             ))}
 

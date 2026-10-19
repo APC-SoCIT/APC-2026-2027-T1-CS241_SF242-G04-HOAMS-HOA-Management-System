@@ -6,12 +6,12 @@ import { getNormalizedDate } from "../../utils/date.js";
 import { getFullName } from "../../utils/person.js";
 
 const getInfoItems = (r) => [
-  { label: "First Name", value: r.first_name },
-  { label: "Middle Initial", value: r.middle_initial },
-  { label: "Last Name", value: r.last_name },
-  { label: "Unit No.", value: r.unit?.block_and_lot },
+  { label: "First Name", value: r.firstName },
+  { label: "Middle Initial", value: r.middleInitial },
+  { label: "Last Name", value: r.lastName },
+  { label: "Unit No.", value: r.unit?.blockAndLot },
   { label: "Email Address", value: r.email, wide: true },
-  { label: "Date Registered", value: getNormalizedDate(r.submitted_at) },
+  { label: "Date Registered", value: getNormalizedDate(r.submittedAt) },
   { label: "Phone", value: r.phone },
   { label: "Address", value: r.unit?.address, wide: true },
 ];
