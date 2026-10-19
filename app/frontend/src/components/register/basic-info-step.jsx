@@ -1,35 +1,45 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import Field from "../ui/field.jsx";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
+import { useToast } from "../../context/ToastContext.jsx";
 import { getClaimableUnits } from "../../api/registrations.js";
 import { isBasicInfoValid } from "../../utils/registration.js";
 
-function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "" }) {
+function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "", error }) {
   const [isOpen, setIsOpen] = useState(false);
+  const id = useId();
+  const errorId = `${id}-error`;
 
-  // Filter options based on block_and_lot query
+  // Filter options based on the block & lot query
   const filteredOptions = options.filter((unit) =>
-    (unit.block_and_lot || "").toLowerCase().includes((displayValue || "").toLowerCase())
+    (unit.blockAndLot || "").toLowerCase().includes((displayValue || "").toLowerCase())
   );
 
   return (
     <div className={`relative ${className}`}>
       {label && (
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
+        <label htmlFor={id} className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
           {label}
         </label>
       )}
 
       <input
+        id={id}
         type="text"
         value={displayValue}
         placeholder={placeholder}
         onChange={(e) => {
-          onSelectUnit({ id: null, block_and_lot: e.target.value });
+          onSelectUnit({ id: null, blockAndLot: e.target.value });
           setIsOpen(true);
         }}
         onFocus={() => setIsOpen(true)}
         onBlur={() => setIsOpen(false)}
-        className="w-full rounded-2xl border border-[#2E3192]/20 bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/10"
+        {...fieldErrorProps(errorId, error)}
+        className={`w-full rounded-2xl border bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:ring-4 ${
+          hasErrors(error)
+            ? FIELD_ERROR_INPUT_CLASS
+            : "border-[#2E3192]/20 focus:border-[#2E3192] focus:ring-[#2E3192]/10"
+        }`}
       />
 
       {isOpen && filteredOptions.length > 0 && (
@@ -44,16 +54,20 @@ function SearchDropdownField({ label, displayValue, onSelectUnit, options, class
               }}
               className="cursor-pointer px-4 py-2.5 text-sm text-[#1A1A2E] transition-colors hover:bg-[#2E3192]/5"
             >
-              {unit.block_and_lot}
+              {unit.blockAndLot}
             </li>
           ))}
         </ul>
       )}
+
+      {/* After the list: the list is absolutely positioned and must stay right under the input. */}
+      <FieldError id={errorId} errors={error} />
     </div>
   );
 }
 
-export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGoToCheckStatus }) {
+export default function BasicInfoStep({ data, setData, errors = {}, onNext, onGoToLogin, onGoToCheckStatus }) {
+  const toast = useToast();
   const [units, setUnits] = useState([]);
 
   useEffect(() => {
@@ -65,16 +79,17 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
         }
       } catch (err) {
         console.error("Failed to load claimable units:", err);
+        toast.error(err, { fallback: "Couldn't load the available units. Refresh the page to try again." });
       }
     };
     fetchData();
-  }, []);
+  }, [toast]);
 
   const handleUnitSelect = (selectedUnit) => {
     setData({
       ...data,
       unitId: selectedUnit.id,
-      blockLot: selectedUnit.block_and_lot,
+      blockLot: selectedUnit.blockAndLot,
     });
   };
 
@@ -96,6 +111,7 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
               label="First Name"
               value={data.firstName}
               placeholder="e.g. Juan"
+              error={errors.firstName}
               onChange={(v) => setData({ ...data, firstName: v })}
             />
             <Field
@@ -103,6 +119,7 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
               label="Last Name"
               value={data.lastName}
               placeholder="e.g. Dela Cruz"
+              error={errors.lastName}
               onChange={(v) => setData({ ...data, lastName: v })}
             />
           </div>
@@ -111,7 +128,8 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
               className="w-full sm:w-32"
               label="M.I."
               value={data.middleInitial}
-              placeholder="e.g. A"
+              placeholder="e.g. A."
+              error={errors.middleInitial}
               onChange={(v) => setData({ ...data, middleInitial: v })}
             />
             <SearchDropdownField
@@ -119,6 +137,7 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
               label="Block & Lot No."
               displayValue={data.blockLot}
               placeholder="Select your property unit"
+              error={errors.unitId}
               onSelectUnit={handleUnitSelect}
               options={units}
             />
@@ -137,6 +156,7 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
             label="Email Address"
             value={data.email}
             placeholder="name@example.com"
+            error={errors.email}
             onChange={(v) => setData({ ...data, email: v })}
           />
           <Field
@@ -144,7 +164,8 @@ export default function BasicInfoStep({ data, setData, onNext, onGoToLogin, onGo
             type="tel"
             label="Phone Number"
             value={data.phone}
-            placeholder="0912 345 6789"
+            placeholder="0917-123-4567"
+            error={errors.phone}
             onChange={(v) => setData({ ...data, phone: v })}
           />
         </div>

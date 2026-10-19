@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "../../hooks/use-page-title.js";
+import { useFormErrors } from "../../hooks/use-form-errors.js";
+import { useToast } from "../../context/ToastContext.jsx";
 import AuthShell from "../../components/layout/auth-shell.jsx";
 import RegisterHeader from "../../components/register/register-header.jsx";
 import BasicInfoStep from "../../components/register/basic-info-step.jsx";
@@ -10,9 +12,25 @@ import VerificationStep from "../../components/register/verification-step.jsx";
 
 /* ---------------- Flow controller ---------------- */
 
+// The step that shows each field. The server validates everything at once on
+// submit, so this is how an error is sent back to the step that can fix it.
+const FIELD_STEPS = {
+  firstName: 0,
+  lastName: 0,
+  middleInitial: 0,
+  unitId: 0,
+  email: 0,
+  phone: 0,
+  password: 1,
+  idFile: 2,
+};
+const REGISTER_FIELDS = Object.keys(FIELD_STEPS);
+
 export default function RegisterFlow() {
   usePageTitle("Register");
   const navigate = useNavigate();
+  const toast = useToast();
+  const { errors, clearError, handleError } = useFormErrors(REGISTER_FIELDS);
 
   const [step, setStep] = useState(0);
   const [isPasswordLocked, setIsPasswordLocked] = useState(false);
@@ -29,6 +47,27 @@ export default function RegisterFlow() {
     idFile: null,
   });
 
+  // Steps call setData({ ...data, field: value }). Editing a field clears the
+  // server error shown on it.
+  const handleDataChange = (next) => {
+    Object.keys(next).forEach((key) => {
+      if (next[key] !== data[key]) clearError(key);
+    });
+    setData(next);
+  };
+
+  // The submit (final step) was rejected for specific fields: show them and
+  // go back to the earliest step that has one.
+  const handleValidationError = (error) => {
+    handleError(error);
+    setIsPasswordLocked(false); // a rejected password has to be editable
+    const steps = Object.keys(error.fields)
+      .filter((name) => name in FIELD_STEPS)
+      .map((name) => FIELD_STEPS[name]);
+    setStep(steps.length ? Math.min(...steps) : 0);
+    toast.error("Some details need fixing. Check the highlighted fields.");
+  };
+
   return (
     <AuthShell
       onBack={() => navigate("/")}
@@ -41,7 +80,8 @@ export default function RegisterFlow() {
           {step === 0 && (
             <BasicInfoStep
               data={data}
-              setData={setData}
+              setData={handleDataChange}
+              errors={errors}
               onNext={() => setStep(1)}
               onGoToLogin={() => navigate("/login")}
               onGoToCheckStatus={() => navigate("/registration-status")}
@@ -51,7 +91,8 @@ export default function RegisterFlow() {
           {step === 1 && (
             <PasswordStep
               data={data}
-              setData={setData}
+              setData={handleDataChange}
+              errors={errors}
               onNext={() => setStep(2)}
               onBack={() => setStep(0)}
               isPasswordLocked={isPasswordLocked}
@@ -61,7 +102,8 @@ export default function RegisterFlow() {
           {step === 2 && (
             <IDValidationStep
               data={data}
-              setData={setData}
+              setData={handleDataChange}
+              errors={errors}
               onNext={() => setStep(3)}
               onBack={() => setStep(1)}
             />
@@ -70,6 +112,7 @@ export default function RegisterFlow() {
           {step === 3 && (
             <VerificationStep
               data={data}
+              onValidationError={handleValidationError}
               onProceedToDashboard={() => navigate("/login")}
               onRetryRegistration={() => {
                 setIsPasswordLocked(true);

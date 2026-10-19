@@ -3,8 +3,13 @@ import { Copy, Check } from "lucide-react";
 import { LoadingIndicator } from "../ui/loading-screen.jsx";
 import ApplicationStatus from "./application-status.jsx";
 import { submitApplication } from "../../api/registrations.js";
+import { ApiError, ERROR_CODES, getErrorMessage } from "../../api/errors.js";
+import { useToast } from "../../context/ToastContext.jsx";
 
-export default function VerificationStep({ data, onProceedToDashboard, onRetryRegistration }) {
+// onValidationError(error) -> the server rejected specific fields; the flow shows them
+// on the matching step. Anything else is shown here, on the "Submission Failed" screen.
+export default function VerificationStep({ data, onProceedToDashboard, onRetryRegistration, onValidationError }) {
+  const toast = useToast();
   const [verifying, setVerifying] = useState(true);
   const [status, setStatus] = useState("pending");
   const [referenceNo, setReferenceNo] = useState("");
@@ -19,37 +24,27 @@ export default function VerificationStep({ data, onProceedToDashboard, onRetryRe
     setErrorMessage("");
 
     try {
-      const formData = new FormData();
-      formData.append("first_name", data.firstName);
-      formData.append("last_name", data.lastName);
-      formData.append("middle_initial", data.middleInitial || "");
-      formData.append("email", data.email);
-      formData.append("password", data.password);
-      formData.append("phone", data.phone || "");
-      formData.append("unit", data.unitId); // Submits unit Primary Key (PK)
-
-      if (data.idFile) {
-        formData.append("id_document", data.idFile);
-      }
-
-      const response = await submitApplication(formData);
-      setStatus(response?.status || "pending");
-      setReferenceNo(response?.reference_no || "");
+      const receipt = await submitApplication(data);
+      setStatus(receipt.status || "pending");
+      setReferenceNo(receipt.referenceNo);
+      setErrorMessage(receipt.rejectionReason);
     } catch (err) {
-      if (!err.response || err.response.status >= 500) {
-        setError("We couldn't submit your application. Please check your connection and try again.");
-      } else {
-        setStatus("rejected");
-        setErrorMessage(
-          err.response?.data?.detail ||
-            err.message ||
-            "An application for this email is already pending review."
-        );
+      if (
+        err instanceof ApiError &&
+        err.code === ERROR_CODES.VALIDATION &&
+        err.hasFieldErrors
+      ) {
+        onValidationError(err);
+        return;
       }
+
+      // Network, rate limit, conflict, or a validation error not tied to a field.
+      setError(getErrorMessage(err, "We couldn't submit your application. Try again."));
+      toast.error(err);
     } finally {
       setVerifying(false);
     }
-  }, [data]);
+  }, [data, onValidationError, toast]);
 
   useEffect(() => {
     if (startedRef.current) return; // StrictMode runs effects twice in dev

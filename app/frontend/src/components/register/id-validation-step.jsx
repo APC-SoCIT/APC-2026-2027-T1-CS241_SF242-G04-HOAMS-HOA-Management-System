@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { isIdValid, validateIdFile } from "../../utils/registration.js";
+import FieldError from "../ui/field-error.jsx";
+import { ID_FILE_ACCEPT, isIdValid, validateIdFile } from "../../utils/registration.js";
 
-export default function IDValidationStep({ data, setData, onNext, onBack }) {
+export default function IDValidationStep({ data, setData, errors = {}, onNext, onBack }) {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [error, setError] = useState("");
 
@@ -38,13 +39,14 @@ export default function IDValidationStep({ data, setData, onNext, onBack }) {
         </span>
         <input
           type="file"
-          accept="image/*"
+          accept={ID_FILE_ACCEPT}
           className="hidden"
+          aria-describedby="id-file-error"
           onChange={handleFile}
         />
       </label>
 
-      {error && <p className="mt-3 text-xs font-medium text-rose-500">{error}</p>}
+      <FieldError id="id-file-error" errors={[error, ...(errors.idFile ?? [])]} className="mt-3" />
 
       <div className="mt-4 flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#2E3192]/10 bg-gray-50">
         {previewUrl ? (
