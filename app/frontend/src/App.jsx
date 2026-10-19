@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
+import { ToastProvider } from "./context/ToastContext.jsx";
 import { AuthProvider } from './context/AuthContext.jsx';
 import { LogoutProvider } from "./context/LogoutContext.jsx";
 import { ProtectedRoute } from "./components/route/protected-route.jsx";
@@ -21,7 +22,9 @@ import UserAdminListPage from "./pages/users/users-list.jsx";
 export default function App() {
   return (
     <BrowserRouter>
-      {/* 1. Global Auth Provider wrapped around Routes */}
+      {/* 1. Toasts sit above auth so session errors can be shown */}
+      <ToastProvider>
+      {/* 2. Global Auth Provider wrapped around Routes */}
       <AuthProvider>
         <LogoutProvider>
           <Routes>
@@ -58,6 +61,7 @@ export default function App() {
           </Routes>
         </LogoutProvider>
       </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }
