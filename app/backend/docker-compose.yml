@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:latest
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - hoams_pgdata:/var/lib/postgresql/data
+
+  s3_local:
+    image: localstack/localstack:latest
+    container_name: s3_local
+    restart: always
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3
+      - AWS_DEFAULT_REGION=${SUPABASE_S3_REGION}
+    # This bootstrap script runs immediately after LocalStack initializes the S3 service
+    entrypoint: >
+      bash -c "
+      (wrap() {
+        echo 'Waiting for S3 service...';
+        until awslocal s3api head-bucket --bucket id-registration 2>/dev/null; do
+          echo 'Creating id-registration bucket...';
+          awslocal s3 mb s3://id-registration;
+          sleep 2;
+        done;
+        echo 'Bucket setup complete.';
+      } && wrap) &
+      exec /usr/local/bin/docker-entrypoint.sh
+      "
+    volumes:
+      - hoams_s3data:/var/lib/localstack
+
+volumes:
+  hoams_pgdata:
+    name: hoams_pgdata
+  hoams_s3data:
+    name: hoams_s3data
