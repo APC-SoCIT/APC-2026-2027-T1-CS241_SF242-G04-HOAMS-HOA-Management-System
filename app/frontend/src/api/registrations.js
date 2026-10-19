@@ -1,47 +1,74 @@
-import { apiClient, getBaseUrl } from './apiClient';
+import { apiClient, buildUrl } from "./apiClient.js";
+import { ApiError, ERROR_CODES } from "./errors.js";
+import {
+  mapApplication,
+  mapReceipt,
+  mapUnit,
+  toApplicationFormData,
+  toRejectPayload,
+  unwrapList,
+} from "./mappers.js";
 
-export const getClaimableUnits = async () => {
-  return apiClient('/registrations/claimable-units/');
-};
+const applicationPath = (id, action = "") =>
+  `/registrations/${encodeURIComponent(id)}/${action}`;
 
-export const submitApplication = async (formData) => {
-  return apiClient('/registrations/apply/', {
-    method: 'POST',
-    body: formData,
-  });
-};
+/* ---------------- Public ---------------- */
 
-export const listApplications = async (status) => {
-  const url = status ? `/registrations/?status=${status}` : '/registrations/';
-  return apiClient(url);
-};
+// -> Unit[] ({ id, blockAndLot, address: "" }) that no one owns yet
+export const getClaimableUnits = async () =>
+  unwrapList(await apiClient("/registrations/claimable-units/")).map(mapUnit);
 
-export const getApplication = async (id) => {
-  return apiClient(`/registrations/${id}/`);
-};
+// values: { firstName, middleInitial, lastName, email, phone, password, unitId, idFile }
+// -> Receipt. Keep `referenceNo` to check the status later.
+export const submitApplication = async (values) =>
+  mapReceipt(
+    await apiClient("/registrations/apply/", {
+      method: "POST",
+      body: toApplicationFormData(values),
+    })
+  );
 
+// -> Receipt
 export const checkApplicationStatus = async (referenceNo) => {
-  return apiClient(`/registrations/${encodeURIComponent(referenceNo)}/`);
+  const reference = String(referenceNo).trim();
+
+  // The API routes all-digit paths to the staff detail endpoint, so a bare
+  // number would answer 401/403 instead of "not found". Fail here instead.
+  if (/^\d+$/.test(reference)) {
+    throw new ApiError({
+      status: 404,
+      code: ERROR_CODES.NOT_FOUND,
+      message: "Application not found.",
+    });
+  }
+
+  return mapReceipt(await apiClient(applicationPath(reference)));
 };
 
-export const getApplicationIdImage = (id) => {
-  return getBaseUrl(`/registrations/${id}/id-document/`);
-}
+/* ---------------- Staff ---------------- */
 
-export const downloadIdDocument = async (id) => {
-  return apiClient(`/registrations/${id}/id-document/`);
-};
+// status: "pending" | "approved" | "rejected" (optional) -> Application[], newest first
+export const listApplications = async (status) =>
+  unwrapList(await apiClient("/registrations/", { query: { status } })).map(mapApplication);
 
-export const approveApplication = async (id) => {
-  return apiClient(`/registrations/${id}/approve/`, {
-    method: 'POST',
-  });
-};
+export const getApplication = async (id) =>
+  mapApplication(await apiClient(applicationPath(id)));
 
-export const rejectApplication = async (id, reason) => {
-  return apiClient(`/registrations/${id}/reject/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
-  });
-};
+// URL for <img src>. Needs `crossOrigin="use-credentials"` to send the cookie.
+export const getApplicationIdImage = (id) => buildUrl(applicationPath(id, "id-document/"));
+
+// The ID image as a Blob (the endpoint returns bytes, not JSON).
+export const downloadIdDocument = async (id) =>
+  apiClient(applicationPath(id, "id-document/"), { parseAs: "blob" });
+
+// Creates the user, resident profile and property ownership in one transaction.
+export const approveApplication = async (id) =>
+  mapApplication(await apiClient(applicationPath(id, "approve/"), { method: "POST" }));
+
+export const rejectApplication = async (id, reason) =>
+  mapApplication(
+    await apiClient(applicationPath(id, "reject/"), {
+      method: "POST",
+      json: toRejectPayload(reason),
+    })
+  );

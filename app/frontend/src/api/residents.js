@@ -1,9 +1,9 @@
-import { apiClient } from './apiClient';
+import { apiClient } from "./apiClient.js";
+import { mapResident, unwrapList } from "./mappers.js";
 
-export const listResidents = async () => {
-  return apiClient('/residents/');
-};
+export const listResidents = async () =>
+  unwrapList(await apiClient("/residents/")).map(mapResident);
 
-export const getResident = async (id) => {
-  return apiClient(`/residents/${id}/`);
-};
+// `id` is the Resident id, not the User id.
+export const getResident = async (id) =>
+  mapResident(await apiClient(`/residents/${encodeURIComponent(id)}/`));

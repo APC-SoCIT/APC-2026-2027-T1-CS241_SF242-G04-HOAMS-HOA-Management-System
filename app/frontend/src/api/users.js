@@ -1,65 +1,77 @@
-import { apiClient } from './apiClient';
+import { apiClient } from "./apiClient.js";
+import {
+  mapLogin,
+  mapUser,
+  toLoginPayload,
+  toProfilePayload,
+  toRolesPayload,
+  toStaffPayload,
+  unwrapList,
+} from "./mappers.js";
 
-// Create a new staff account
-export const createStaffAccount = async (data) => {
-  return apiClient('/users/staff/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-};
+const userPath = (id, action = "") => `/users/${encodeURIComponent(id)}/${action}`;
 
-// User login
-export const login = async (data) => {
-  return apiClient('/users/login/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(data),
-  });
-};
+/* ---------------- Session ---------------- */
 
-// User logout
+// -> { user: User, message }
+export const login = async (credentials) =>
+  mapLogin(
+    await apiClient("/users/login/", {
+      method: "POST",
+      json: toLoginPayload(credentials),
+      skipAuthHandler: true,
+    })
+  );
+
+// Always succeeds server-side, even with a stale cookie.
 export const logout = async () => {
-  return apiClient('/users/logout/', { method: 'POST' });
+  await apiClient("/users/logout/", { method: "POST", skipAuthHandler: true });
 };
 
-// List users with optional role/status filters
+// The signed-in user. A 401 here just means "nobody is signed in".
+export const getAuthenticatedUser = async () =>
+  mapUser(await apiClient("/users/me/", { skipAuthHandler: true }));
+
+/* ---------------- Users ---------------- */
+
+// params: { role, status } (both optional). Users with the user_administrator
+// role are never returned.
 export const listUsers = async (params = {}) => {
-  const query = new URLSearchParams(params).toString();
-  const url = query ? `/users/?${query}` : '/users/';
-  return apiClient(url);
+  const { role, status } = params;
+  return unwrapList(await apiClient("/users/", { query: { role, status } })).map(mapUser);
 };
 
-// Get the authenticated user
-export const getAuthenticatedUser = async (id) => {
-  return apiClient(`/users/me/`);
-};
+export const getUser = async (id) => mapUser(await apiClient(userPath(id)));
 
-// Get a single user
-export const getUser = async (id) => {
-  return apiClient(`/users/${id}/`);
-};
+// profile: { firstName, middleInitial, lastName, phone }, all optional.
+// Email and status are not editable here (the API ignores them).
+export const updateUser = async (id, profile) =>
+  mapUser(
+    await apiClient(userPath(id, "edit/"), {
+      method: "PATCH",
+      json: toProfilePayload(profile),
+    })
+  );
 
-// Update a user (PATCH)
-export const updateUser = async (id, data) => {
-  return apiClient(`/users/${id}/edit/`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-};
+// Replaces the user's roles (user_administrator only).
+export const updateRole = async (id, roles) =>
+  mapUser(
+    await apiClient(userPath(id, "role/"), {
+      method: "PATCH",
+      json: toRolesPayload(roles),
+    })
+  );
 
-// Update a user's role
-export const updateRole = async (id, roles) => {
-  return apiClient(`/users/${id}/role/`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ roles }),
-  });
-};
-
-// Delete a user
+// Soft delete: the user becomes `inactive` and loses all sessions.
 export const deleteUser = async (id) => {
-  return apiClient(`/users/${id}/delete/`, { method: 'DELETE' });
+  await apiClient(userPath(id, "delete/"), { method: "DELETE" });
 };
+
+// data: { email, password, firstName, middleInitial, lastName, phone }
+export const createStaffAccount = async (data) =>
+  mapUser(
+    await apiClient("/users/staff/", {
+      method: "POST",
+      json: toStaffPayload(data),
+    })
+  );
