@@ -111,8 +111,10 @@ export default function ResidentsTable({
                     {resident.unit?.blockAndLot}
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
-                    {resident.unit?.address}
+                  <td className="px-3 py-3.5 text-gray-500">
+                    <div className="max-w-[220px] break-words">
+                      {resident.unit?.address}
+                    </div>
                   </td>
 
                   <td className="whitespace-nowrap px-3 py-3.5 text-gray-500">
