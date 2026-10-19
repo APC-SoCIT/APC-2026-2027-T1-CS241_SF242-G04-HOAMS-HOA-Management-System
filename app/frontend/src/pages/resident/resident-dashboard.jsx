@@ -15,7 +15,7 @@ export default function ResidentDashboard() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={RESIDENT_NAV} />}>
-      <DashboardHeader name={user.first_name} defaultName="Resident" />
+      <DashboardHeader name={user.firstName} defaultName="Resident" />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

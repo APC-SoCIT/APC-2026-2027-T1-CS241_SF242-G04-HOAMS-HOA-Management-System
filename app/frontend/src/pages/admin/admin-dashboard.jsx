@@ -15,7 +15,7 @@ export default function AdminDashboard() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={ADMIN_NAV} />}>
-      <DashboardHeader name={user.first_name} />
+      <DashboardHeader name={user.firstName} />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">

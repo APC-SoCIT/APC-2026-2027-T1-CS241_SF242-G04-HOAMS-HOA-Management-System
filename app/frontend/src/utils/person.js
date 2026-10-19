@@ -1,17 +1,9 @@
-// Works with both API-shaped people (first_name / middle_initial / last_name)
-// and the normalized shape used by the user-admin list (fname / mi / lname).
+// Works with any person-shaped app model (User, Resident, Application).
 // Empty parts are skipped, so a missing middle initial never leaves a gap.
 export function getFullName(person) {
-  const first = person.first_name ?? person.fname;
-  const middle = person.middle_initial ?? person.mi;
-  const last = person.last_name ?? person.lname;
-
-  return [first, middle, last].filter(Boolean).join(" ");
+  return [person.firstName, person.middleInitial, person.lastName].filter(Boolean).join(" ");
 }
 
 export function initials(person) {
-  const first = person.first_name ?? person.fname;
-  const last = person.last_name ?? person.lname;
-
-  return `${first?.[0] || ""}${last?.[0] || ""}`.toUpperCase();
+  return `${person.firstName?.[0] || ""}${person.lastName?.[0] || ""}`.toUpperCase();
 }
