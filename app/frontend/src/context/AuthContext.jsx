@@ -1,36 +1,65 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { logout, getAuthenticatedUser } from '../api/users.js';
+import { setUnauthorizedHandler } from '../api/apiClient.js';
+import { ApiError } from '../api/errors.js';
+import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
+  const toast = useToast();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Restore session on initial page load / refresh
   useEffect(() => {
+    let ignore = false;
+
     const fetchCurrentUser = async () => {
       try {
         const userData = await getAuthenticatedUser();
-        setUser(userData);
+        if (!ignore) setUser(userData);
       } catch (err) {
+        if (ignore) return;
         setUser(null);
+        // A 401 only means nobody is signed in. Anything else is a real failure.
+        if (!(err instanceof ApiError && err.status === 401)) toast.error(err);
       } finally {
-        setIsLoading(false);
+        if (!ignore) setIsLoading(false);
       }
     };
+
     fetchCurrentUser();
-  }, []);
+    return () => {
+      ignore = true;
+    };
+  }, [toast]);
+
+  // Any request answered with 401 means the session is gone (expired token,
+  // deactivated account): drop the local user and let the route guards redirect.
+  useEffect(
+    () =>
+      setUnauthorizedHandler((error) => {
+        setUser(null);
+        toast.error(error);
+      }),
+    [toast]
+  );
 
   const handleLogout = async () => {
     try {
       await logout();
-    } finally {
-      setUser(null);
-      navigate("/");
+    } catch (err) {
+      // The cookie is HttpOnly, so the session is only really over once the
+      // server says so. Stay signed in instead of pretending.
+      toast.error(err, { fallback: "Couldn't sign you out. Try again." });
+      return;
     }
+
+    setUser(null);
+    navigate("/");
   };
 
   // Check if user has ANY of the specified roles
