@@ -21,11 +21,8 @@ export const AuthProvider = ({ children }) => {
       try {
         const userData = await getAuthenticatedUser();
         if (!ignore) setUser(userData);
-      } catch (err) {
-        if (ignore) return;
-        setUser(null);
-        // A 401 only means nobody is signed in. Anything else is a real failure.
-        if (!(err instanceof ApiError && err.status === 401)) toast.error(err);
+      } catch {
+        if (!ignore) setUser(null);
       } finally {
         if (!ignore) setIsLoading(false);
       }
@@ -35,7 +32,7 @@ export const AuthProvider = ({ children }) => {
     return () => {
       ignore = true;
     };
-  }, [toast]);
+  }, []);
 
   // Any request answered with 401 means the session is gone (expired token,
   // deactivated account): drop the local user and let the route guards redirect.
