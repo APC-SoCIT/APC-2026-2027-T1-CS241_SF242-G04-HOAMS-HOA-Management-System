@@ -1,4 +1,4 @@
-import { useState, useEffect, useId } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import Field from "../ui/field.jsx";
 import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
@@ -6,54 +6,133 @@ import { getClaimableUnits } from "../../api/registrations.js";
 import { isBasicInfoValid } from "../../utils/registration.js";
 import { formatPhoneInput } from "../../utils/phone.js";
 
-function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "", error }) {
+function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "", error, isLoading = false }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const listRef = useRef(null);
   const id = useId();
   const errorId = `${id}-error`;
+  const listId = `${id}-listbox`;
+  const optionId = (i) => `${id}-option-${i}`;
+
+  const isEmpty = !isLoading && options.length === 0;
 
   // Filter options based on the block & lot query
   const filteredOptions = options.filter((unit) =>
     (unit.blockAndLot || "").toLowerCase().includes((displayValue || "").toLowerCase())
   );
+  const hasList = isOpen && filteredOptions.length > 0;
+
+  // Keep the keyboard-highlighted option visible inside the scrollable list
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    listRef.current?.children[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
+
+  const selectUnit = (unit) => {
+    onSelectUnit(unit);
+    setIsOpen(false);
+    setActiveIndex(-1);
+  };
+
+  const handleKeyDown = (e) => {
+    const count = filteredOptions.length;
+
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        if (count === 0) return;
+        if (!isOpen) setIsOpen(true);
+        setActiveIndex((i) => (i + 1) % count);
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        if (count === 0) return;
+        if (!isOpen) setIsOpen(true);
+        setActiveIndex((i) => (i <= 0 ? count - 1 : i - 1));
+        break;
+      case "Enter":
+        // Only intercept when an option is highlighted; otherwise let the form submit as usual
+        if (hasList && filteredOptions[activeIndex]) {
+          e.preventDefault();
+          selectUnit(filteredOptions[activeIndex]);
+        }
+        break;
+      case "Escape":
+        if (isOpen) {
+          e.preventDefault();
+          setIsOpen(false);
+          setActiveIndex(-1);
+        }
+        break;
+      default: break;
+    }
+  };
+
+  const labelClass = "mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]";
+
+  if (isLoading) {
+    return (
+      <div className={`relative ${className}`} aria-busy="true">
+        {label && <span className={labelClass}>{label}</span>}
+        <div role="status" aria-label="Loading claimable units" className="h-[46px] w-full animate-pulse rounded-2xl bg-[#2E3192]/10" />
+      </div>
+    );
+  }
 
   return (
     <div className={`relative ${className}`}>
-      {label && (
-        <label htmlFor={id} className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
-          {label}
-        </label>
-      )}
+      {label && <label htmlFor={id} className={labelClass}>{label}</label>}
 
       <input
         id={id}
         type="text"
-        value={displayValue}
-        placeholder={placeholder}
+        role="combobox"
+        aria-expanded={hasList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={hasList && activeIndex >= 0 ? optionId(activeIndex) : undefined}
+        autoComplete="off"
+        disabled={isEmpty}
+        value={isEmpty ? "" : displayValue}
+        placeholder={isEmpty ? "No claimable units available" : placeholder}
         onChange={(e) => {
           onSelectUnit({ id: null, blockAndLot: e.target.value });
           setIsOpen(true);
+          setActiveIndex(-1);
         }}
         onFocus={() => setIsOpen(true)}
-        onBlur={() => setIsOpen(false)}
+        onBlur={() => {
+          setIsOpen(false);
+          setActiveIndex(-1);
+        }}
+        onKeyDown={handleKeyDown}
         {...fieldErrorProps(errorId, error)}
-        className={`w-full rounded-2xl border bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:ring-4 ${
+        className={`w-full rounded-2xl border bg-white px-4 py-3 text-sm text-[#1A1A2E] outline-none transition-all duration-200 placeholder:text-[#1A1A2E]/30 focus:ring-4 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:placeholder:text-[#1A1A2E]/50 ${
           hasErrors(error)
             ? FIELD_ERROR_INPUT_CLASS
             : "border-[#2E3192]/20 focus:border-[#2E3192] focus:ring-[#2E3192]/10"
         }`}
       />
 
-      {isOpen && filteredOptions.length > 0 && (
-        <ul className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-gray-100 bg-white py-1 shadow-lg shadow-black/5">
-          {filteredOptions.map((unit) => (
+      {hasList && (
+        <ul ref={listRef} id={listId} role="listbox"
+          className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-gray-100 bg-white py-1 shadow-lg shadow-black/5"
+        >
+          {filteredOptions.map((unit, i) => (
             <li
               key={unit.id}
+              id={optionId(i)}
+              role="option"
+              aria-selected={i === activeIndex}
+              onMouseEnter={() => setActiveIndex(i)}
               onMouseDown={(e) => {
                 e.preventDefault();
-                onSelectUnit(unit);
-                setIsOpen(false);
+                selectUnit(unit);
               }}
-              className="cursor-pointer px-4 py-2.5 text-sm text-[#1A1A2E] transition-colors hover:bg-[#2E3192]/5"
+              className={`cursor-pointer px-4 py-2.5 text-sm text-[#1A1A2E] transition-colors ${
+                i === activeIndex ? "bg-[#2E3192]/10" : ""
+              }`}
             >
               {unit.blockAndLot}
             </li>
