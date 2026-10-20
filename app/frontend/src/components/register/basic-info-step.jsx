@@ -151,18 +151,27 @@ export default function BasicInfoStep({ data, setData, errors = {}, onNext, onGo
   const [units, setUnits] = useState([]);
 
   useEffect(() => {
+    // Set on cleanup so a stale run (StrictMode's first mount, or an unmount
+    // mid-request) can't set state or show a duplicate error toast.
+    let cancelled = false;
+
     const fetchData = async () => {
       try {
         const claimableUnits = await getClaimableUnits();
-        if (Array.isArray(claimableUnits)) {
+        if (!cancelled && Array.isArray(claimableUnits)) {
           setUnits(claimableUnits);
         }
       } catch (err) {
+        if (cancelled) return;
         console.error("Failed to load claimable units:", err);
         toast.error("Couldn't load the available units. Refresh the page to try again.");
       }
     };
     fetchData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [toast]);
 
   const handleUnitSelect = (selectedUnit) => {
