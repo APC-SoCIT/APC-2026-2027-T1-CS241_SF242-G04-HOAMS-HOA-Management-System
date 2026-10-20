@@ -25,16 +25,7 @@ const getRoles = (resident, activeTab) =>
     : ["resident"];
 
 export default function ResidentsTable({
-  rows,
-  activeTab,
-  loading,
-  selected,
-  allSelected,
-  toggleAll,
-  toggleOne,
-  onReview,
-  onEdit,
-  onDelete,
+  rows, activeTab, loading, selected, allSelected, toggleAll, toggleOne, onReview, onEdit, onDelete
 }) {
   return (
     <div className="overflow-x-auto rounded-2xl">
