@@ -22,9 +22,7 @@ import UserAdminListPage from "./pages/users/users-list.jsx";
 export default function App() {
   return (
     <BrowserRouter>
-      {/* 1. Toasts sit above auth so session errors can be shown */}
       <ToastProvider>
-      {/* 2. Global Auth Provider wrapped around Routes */}
       <AuthProvider>
         <LogoutProvider>
           <Routes>

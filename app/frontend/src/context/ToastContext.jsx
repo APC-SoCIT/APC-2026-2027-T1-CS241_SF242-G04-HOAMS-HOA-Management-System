@@ -17,7 +17,7 @@ import { getErrorMessage } from "../api/errors.js";
 
 const ToastContext = createContext(null);
 
-const DURATIONS = { error: 7000, success: 4000, info: 5000 };
+const DURATIONS = { error: 5000, success: 3000, info: 5000 };
 const MAX_VISIBLE = 3;
 
 export function ToastProvider({ children }) {
