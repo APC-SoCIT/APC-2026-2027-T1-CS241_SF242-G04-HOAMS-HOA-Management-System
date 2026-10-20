@@ -1,0 +1,71 @@
+# How to Run Locally
+
+## Requirements
+
+1. Python (Ideally v3.13.1)
+2. npm
+3. Docker
+
+## Installing dependencies
+
+### Backend
+
+1. Open a terminal with `app/backend` as the working directory. Run this command:
+    ```
+    pip install -r requirements/dev.txt
+    ```
+    **Fallback:** If the command fails, try this instead:
+    ```
+    pip install django django-cors-headers django-storages djangorestframework boto3 Faker gunicorn pillow psycopg2-binary python-decouple
+    ```
+
+2. Check the `app/backend` directory and locate the `.env.local` file. Create a copy of the file and rename it to `.env`.
+
+### Frontend
+
+1. Open a terminal with `app/frontend` as the working directory. Run this command:
+    ```
+    npm run install
+    ```
+
+## Run the web application
+
+1. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
+2. Open a new terminal with `app/backend` as the working directory. Run this command:
+    ```
+    docker compose up
+    ```
+3. Before proceeding, wait for the terminal running Docker to finish setting up.
+4. Open another new terminal with `app/backend` as the working directory. Run these commands in order:
+    
+    Create the database schema
+    ```
+    python manage.py migrate
+    ```
+    Create the database cache table (not covered by the migration)
+    ```
+    python manage.py createcachetable
+    ```
+    Create a user administrator account
+    ```
+    python manage.py ensureadmin
+    ```
+    Seed the database with mock data
+    ```
+    python manage.py seed_data
+    ```
+    Run the backend API
+    ```
+    python manage.py runserver
+    ```
+5. Open another new terminal with `app/frontend` as the working directory. Run this command:
+    ```
+    npm run dev
+    ```
+
+## Notes
+
+1. Visit `http://localhost:5173` to view the website
+2. The user administrator account will have email `mva.useradmin@admin.com`
+3. All users use `Password123!` for their password, including the user administrator
+4. Login first using the user administrator account and just note down the emails for the different roles to test their accounts
