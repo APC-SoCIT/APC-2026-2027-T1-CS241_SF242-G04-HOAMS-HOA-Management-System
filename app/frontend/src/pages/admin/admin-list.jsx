@@ -14,7 +14,6 @@ function ResidentsPanel() {
   const admin = useResidentsAdmin();
   const {
     pendingResidents,
-    currentData,
     loading,
     error,
     search,
@@ -127,18 +126,6 @@ function ResidentsPanel() {
             onEdit={openEdit}
             onDelete={setDeletingResident}
           />
-
-          {!loading && currentData.length === 0 && (
-            <div className="rounded-2xl bg-white py-12 text-center">
-              <p className="text-sm font-medium text-[#1A1A2E]">
-                No accounts found
-              </p>
-
-              <p className="mt-1 text-xs text-gray-500">
-                There are currently no accounts in this section.
-              </p>
-            </div>
-          )}
 
           <Pagination page={page} totalPages={totalPages} setPage={setPage} />
         </motion.div>

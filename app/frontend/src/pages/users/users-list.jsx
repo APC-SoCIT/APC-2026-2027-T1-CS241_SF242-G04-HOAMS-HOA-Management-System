@@ -103,18 +103,6 @@ function ResidentsPanel() {
             onDelete={setDeletingResident}
           />
 
-          {/* EMPTY STATE */}
-          {!isLoading && !errorMessage && residents.length === 0 && (
-            <div className="rounded-2xl bg-white py-12 text-center">
-              <p className="text-sm font-medium text-[#1A1A2E]">No accounts found</p>
-              <p className="mt-1 text-xs text-gray-500">
-                {search
-                  ? "Try searching with a different name, email, or phone number."
-                  : "There are currently no registered users."}
-              </p>
-            </div>
-          )}
-
           {/* PAGINATION */}
           {!isLoading && residents.length > 0 && (
             <Pagination
