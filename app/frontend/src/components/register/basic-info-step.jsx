@@ -80,7 +80,7 @@ export default function BasicInfoStep({ data, setData, errors = {}, onNext, onGo
         }
       } catch (err) {
         console.error("Failed to load claimable units:", err);
-        toast.error(err, { fallback: "Couldn't load the available units. Refresh the page to try again." });
+        toast.error("Couldn't load the available units. Refresh the page to try again.");
       }
     };
     fetchData();
