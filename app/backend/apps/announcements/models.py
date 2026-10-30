@@ -15,6 +15,12 @@ class Priority(models.TextChoices):
     HIGH = "high", "High"
 
 
+class AccessLevel(models.TextChoices):
+    INTERNAL = "internal", "Staff & Board"
+    COMMUNITY = "community", "Community"
+    PUBLIC = "public", "Public"
+
+
 class Announcement(models.Model):
     title = models.CharField(max_length=100)
     content = models.TextField()
@@ -25,6 +31,7 @@ class Announcement(models.Model):
         blank=True,
         default=list
     )
+    access_level = models.CharField(max_length=10, choices=AccessLevel.choices, default=AccessLevel.COMMUNITY)
     created_by = models.ForeignKey(
         "users.User",
         null=True,
