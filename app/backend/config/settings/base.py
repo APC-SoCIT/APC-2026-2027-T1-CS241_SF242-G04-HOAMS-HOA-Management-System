@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     'apps.properties',
     'apps.residents',
     'apps.registrations',
+    'apps.announcements',
 ]
 
 AUTH_USER_MODEL = "users.User"

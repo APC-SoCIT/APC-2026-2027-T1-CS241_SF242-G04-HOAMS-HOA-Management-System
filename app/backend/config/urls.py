@@ -23,4 +23,5 @@ urlpatterns = [
     path("api/properties/", include("apps.properties.urls")),
     path("api/residents/", include("apps.residents.urls")),
     path("api/registrations/", include("apps.registrations.urls")),
+    path("api/announcements/", include("apps.announcements.urls")),
 ]
