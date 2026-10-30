@@ -7,12 +7,8 @@ from .models import Property
 class PropertySerializer(serializers.ModelSerializer):
     # Convenience read-only fields from the linked Resident -> User models
     owner_name = serializers.SerializerMethodField()
-    owner_email = serializers.EmailField(
-        source="owner.user.email", read_only=True, default=None
-    )
-    occupancy_status_display = serializers.CharField(
-        source="get_occupancy_status_display", read_only=True
-    )
+    owner_email = serializers.EmailField(source="owner.user.email", read_only=True, default=None)
+    occupancy_status_display = serializers.CharField(source="get_occupancy_status_display", read_only=True)
 
     class Meta:
         model = Property
