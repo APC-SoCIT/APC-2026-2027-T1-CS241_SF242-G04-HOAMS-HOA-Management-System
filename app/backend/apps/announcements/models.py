@@ -27,7 +27,7 @@ class Announcement(models.Model):
     )
     created_by = models.ForeignKey(
         "users.User",
-        null=False,
+        null=True,
         blank=False,
         on_delete=models.SET_NULL
     )
@@ -39,3 +39,45 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class AnnouncementVersion(models.Model):
+    announcement = models.ForeignKey(
+        "announcements.Announcement",
+        null=False,
+        blank=False,
+        on_delete=models.CASCADE,
+    )
+    title = models.CharField(max_length=100)
+    content = models.TextField()
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.INFO)
+    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
+    image_urls = ArrayField(
+        models.ImageField(storage=get_file_storage, upload_to=announcement_image_upload_to, max_length=500),
+        blank=True,
+        default=list
+    )
+    edited_by = models.ForeignKey(
+        "users.User",
+        null=True,
+        blank=False,
+        on_delete=models.SET_NULL
+    )
+    edited_at = models.DateTimeField(auto_now_add=True)
+
+
+class AnnouncementView(models.Model):
+    announcement = models.ForeignKey(
+        "announcements.Announcement",
+        null=False,
+        blank=False,
+        on_delete=models.CASCADE,
+    )
+    user = models.ForeignKey(
+        "users.User",
+        null=False,
+        blank=False,
+        on_delete=models.CASCADE
+    )
+    viewed_at = models.DateTimeField(auto_now_add=True)
+    reacted_at = models.DateTimeField(null=True, blank=True, default=None)
