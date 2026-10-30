@@ -23,6 +23,7 @@ export const ERROR_CODES = Object.freeze({
   METHOD_NOT_ALLOWED: "method_not_allowed",
   NOT_ACCEPTABLE: "not_acceptable",
   CONFLICT: "application_conflict",
+  PROPERTY_CONFLICT: "property_conflict", // e.g. deleting a property that still has an owner
   UNSUPPORTED_MEDIA_TYPE: "unsupported_media_type",
   THROTTLED: "throttled",
   SERVER: "server_error",
@@ -37,7 +38,7 @@ const SESSION_ENDED = "Your session has ended. Sign in again to continue.";
 const REQUEST_REJECTED = "The request couldn't be processed. Refresh the page and try again.";
 
 // Codes whose server text is generic or technical get a clearer message here.
-// Everything else (validation, not_found, permission_denied, application_conflict)
+// Everything else (validation, not_found, permission_denied, *_conflict)
 // uses the server's own text, which names the actual problem.
 const MESSAGE_OVERRIDES = {
   [ERROR_CODES.NETWORK]: "Can't reach the server. Check your connection and try again.",
