@@ -5,11 +5,11 @@ from django.conf import settings
 from storages.backends.s3 import S3Storage
 
 
-def get_resident_id_storage():
+def get_file_storage():
     """The private Supabase Storage bucket, reached through its S3-compatible API."""
     
     return S3Storage(
-        bucket_name="id-registration",
+        bucket_name=settings.SUPABASE_S3_BUCKET_NAME,
         endpoint_url=settings.SUPABASE_S3_ENDPOINT_URL,
         region_name=settings.SUPABASE_S3_REGION,
         access_key=settings.SUPABASE_S3_ACCESS_KEY_ID,
@@ -24,7 +24,16 @@ def get_resident_id_storage():
     )
 
 
-def id_document_upload_to(instance, filename):
-    # Never trust the client's filename: use a random name, keep only the extension.
+# Never trust the client's filename: use a random name, keep only the extension.
+def _random_filename(filename):
     ext = Path(filename).suffix.lower()
-    return f"id_documents/{uuid.uuid4().hex}{ext}"
+    return f"{uuid.uuid4().hex}{ext}"
+
+
+def id_document_upload_to(instance, filename):
+    return f"id_documents/{_random_filename(filename)}"
+
+
+def announcement_image_upload_to(instance, filename):
+    ext = Path(filename).suffix.lower()
+    return f"announcements/{_random_filename(filename)}"

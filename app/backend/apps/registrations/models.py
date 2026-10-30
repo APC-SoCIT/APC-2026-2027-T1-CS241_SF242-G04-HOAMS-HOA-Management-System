@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 
 from apps.common.constraints import personal_info_constraints
-from apps.common.storage import get_resident_id_storage, id_document_upload_to
+from apps.common.storage import get_file_storage, id_document_upload_to
 from apps.common.validators import MIDDLE_INITIAL_MAX_LENGTH, NAME_MAX_LENGTH, PHONE_MAX_LENGTH
 
 
@@ -41,7 +41,7 @@ class RegistrationApplication(models.Model):
     password = models.CharField(max_length=255)
 
     unit = models.ForeignKey("properties.Property", null=True, blank=True, on_delete=models.SET_NULL, related_name="registration_applications")
-    id_document = models.ImageField(upload_to=id_document_upload_to, storage=get_resident_id_storage, max_length=500)
+    id_document = models.ImageField(upload_to=id_document_upload_to, storage=get_file_storage, max_length=500)
 
     status = models.CharField(max_length=20, choices=ApplicationStatus.choices, default=ApplicationStatus.PENDING)
     submitted_at = models.DateTimeField(auto_now_add=True)
