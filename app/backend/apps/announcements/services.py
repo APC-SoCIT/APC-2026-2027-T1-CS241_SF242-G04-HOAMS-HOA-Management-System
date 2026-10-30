@@ -1,0 +1,119 @@
+import logging
+
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import ValidationError
+
+from .images import MAX_IMAGES, discard_images, store_images
+from .models import Announcement, AnnouncementVersion
+
+audit_logger = logging.getLogger("audit")
+
+# The fields AnnouncementVersion can hold. access_level is not one of them, so
+# changing only the access level leaves no version row (it is audit-logged).
+VERSIONED_FIELDS = ("title", "content", "category", "priority", "image_urls")
+
+
+def create_announcement(*, author, data) -> Announcement:
+    """`data` is the validated AnnouncementWriteSerializer output."""
+    fields = dict(data)
+    uploads = fields.pop("images", [])
+    fields.pop("clear_images", None)
+
+    # Upload before touching the database, so no transaction waits on the network.
+    keys = store_images(uploads)
+    try:
+        announcement = Announcement.objects.create(created_by=author, image_urls=keys, **fields)
+    except Exception:
+        discard_images(keys)
+        raise
+
+    audit_logger.info(
+        "announcement_created staff_user_id=%s announcement_id=%s access_level=%s",
+        author.pk,
+        announcement.pk,
+        announcement.access_level,
+    )
+    return announcement
+
+
+def update_announcement(*, announcement_id, editor, data) -> Announcement:
+    """Apply a partial edit.
+
+    When a versioned field changes, a version row holding the *old* values is
+    written in the same transaction as the new values. The announcement row
+    always has the new data. An edit that changes nothing writes nothing.
+    `edited_by` is the person making this edit.
+    """
+    fields = dict(data)
+    uploads = fields.pop("images", [])
+    clear_images = fields.pop("clear_images", False)
+
+    new_keys = store_images(uploads)
+    try:
+        with transaction.atomic():
+            # The row lock makes two simultaneous edits take turns, so every
+            # version row is the true predecessor of the data that replaced it.
+            announcement = get_object_or_404(Announcement.objects.select_for_update(), pk=announcement_id)
+
+            if clear_images or new_keys:
+                kept = [] if clear_images else list(announcement.image_urls)
+                if len(kept) + len(new_keys) > MAX_IMAGES:
+                    raise ValidationError({"images": f"An announcement can have at most {MAX_IMAGES} images."})
+                fields["image_urls"] = kept + new_keys
+
+            changed = {name: value for name, value in fields.items() if getattr(announcement, name) != value}
+            if not changed:
+                return announcement
+
+            if any(name in VERSIONED_FIELDS for name in changed):
+                AnnouncementVersion.objects.create(
+                    announcement=announcement,
+                    title=announcement.title,
+                    content=announcement.content,
+                    category=announcement.category,
+                    priority=announcement.priority,
+                    image_urls=list(announcement.image_urls),
+                    edited_by=editor,
+                )
+
+            for name, value in changed.items():
+                setattr(announcement, name, value)
+            announcement.save(update_fields=[*changed, "updated_at"])
+    except Exception:
+        discard_images(new_keys)
+        raise
+
+    audit_logger.info(
+        "announcement_updated staff_user_id=%s announcement_id=%s fields=%s",
+        editor.pk,
+        announcement.pk,
+        ",".join(sorted(changed)),
+    )
+    return announcement
+
+
+def delete_announcement(*, announcement_id, actor) -> None:
+    """Delete the announcement, its version history and every image file they used."""
+    with transaction.atomic():
+        announcement = get_object_or_404(Announcement.objects.select_for_update(), pk=announcement_id)
+
+        keys = set(announcement.image_urls)
+        for version_keys in AnnouncementVersion.objects.filter(announcement=announcement).values_list(
+            "image_urls", flat=True
+        ):
+            keys.update(version_keys)
+
+        title = announcement.title
+        announcement_pk = announcement.pk
+        announcement.delete()  # versions and view records cascade
+
+        # Only after the delete is committed, and outside the transaction.
+        transaction.on_commit(lambda: discard_images(keys))
+
+    audit_logger.info(
+        "announcement_deleted staff_user_id=%s announcement_id=%s title=%r",
+        actor.pk,
+        announcement_pk,
+        title,
+    )
