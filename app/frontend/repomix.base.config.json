@@ -39,7 +39,8 @@
       "**/*.xml",
       "public/**/*",
       "node_modules/**/*",
-      "package-log.json"
+      "package-log.json",
+      "src/components/ui/*"
     ]
   },
   "security": {
