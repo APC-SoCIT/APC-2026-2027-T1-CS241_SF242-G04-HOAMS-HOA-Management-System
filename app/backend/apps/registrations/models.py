@@ -45,12 +45,11 @@ class RegistrationApplication(models.Model):
 
     status = models.CharField(max_length=20, choices=ApplicationStatus.choices, default=ApplicationStatus.PENDING)
     submitted_at = models.DateTimeField(auto_now_add=True)
-    # PROTECT: users are deactivated, never hard-deleted, so review history stays intact.
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
         blank=True,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         related_name="reviewed_applications",
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
@@ -59,8 +58,6 @@ class RegistrationApplication(models.Model):
     class Meta:
         db_table = "registration_applications"
         constraints = [
-            # One pending application per email (case-insensitive). Rejected and
-            # approved rows don't count, so a rejected applicant can reapply.
             models.UniqueConstraint(
                 Lower("email"),
                 condition=Q(status="pending"),
