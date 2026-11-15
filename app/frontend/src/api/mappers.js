@@ -12,6 +12,10 @@
  *   Unit         { id, blockAndLot, address }   (address is "" on claimable units)
  *   Property     { id, blockAndLot, address, ownerId, ownerName, ownerEmail, occupancyStatus,
  *                  occupancyStatusLabel, isForRent, rentListedAt, createdAt, updatedAt }
+ *   Announcement { id, title, content, category, categoryLabel, priority, priorityLabel,
+ *                  imageUrls, accessLevel, createdByName, createdAt, updatedAt }
+ *   AnnouncementSummary  { id, title, categoryLabel, priorityLabel, imageUrls, accessLevel,
+ *                  createdByName, updatedAt }   (list items: no content, category, priority)
  *   Page         { items, count, hasNext, hasPrevious }   (paginated lists; items are app models)
  *
  * Every mapper follows the same rules:
@@ -40,6 +44,9 @@ const FIELD_NAMES = {
   owner: "ownerId",
   occupancy_status: "occupancyStatus",
   is_for_rent: "isForRent",
+  // Announcement
+  access_level: "accessLevel",
+  clear_images: "clearImages",
 };
 
 // Accepts dotted paths from nested errors ("roles.0" -> "roles").
@@ -62,8 +69,8 @@ const definedOnly = (object) =>
   Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
 
 // For endpoints that are not paginated, which return a plain array. `results` is
-// tolerated, but only the first page of it: paginated endpoints (properties)
-// must go through unwrapPage() or everything after page 1 is silently dropped.
+// tolerated, but only the first page of it: paginated endpoints (properties,
+// announcements) must go through unwrapPage() or everything after page 1 is silently dropped.
 export const unwrapList = (data) => {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.results)) return data.results;
@@ -130,6 +137,29 @@ export const mapProperty = (property) => ({
   rentListedAt: text(property.rent_listed_at), // "" when not listed; set by the server
   createdAt: text(property.created_at),
   updatedAt: text(property.updated_at),
+});
+
+// List item. `accessLevel` is "" unless the viewer manages announcements: the API only
+// sends it to administrative staff and board members. `imageUrls` are short-lived signed
+// URLs, so render them but don't store them.
+export const mapAnnouncementSummary = (announcement) => ({
+  id: announcement.id,
+  title: text(announcement.title),
+  categoryLabel: text(announcement.category_display),
+  priorityLabel: text(announcement.priority_display),
+  imageUrls: uniqueList(announcement.image_urls),
+  accessLevel: text(announcement.access_level).toLowerCase(),
+  createdByName: text(announcement.created_by_name), // "Deleted User" if the author is gone
+  updatedAt: text(announcement.updated_at),
+});
+
+// Full announcement, returned by get, create and update.
+export const mapAnnouncement = (announcement) => ({
+  ...mapAnnouncementSummary(announcement),
+  content: text(announcement.content),
+  category: text(announcement.category).toLowerCase(),
+  priority: text(announcement.priority).toLowerCase(),
+  createdAt: text(announcement.created_at),
 });
 
 export const mapApplication = (application) => ({
@@ -203,6 +233,40 @@ export const toPropertyPayload = ({ blockAndLot, address, ownerId, occupancyStat
     occupancy_status: occupancyStatus,
     is_for_rent: isForRent === undefined ? undefined : Boolean(isForRent),
   });
+
+// Text fields of an announcement, for create and partial update. Keys that are undefined
+// are left out so the server keeps the stored value. `clearImages: true` removes every
+// existing image first (it has no effect on create).
+export const toAnnouncementPayload = ({
+  title,
+  content,
+  category,
+  priority,
+  accessLevel,
+  clearImages,
+}) =>
+  definedOnly({
+    title: optionalTrimmed(title),
+    content: optionalTrimmed(content),
+    category,
+    priority,
+    access_level: accessLevel,
+    clear_images: clearImages === undefined ? undefined : Boolean(clearImages),
+  });
+
+// Spread into the apiClient options. Text-only requests go as JSON. When `images`
+// (File[]) holds files the request goes as multipart/form-data instead, the only way
+// to upload them; they are added to the announcement's existing images.
+export const toAnnouncementRequest = ({ images, ...fields }) => {
+  const payload = toAnnouncementPayload(fields);
+  const files = Array.isArray(images) ? images.filter(Boolean) : [];
+  if (files.length === 0) return { json: payload };
+
+  const form = new FormData();
+  for (const [key, value] of Object.entries(payload)) form.append(key, String(value));
+  for (const file of files) form.append("images", file);
+  return { body: form };
+};
 
 // multipart/form-data, as required by POST /registrations/apply/.
 export const toApplicationFormData = ({
