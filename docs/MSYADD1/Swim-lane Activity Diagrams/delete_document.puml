@@ -1,0 +1,51 @@
+@startuml
+title Delete Document
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Administrative Staff|
+|#FFF3E0|System|
+
+' ---------- 1. Open the document repository ----------
+|Administrative Staff|
+
+start
+
+:Open HOA Documents page;
+:Select an existing document;
+:Click "Delete";
+
+|System|
+
+' ---------- 2. Confirm document deletion ----------
+:Display deletion confirmation prompt;
+
+|Administrative Staff|
+
+if (Confirm deletion?) then (Yes)
+
+    |System|
+
+    ' ---------- 3. Delete the document ----------
+    :Remove the document;
+    :Update the document repository;
+    :Display "Success" message;
+
+else (No)
+
+    |System|
+
+    :Cancel deletion;
+    :Return to the document repository;
+
+endif
+
+stop
+
+@enduml

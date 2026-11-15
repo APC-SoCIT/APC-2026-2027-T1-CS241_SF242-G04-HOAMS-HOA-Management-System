@@ -1,0 +1,100 @@
+@startuml
+title Submit Concern Ticket
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Resident|
+|#FFF3E0|System|
+|#E8F5E9|Generative AI|
+|#F3E5F5|Administrative Staff|
+
+' ---------- 1. Open the concern ticket form ----------
+|Resident|
+
+start
+
+:Open Concern Ticket page;
+:Enter concern details;
+:Optionally attach images or files;
+:Submit the concern ticket;
+
+|System|
+
+' ---------- 2. Validate the submission ----------
+:Validate the concern ticket;
+
+if (Submission valid?) then (Yes)
+
+    :Validate attached files;
+
+    if (Attachments valid?) then (Yes)
+
+        :Generate a unique Ticket ID;
+
+        ' ---------- 3. Analyze the concern ----------
+        if (AI analysis available?) then (Yes)
+
+            |Generative AI|
+
+            :Analyze the concern text and images;
+            :Cross-reference the concern\nwith HOA bylaws;
+            :Suggest concern category\nand priority level;
+
+            |System|
+
+            :Receive AI analysis results;
+
+        else (No)
+
+            |System|
+
+            :Proceed with manual handling;
+
+        endif
+
+        ' ---------- 4. Route the concern ----------
+        :Route the concern ticket to the\nappropriate administrative staff member;
+
+        |Administrative Staff|
+
+        :Receive the concern ticket;
+
+        |System|
+
+        :Record the submitted concern\nticket with its Ticket ID;
+
+        :Display successful submission\nwith the Ticket ID;
+
+    else (No)
+
+        :Reject invalid attachment;
+        :Display request to re-upload\nthe attachment;
+
+        |Resident|
+
+        :Re-upload valid attachment;
+        :Resubmit the concern ticket;
+
+    endif
+
+else (No)
+
+    :Display validation errors;
+    :Request correction;
+
+    |Resident|
+
+    :Correct the concern details;
+    :Resubmit the concern ticket;
+
+endif
+
+stop
+
+@enduml

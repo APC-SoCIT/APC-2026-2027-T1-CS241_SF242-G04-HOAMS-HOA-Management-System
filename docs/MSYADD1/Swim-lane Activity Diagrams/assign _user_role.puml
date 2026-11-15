@@ -1,0 +1,106 @@
+@startuml
+title Assign User Role
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|User Administrator|
+|#FFF3E0|System|
+
+' ---------- 1. Open User Management ----------
+|User Administrator|
+
+start
+
+:Log into the platform;
+:Open "User Management" from the\nmain sidebar navigation;
+
+|System|
+
+:Load the centralized user list\nwith roles and status indicators;
+
+' ---------- 2. Locate the target user ----------
+|User Administrator|
+
+:Search or filter the user list;
+
+|System|
+
+if (Matching user found?) then (Yes)
+
+    :Display the matching user records;
+
+    |User Administrator|
+
+    :Select the target user's profile;
+
+    |System|
+
+    :Display the user's detailed profile;
+
+else (No)
+
+    :Display an empty state message\nand prompt the administrator\nto adjust the search;
+
+    |User Administrator|
+
+    :Adjust the search or filter;
+
+    |System|
+
+    :Display the updated user list;
+
+endif
+
+' ---------- 3. Edit user role ----------
+|User Administrator|
+
+:Click "Edit Role" or the\npermission dropdown;
+:Select the new role;
+:Click "Save Changes";
+
+|System|
+
+' ---------- 4. Validate role modification ----------
+:Validate the authorization rights;
+
+if (Modifying own active\nSuper Admin account?) then (Yes)
+
+    :Display a restriction warning;
+    :Prevent the role modification;
+
+    |User Administrator|
+
+    :Return to the user profile;
+
+else (No)
+
+    ' ---------- 5. Save role changes ----------
+    :Update the user's role and\nauthorization permissions;
+    :Save the changes to the database;
+    :Display success confirmation;
+
+endif
+
+' ---------- 6. Cancel modification ----------
+|User Administrator|
+
+if (Cancel instead of saving?) then (Yes)
+
+    :Click "Cancel";
+
+    |System|
+
+    :Discard the role modification;
+    :Return to the user profile\nwithout changing permissions;
+
+endif
+
+stop
+
+@enduml

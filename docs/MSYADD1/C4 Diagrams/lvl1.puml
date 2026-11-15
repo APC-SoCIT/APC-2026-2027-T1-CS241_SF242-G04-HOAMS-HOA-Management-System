@@ -1,0 +1,29 @@
+@startuml SystemContext
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Level 1 - System Context Diagram
+
+' Internal Actors (Primary users within the HOA domain)
+Person(resident, "Resident", "Submits concerns, views announcements, accesses documents, and manages their profile.")
+Person(board_officer, "Board Officer", "Oversees HOA governance and reviews reports.")
+Person(admin_staff, "Administrative Staff", "Manages documents, tickets, announcements, and property records.")
+
+' The Core System
+System(hoa_system, "HOA Management System", "Central platform for HOA operations, including user management, property management, documents, announcements, and concern ticketing with AI analysis.")
+
+' External Software Systems
+System_Ext(ai_analysis_service, "AI Analysis Service", "Analyzes and categorizes resident concerns/tickets.")
+System_Ext(notification_service, "Notification Service", "Sends automated announcements and system alerts.")
+
+' Relationships - Actors to HOA System
+Rel(resident, hoa_system, "Submits concerns, views announcements, accesses documents, manages profile", "Web App")
+Rel(board_officer, hoa_system, "Manages governance, reviews reports, oversees board duties", "Web App")
+Rel(admin_staff, hoa_system, "Updates announcements, manages documents, resolves tickets", "Web App")
+
+' Relationships - HOA System to External Systems
+Rel(hoa_system, ai_analysis_service, "Analyzes resident concerns via", "REST API")
+Rel(hoa_system, notification_service, "Sends announcements and alerts via", "REST API")
+
+@enduml

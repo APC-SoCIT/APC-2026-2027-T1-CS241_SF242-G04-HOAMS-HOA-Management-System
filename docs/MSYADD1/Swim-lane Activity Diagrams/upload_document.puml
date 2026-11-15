@@ -1,0 +1,110 @@
+@startuml
+title Upload Document
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+start
+
+' ---------- 1. Open HOA Documents ----------
+|Administrative Staff / Board Member|
+
+:Open HOA Documents page;
+
+|System|
+
+:Display categorized HOA documents;
+
+' ---------- 2. Select document action ----------
+|Administrative Staff / Board Member|
+
+if (Selected action?) then (Upload new)
+
+    :Select upload option;
+
+elseif (Selected action?) then (Replace existing)
+
+    :Select the existing document;
+
+    |System|
+
+    :Display document information\nand replacement options;
+
+    |Administrative Staff / Board Member|
+
+    :Select file and update\nnecessary document information;
+
+else (Remove existing)
+
+    :Select the existing document;
+
+    |System|
+
+    :Ask for confirmation to delete document;
+
+    |Administrative Staff / Board Member|
+
+    if (Confirm deletion?) then (Yes)
+
+        |System|
+
+        :Delete document;
+        :Update document repository;
+        :Show deletion confirmation;
+
+    else (No)
+
+        |System|
+
+        :Cancel deletion and return\nto HOA Documents page;
+
+    endif
+
+    stop
+
+endif
+
+' ---------- 3. Enter document information ----------
+repeat
+
+    |Administrative Staff / Board Member|
+
+    :Select file from device;
+    :Enter document title and category;
+    :Submit document for upload;
+
+    |System|
+
+    :Validate document metadata;
+    :Check file format and size;
+
+    if (Metadata and file valid?) then (Yes)
+
+        break
+
+    else (No)
+
+        :Display error message or\nfile requirements;
+        
+    endif
+
+repeat while (Invalid information?) is (yes)
+
+' ---------- 4. Store document ----------
+|System|
+
+:Securely store document and\nits information;
+:Update document repository;
+:Show successful upload confirmation;
+
+stop
+
+@enduml

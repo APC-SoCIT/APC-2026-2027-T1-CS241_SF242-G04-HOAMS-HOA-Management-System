@@ -1,0 +1,73 @@
+@startuml
+title Edit User Information
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+' ---------- 1. Open User Management ----------
+|Administrative Staff / Board Member|
+
+start
+
+:Open User Management module;
+
+|System|
+
+:Display the list of registered\nuser profiles;
+
+' ---------- 2. Locate user profile ----------
+|Administrative Staff / Board Member|
+
+:Search or filter the user list;
+:Select the target user profile;
+:Click "Edit";
+
+|System|
+
+:Display the user profile editor\nwith the current information;
+
+' ---------- 3. Modify user information ----------
+|Administrative Staff / Board Member|
+
+:Modify the necessary user information;
+:Click "Save Changes";
+
+|System|
+
+' ---------- 4. Validate updated information ----------
+:Validate the updated information;
+
+if (Information valid?) then (Yes)
+
+    ' ---------- 5. Save changes and record audit trail ----------
+    :Save the updated user information\nto the database;
+    :Record the update in the\ndigital audit trail;
+    :Display success confirmation\nand updated user information;
+
+else (No)
+
+    :Display validation errors;
+    :Prevent the changes from being saved;
+
+    |Administrative Staff / Board Member|
+
+    :Correct the user information;
+    :Click "Save Changes";
+
+    |System|
+
+    :Validate the updated information;
+
+endif
+
+stop
+
+@enduml

@@ -1,0 +1,91 @@
+@startuml mva_hoams_core_reduced
+set namespaceSeparator none
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor<<Model>> #FFF2CC
+  BorderColor<<Model>> #B8860B
+  BackgroundColor<<APIView>> #D5E8D4
+  BorderColor<<APIView>> #4C8C4A
+  BackgroundColor<<Service>> #E1D5E7
+  BorderColor<<Service>> #7F5FA0
+  BackgroundColor<<Selector>> #D4F1F4
+  BorderColor<<Selector>> #2A8A94
+  BackgroundColor<<Permission>> #F8CECC
+  BorderColor<<Permission>> #B85450
+  BackgroundColor<<Storage>> #E2EFDA
+  BorderColor<<Storage>> #6B8E23
+}
+hide empty members
+
+title MVA-HOAMS Core Architecture - Reduced Dependency Map
+
+package "common" {
+  class "common.storage" as CommonStorage <<Storage>>
+}
+
+package "users" {
+  class "users.views" as UsersViews <<APIView>>
+  class "users.services" as UsersServices <<Service>>
+  class "users.selectors" as UsersSelectors <<Selector>>
+  class "users.permissions" as UsersPerms <<Permission>>
+  class "users.models" as UsersModels <<Model>>
+}
+
+package "residents" {
+  class "residents.views" as ResidentsViews <<APIView>>
+  class "residents.models" as ResidentsModels <<Model>>
+}
+
+package "properties" {
+  class "properties.models" as PropertiesModels <<Model>>
+}
+
+package "registrations" {
+  class "registrations.views" as RegViews <<APIView>>
+  class "registrations.services" as RegServices <<Service>>
+  class "registrations.selectors" as RegSelectors <<Selector>>
+  class "registrations.models" as RegModels <<Model>>
+}
+
+' Intra-module core layers
+UsersViews .> UsersServices
+UsersViews .> UsersSelectors
+UsersViews .> UsersPerms
+UsersServices .> UsersModels
+UsersSelectors .> UsersModels
+UsersPerms .> UsersModels
+
+ResidentsViews .> ResidentsModels
+
+RegViews .> RegServices
+RegViews .> RegSelectors
+RegServices .> RegModels
+RegSelectors .> RegModels
+
+' Cross-module dependencies (Red, bold)
+ResidentsViews -[#C0392B,bold]-> UsersPerms : permissions
+RegViews -[#C0392B,bold]-> UsersPerms : permissions
+
+RegServices -[#C0392B,bold]-> UsersServices : register_user()
+RegServices -[#C0392B,bold]-> UsersModels : User
+RegServices -[#C0392B,bold]-> ResidentsModels : Resident.create
+RegServices -[#C0392B,bold]-> PropertiesModels : lock + set owner
+RegSelectors -[#C0392B,bold]-> PropertiesModels : claimable units
+
+UsersServices -[#C0392B,bold]-> ResidentsModels : resident-profile check
+
+ResidentsModels -[#C0392B,bold]-> UsersModels : OneToOne user
+ResidentsModels -[#C0392B,bold]-> PropertiesModels : FK unit
+ResidentsModels -[#C0392B,bold]-> RegModels : OneToOne registration_application
+PropertiesModels -[#C0392B,bold]-> ResidentsModels : FK owner
+
+RegModels -[#C0392B,bold]-> PropertiesModels : FK unit
+RegModels -[#C0392B,bold]-> UsersModels : FK reviewed_by (PROTECT)
+
+ResidentsModels -[#C0392B,bold]-> CommonStorage : id_document
+RegModels -[#C0392B,bold]-> CommonStorage : id_document
+
+@enduml

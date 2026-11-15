@@ -1,0 +1,65 @@
+@startuml
+title Approve Resident Registration
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+' ---------- 1. Open User Management ----------
+|Administrative Staff / Board Member|
+
+start
+
+:Open User Management module;
+
+|System|
+
+:Display the list of registration\napplications requiring review;
+
+' ---------- 2. Select application ----------
+|Administrative Staff / Board Member|
+
+:Select a resident's registration\napplication for review;
+
+|System|
+
+:Display the applicant's personal\nand property information;
+:Display the uploaded identification document;
+
+' ---------- 3. Review application ----------
+|Administrative Staff / Board Member|
+
+:Review the submitted information\nand identification document;
+
+if (Information and identification\ndocument acceptable?) then (Yes)
+
+    :Click "Approve Registration";
+
+    |System|
+
+    ' ---------- 4. Approve registration ----------
+    :Activate the resident account;
+    :Record the approved\nregistration status;
+
+else (No)
+
+    :Reject the registration\nfor correction or further review;
+
+    |System|
+
+    ' ---------- 5. Record rejection ----------
+    :Record the registration\nas rejected;
+    :Do not activate the\nresident account;
+
+endif
+
+stop
+
+@enduml

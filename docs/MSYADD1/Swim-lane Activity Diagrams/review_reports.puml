@@ -1,0 +1,53 @@
+@startuml
+title Review Reports
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+|#E3F2FD|Board Member|
+|#FFF3E0|System|
+
+' ---------- 1. Open Dashboard ----------
+|Board Member|
+start
+:Navigate to the reporting dashboard;
+
+|System|
+:Retrieve community data\nfrom the database;
+
+' ---------- 2. Data Retrieval Validation ----------
+if (Is data retrieved successfully?) then (No)
+    :Display an error message and\nprompt the user to refresh the page;
+    stop
+else (Yes)
+
+    ' ---------- 3. Display Dashboard Elements ----------
+    if (Is there an important active announcement?) then (Yes)
+        :Prominently display the critical\nalert at the top of the dashboard;
+    else (No)
+    endif
+
+    :Display quick-access summaries\nof relevant community metrics;
+    :Display concern ticket counts\ncategorized by their current status;
+    :Display announcement engagement\nand view information;
+
+    ' ---------- 4. Review and Export ----------
+    |Board Member|
+    :Review the displayed operational data;
+    
+    if (Export community statistics?) then (Yes)
+        :Select the export function;
+        
+        |System|
+        :Generate the summary report and\nmake it available for download;
+    else (No)
+    endif
+
+endif
+
+stop
+@enduml

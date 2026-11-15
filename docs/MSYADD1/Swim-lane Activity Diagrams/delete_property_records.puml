@@ -1,0 +1,48 @@
+@startuml
+title Delete Property Record
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front
+|#E3F2FD|Administrative Staff / Board Member|
+|#FFF3E0|System|
+
+' ---------- 1. Request Deletion ----------
+|Administrative Staff / Board Member|
+start
+:Navigate to the Property Management page;
+:Click "Delete" beside an\nexisting property record;
+
+|System|
+:Display a confirmation dialog;
+
+' ---------- 2. Confirmation ----------
+|Administrative Staff / Board Member|
+if (Confirm deletion?) then (No)
+    :Click "Cancel" or close the dialog;
+    
+    |System|
+    :Close the dialog and return to\nthe Property Management page;
+    stop
+else (Yes)
+    |Administrative Staff / Board Member|
+    :Click the "Confirm" button;
+
+    ' ---------- 3. System Checks & Deletion ----------
+    |System|
+    if (Is the property linked to a resident?) then (Yes)
+        :Display an error message stating\nthe property cannot be deleted;
+        stop
+    else (No)
+        :Delete the property record\nfrom the database;
+        :Display a success confirmation\nand the updated property list;
+        stop
+    endif
+endif
+
+@enduml

@@ -1,0 +1,75 @@
+@startuml
+title View Announcement
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+' Declare lanes up front so their left-to-right order is fixed
+|#E3F2FD|Resident / \nAdministrative Staff / \nBoard Member|
+|#FFF3E0|System|
+
+' ---------- 1. Open the announcement board ----------
+|Resident / \nAdministrative Staff / \nBoard Member|
+
+start
+
+:Open Announcement Board;
+
+|System|
+
+:Display chronological list of announcements;
+:Display title, category, date, and preview;
+:Provide search and filter options;
+
+' ---------- 2. Search or filter announcements ----------
+|Resident / \nAdministrative Staff / \nBoard Member|
+
+if (Search or filter needed?) then (Yes)
+
+    :Enter search keywords or select filters;
+
+    |System|
+
+    :Display matching announcements;
+
+    |Resident / \nAdministrative Staff / \nBoard Member|
+
+endif
+
+:Select an announcement to view;
+
+|System|
+
+:Display the full announcement;
+
+' ---------- 3. Handle authenticated resident ----------
+if (Authenticated resident?) then (Yes)
+
+    :Log the announcement as "viewed";
+    :Allow resident to react to the announcement;
+
+else (No)
+
+    :Do not log the view;
+    :Do not allow reaction;
+
+endif
+
+' ---------- 4. Display administrative controls ----------
+if (Administrative Staff / Board Member?) then (Yes)
+
+    :Display Edit and Delete controls;
+
+else (No)
+
+    :Hide Edit and Delete controls;
+
+endif
+
+stop
+
+@enduml

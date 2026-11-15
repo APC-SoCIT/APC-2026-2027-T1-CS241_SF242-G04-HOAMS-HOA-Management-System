@@ -1,0 +1,51 @@
+@startuml
+title Delete Announcement
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundCorner 15
+skinparam swimlaneWidth same
+skinparam ArrowColor #333333
+skinparam ActivityBorderColor #333333
+
+|#E3F2FD|Administrative Staff / \nBoard Member|
+|#FFF3E0|System|
+
+' ---------- 1. Open the announcement ----------
+|Administrative Staff / \nBoard Member|
+
+start
+
+:Open Announcement Board;
+:Select an existing announcement;
+:Click "Delete";
+
+|System|
+
+' ---------- 2. Confirm deletion ----------
+:Display deletion confirmation dialog;
+
+|Administrative Staff / \nBoard Member|
+
+if (Confirm deletion?) then (Yes)
+
+    |System|
+
+    ' ---------- 3. Delete and record audit trail ----------
+    :Remove the announcement;
+    :Record deletion in the digital audit trail;
+    :Remove the announcement from the\npublic announcement board;
+    :Display "Success" message;
+
+else (No)
+
+    |System|
+
+    :Cancel deletion;
+    :Return to the announcement board;
+
+endif
+
+stop
+
+@enduml
