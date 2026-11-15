@@ -35,5 +35,8 @@ def id_document_upload_to(instance, filename):
 
 
 def announcement_image_upload_to(instance, filename):
-    ext = Path(filename).suffix.lower()
     return f"announcements/{_random_filename(filename)}"
+
+
+def ticket_attachment_upload_to(instance, filename):
+    return f"ticket_attachments/{_random_filename(filename)}"

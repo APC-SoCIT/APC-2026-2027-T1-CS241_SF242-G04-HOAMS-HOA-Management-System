@@ -1,0 +1,123 @@
+import logging
+import secrets
+
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+
+from .attachments import discard_attachments, store_attachments
+from .models import ConcernTicket, ConcernTicketUpdate, Status, TicketAttachments
+
+audit_logger = logging.getLogger("audit")
+
+# Always 30 characters, which is what ConcernTicket.ticket_code requires:
+# "TKT-", the date, "-", then a random suffix. The alphabet leaves out 0/O and 1/I
+# so a code read aloud or copied by hand is not misread.
+TICKET_CODE_LENGTH = 30
+_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def generate_ticket_code() -> str:
+    prefix = f"TKT-{timezone.localdate():%Y%m%d}-"
+    suffix = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(TICKET_CODE_LENGTH - len(prefix)))
+    return prefix + suffix
+
+
+def create_ticket(*, resident, data) -> ConcernTicket:
+    """`data` is the validated TicketSubmitSerializer output.
+
+    The ticket starts as "new", with no category or priority: those come from triage.
+    """
+    # Upload before touching the database, so no transaction waits on the network.
+    keys = store_attachments(data.get("attachments", []))
+    try:
+        with transaction.atomic():
+            # The unique constraint on ticket_code is the backstop; a random 17-character
+            # suffix makes a collision practically impossible.
+            ticket = ConcernTicket.objects.create(
+                ticket_code=generate_ticket_code(),
+                resident=resident,
+                description=data["description"],
+            )
+            TicketAttachments.objects.bulk_create(
+                [TicketAttachments(ticket=ticket, file_url=key) for key in keys]
+            )
+    except Exception:
+        discard_attachments(keys)
+        raise
+
+    audit_logger.info(
+        "ticket_submitted resident_id=%s ticket_id=%s ticket_code=%s attachments=%d",
+        resident.pk,
+        ticket.pk,
+        ticket.ticket_code,
+        len(keys),
+    )
+    return ticket
+
+
+def update_ticket(*, ticket_id, editor, data) -> ConcernTicket:
+    """Apply a staff update. `data` is the validated TicketUpdateWriteSerializer output.
+
+    Remarks, attached files and status changes are recorded as an entry in the
+    ticket's timeline, in the same transaction as the change to the ticket. A change to
+    category or priority alone is audit-logged but adds no timeline entry. An update
+    that changes nothing writes nothing.
+    """
+    fields = dict(data)
+    uploads = fields.pop("attachments", [])
+    remarks = fields.pop("remarks", "")
+    requested_status = fields.pop("status", None)
+
+    new_keys = store_attachments(uploads)
+    try:
+        with transaction.atomic():
+            # The row lock makes two simultaneous updates take turns.
+            ticket = get_object_or_404(ConcernTicket.objects.select_for_update(), pk=ticket_id)
+
+            # The first staff update picks a new ticket up, unless they set a status.
+            if requested_status is None and ticket.status == Status.NEW:
+                requested_status = Status.PENDING
+
+            changed = {name: value for name, value in fields.items() if getattr(ticket, name) != value}
+
+            status_changed = requested_status is not None and requested_status != ticket.status
+            if status_changed:
+                changed["status"] = requested_status
+                if requested_status == Status.RESOLVED:
+                    # Notifying the resident (Notification Service) belongs here, after commit.
+                    changed["resolved_at"] = timezone.now()
+                elif requested_status == Status.PENDING:
+                    changed["resolved_at"] = None  # reopened
+                # "closed" keeps the time it was resolved.
+
+            if not (changed or remarks or new_keys):
+                return ticket
+
+            if remarks or new_keys or status_changed:
+                entry = ConcernTicketUpdate.objects.create(
+                    ticket=ticket,
+                    author=editor,
+                    remarks=remarks,
+                    status=changed.get("status", ticket.status),
+                )
+                TicketAttachments.objects.bulk_create(
+                    [TicketAttachments(ticket=ticket, update=entry, file_url=key) for key in new_keys]
+                )
+
+            for name, value in changed.items():
+                setattr(ticket, name, value)
+            ticket.save(update_fields=[*changed, "updated_at"])
+    except Exception:
+        discard_attachments(new_keys)
+        raise
+
+    audit_logger.info(
+        "ticket_updated staff_user_id=%s ticket_id=%s fields=%s remarks=%s attachments=%d",
+        editor.pk,
+        ticket.pk,
+        ",".join(sorted(changed)),
+        bool(remarks),
+        len(new_keys),
+    )
+    return ticket

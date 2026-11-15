@@ -45,6 +45,12 @@ PASSWORD_MAX_LENGTH = 64
 
 # --- Validators --------------------------------------------------------------
 
+validate_number_only = RegexValidator(
+    regex=r'^\d+$',
+    message="Enter numbers only",
+    code="invalid_number"
+)
+
 validate_person_name = RegexValidator(
     regex=NAME_PATTERN,
     message="Enter a valid name (letters, spaces, hyphens, apostrophes and periods only).",
