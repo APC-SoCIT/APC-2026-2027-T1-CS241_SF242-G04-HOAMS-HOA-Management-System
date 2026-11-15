@@ -9,6 +9,7 @@ This file holds the conventions shared by every endpoint. Endpoint details live 
 | Users (login, profiles, roles, staff accounts) | [users.md](users.md) | `/api/users/` |
 | Registrations (applications and review) | [registrations.md](registrations.md) | `/api/registrations/` |
 | Residents | [residents.md](residents.md) | `/api/residents/` |
+| Announcements (community notices with images and access levels) | [announcements.md](announcements.md) | `/api/announcements/` |
 
 On this page: [Conventions](#conventions) · [Validation rules](#validation-rules) · [Errors](#errors) · [Rate limits](#rate-limits) · [Examples](#examples)
 
@@ -50,7 +51,7 @@ Requests authenticated with `Authorization: Token` are exempt (except login/logo
 | Header | When |
 |---|---|
 | `Content-Type: application/json` | Any request with a JSON body. **Required** on login (other types return 415). |
-| `Content-Type: multipart/form-data` | [`POST /api/registrations/apply/`](registrations.md#post-apiregistrationsapply) only (file upload). |
+| `Content-Type: multipart/form-data` | File uploads: [`POST /api/registrations/apply/`](registrations.md#post-apiregistrationsapply) (required), and [announcement create and edit](announcements.md#images) when images are attached (otherwise JSON). |
 | `Origin` | See [Origin requirement](#origin-requirement-csrf-defence). |
 | `Authorization: Token <key>` | Alternative to the auth cookie. |
 | `Accept: application/json` | Recommended. Production serves JSON only. |
@@ -66,7 +67,7 @@ Requests authenticated with `Authorization: Token` are exempt (except login/logo
 
 ### Other conventions
 
-- **Pagination:** none. List endpoints return a plain JSON array.
+- **Pagination:** none, except [`GET /api/announcements/`](announcements.md#get-apiannouncements), which is paginated (`page`, `page_size`). All other list endpoints return a plain JSON array.
 - **Timestamps:** ISO 8601 in UTC, e.g. `2026-10-18T07:21:05.123456Z`.
 - **Empty optional strings** (`middle_initial`, `phone`) are returned as `""`, not `null`.
 - **Unknown IDs** return `404 not_found`.
