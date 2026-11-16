@@ -1,4 +1,4 @@
-import { getRole } from "../../utils/roles.js";
+import { getRole } from "../../../utils/roles.js";
 
 export default function RoleBadge({ role }) {
   const { label, badgeIcon: Icon, badgeClass } = getRole(role);
