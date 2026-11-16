@@ -1,10 +1,10 @@
-import { apiClient } from "./apiClient.js";
+import { apiClient } from "../../../services/apiClient.js";
+import { unwrapPage } from "../../../services/mappers.js";
 import {
   mapTicket,
   mapTicketSummary,
   toTicketSubmitRequest,
   toTicketUpdateRequest,
-  unwrapPage,
 } from "./mappers.js";
 
 const ticketPath = (id) => `/tickets/${encodeURIComponent(id)}/`;

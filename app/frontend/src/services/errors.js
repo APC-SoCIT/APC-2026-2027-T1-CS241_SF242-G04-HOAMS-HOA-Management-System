@@ -12,6 +12,8 @@ import { toAppFieldName } from "./mappers.js";
  *   error.retryAfter      seconds, on 429
  */
 
+// Codes only one feature's endpoints send live next to that feature's service, e.g.
+// PROPERTY_ERROR_CODES in features/properties/services/properties-errors.js.
 export const ERROR_CODES = Object.freeze({
   // Sent by the server
   VALIDATION: "validation_error",
@@ -23,7 +25,6 @@ export const ERROR_CODES = Object.freeze({
   METHOD_NOT_ALLOWED: "method_not_allowed",
   NOT_ACCEPTABLE: "not_acceptable",
   CONFLICT: "application_conflict",
-  PROPERTY_CONFLICT: "property_conflict", // e.g. deleting a property that still has an owner
   UNSUPPORTED_MEDIA_TYPE: "unsupported_media_type",
   THROTTLED: "throttled",
   SERVER: "server_error",
@@ -38,8 +39,8 @@ const SESSION_ENDED = "Your session has ended. Sign in again to continue.";
 const REQUEST_REJECTED = "The request couldn't be processed. Refresh the page and try again.";
 
 // Codes whose server text is generic or technical get a clearer message here.
-// Everything else (validation, not_found, permission_denied, *_conflict)
-// uses the server's own text, which names the actual problem.
+// Everything else (validation, not_found, permission_denied, and feature codes such as
+// property_conflict) uses the server's own text, which names the actual problem.
 const MESSAGE_OVERRIDES = {
   [ERROR_CODES.NETWORK]: "Can't reach the server. Check your connection and try again.",
   [ERROR_CODES.INVALID_RESPONSE]: "The server sent a response that couldn't be read. Try again.",

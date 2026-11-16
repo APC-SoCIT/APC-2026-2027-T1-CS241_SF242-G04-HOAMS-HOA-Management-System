@@ -1,4 +1,5 @@
-import { apiClient } from "./apiClient.js";
+import { apiClient } from "../../../services/apiClient.js";
+import { unwrapList } from "../../../services/mappers.js";
 import {
   mapLogin,
   mapUser,
@@ -6,7 +7,6 @@ import {
   toProfilePayload,
   toRolesPayload,
   toStaffPayload,
-  unwrapList,
 } from "./mappers.js";
 
 const userPath = (id, action = "") => `/users/${encodeURIComponent(id)}/${action}`;

@@ -1,9 +1,9 @@
-import { apiClient } from "./apiClient.js";
+import { apiClient } from "../../../services/apiClient.js";
+import { unwrapPage } from "../../../services/mappers.js";
 import {
   mapAnnouncement,
   mapAnnouncementSummary,
   toAnnouncementRequest,
-  unwrapPage,
 } from "./mappers.js";
 
 const announcementPath = (id) => `/announcements/${encodeURIComponent(id)}/`;
