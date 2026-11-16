@@ -37,9 +37,13 @@ class ConcernTicket(models.Model):
         on_delete=models.SET_NULL
     )
     description = models.TextField(null=False, blank=False)
-    ai_analysis_summary = models.TextField(blank=True, default="")
     category = models.CharField(max_length=20, choices=Category.choices, blank=True, default="")
     priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, default="")
+
+    ai_analysis_summary = models.TextField(blank=True, default="")
+    ai_suggested_category = models.CharField(max_length=20, choices=Category.choices, blank=True, default="")
+    ai_suggested_priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, default="")
+    
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
