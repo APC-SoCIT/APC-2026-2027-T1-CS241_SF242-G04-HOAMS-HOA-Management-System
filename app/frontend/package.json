@@ -11,6 +11,7 @@
   },
   "imports": {
     "#components/*": "./src/components/*.jsx",
+    "#contexts/*": "./src/contexts/*.jsx",
     "#pages/*": "./src/pages/*.jsx",
     "#hooks/*": "./src/hooks/*.js",
     "#layouts/*": "./src/layouts/*.jsx",
