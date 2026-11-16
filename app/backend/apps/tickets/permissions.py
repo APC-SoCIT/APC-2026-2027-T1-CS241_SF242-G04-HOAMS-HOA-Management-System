@@ -1,15 +1,10 @@
 from rest_framework.permissions import BasePermission
 
-# Module-level constants from users.models, not the User.STAFF_ROLES class attribute:
-# that one also contains user_administrator, who does not handle tickets.
 from apps.users.models import STAFF_ROLES, UserRole
-
-# administrative_staff + board_member: see every ticket and update them.
-MANAGER_ROLES = STAFF_ROLES
 
 
 def is_ticket_manager(user) -> bool:
-    return bool(user and user.is_authenticated and user.get_role_set() & MANAGER_ROLES)
+    return bool(user and user.is_authenticated and user.get_role_set() & STAFF_ROLES)
 
 
 def is_ticket_resident(user) -> bool:
