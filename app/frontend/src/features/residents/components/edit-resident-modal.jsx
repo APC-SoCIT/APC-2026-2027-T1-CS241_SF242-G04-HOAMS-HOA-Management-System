@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { X } from "lucide-react";
-import Modal from "../ui/modal.jsx";
-import RoleBadge from "../ui/role-badge.jsx";
-import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
+import Modal from "#components/ui/modal";
+import { RoleBadge } from "#features/users";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
 
 const INPUT_BASE_CLASS = "mt-1 w-full rounded-xl border bg-[#F8F9FC] px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:ring-2";
 const INPUT_OK_CLASS = "border-[#D6D8E5] focus:border-[#2E3192] focus:ring-[#2E3192]/10";

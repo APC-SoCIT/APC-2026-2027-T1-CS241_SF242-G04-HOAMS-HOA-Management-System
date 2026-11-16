@@ -1,5 +1,5 @@
-import { apiClient } from "../../../services/apiClient.js";
-import { unwrapPage } from "../../../services/mappers.js";
+import { apiClient } from "#services/api-client";
+import { unwrapPage } from "#services/mappers";
 import { mapProperty, toPropertyPayload } from "./mappers.js";
 
 const propertyPath = (id) => `/properties/${encodeURIComponent(id)}/`;

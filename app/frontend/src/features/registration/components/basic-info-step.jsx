@@ -1,10 +1,10 @@
 import { useState, useEffect, useId, useRef } from "react";
-import Field from "../ui/field.jsx";
-import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
-import { useToast } from "../../context/ToastContext.jsx";
-import { getClaimableUnits } from "../../api/registrations.js";
-import { isBasicInfoValid } from "../../utils/registration.js";
-import { formatPhoneInput } from "../../utils/phone.js";
+import Field from "#components/ui/field";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
+import { useToast } from "#contexts/ToastContext";
+import { getClaimableUnits } from "../services/registrations-api.js";
+import { isBasicInfoValid } from "../utils.js";
+import { formatPhoneInput } from "#utils/phone";
 
 function SearchDropdownField({ label, displayValue, onSelectUnit, options, className = "", placeholder = "", error, isLoading = false }) {
   const [isOpen, setIsOpen] = useState(false);

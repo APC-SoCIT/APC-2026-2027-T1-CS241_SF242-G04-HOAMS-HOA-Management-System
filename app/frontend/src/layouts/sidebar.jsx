@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Settings, LogOut, User } from "lucide-react";
 
-import { useLogout } from "../../context/LogoutContext.jsx";
+import { useLogout } from "#contexts/LogoutContext";
 
 function SidebarButton({ icon: Icon, label, active, onClick }) {
   return (

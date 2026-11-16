@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Loader2 } from "lucide-react";
-import { ASSIGNABLE_ROLES, ROLES, normalizeRoles, toggleRole } from "../../utils/roles.js";
+import { ASSIGNABLE_ROLES, ROLES, normalizeRoles, toggleRole } from "#utils/roles";
 
 const GAP = 8;
 const HIDDEN = { top: 0, left: 0, visibility: "hidden" };

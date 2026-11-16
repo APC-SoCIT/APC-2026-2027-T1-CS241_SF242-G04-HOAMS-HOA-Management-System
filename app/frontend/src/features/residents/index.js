@@ -8,4 +8,4 @@ export { default as ReviewApplicationModal } from "./components/review-applicati
 
 export { useResidentsAdmin } from "./hooks/use-residents-admin";
 
-export { listResidents, getResident } from "./services/residents";
+export { listResidents, getResident } from "./services/residents-api";

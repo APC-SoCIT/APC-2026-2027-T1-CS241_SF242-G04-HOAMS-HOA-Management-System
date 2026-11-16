@@ -1,10 +1,10 @@
 import { Trash2, Pencil, Eye } from "lucide-react";
-import Avatar from "../ui/avatar.jsx";
-import RoleBadge from "../ui/role-badge.jsx";
-import EmptyState from "../ui/empty-state.jsx";
-import TableSkeleton from "../ui/table-skeleton.jsx";
-import { getNormalizedDate } from "../../utils/date.js";
-import { getFullName } from "../../utils/person.js";
+import Avatar from "#components/ui/avatar";
+import { RoleBadge } from "#features/users";
+import EmptyState from "#components/ui/empty-state";
+import TableSkeleton from "#components/ui/table-skeleton";
+import { getNormalizedDate } from "#utils/date";
+import { getFullName } from "#utils/person";
 
 const COLUMNS = [
   "RESIDENT NAME",

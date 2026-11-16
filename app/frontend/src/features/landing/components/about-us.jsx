@@ -1,4 +1,4 @@
-import { ABOUT_CARDS } from "../../data/landing-content.js";
+import { ABOUT_CARDS } from "../data/landing-content.js";
 
 export default function AboutUs() {
   return (

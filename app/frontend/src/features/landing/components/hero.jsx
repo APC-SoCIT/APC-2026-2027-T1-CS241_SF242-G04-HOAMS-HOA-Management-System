@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { getDashboardPath } from "../../utils/navigation.js";
-import VillageBackdrop from "../layout/village-backdrop.jsx";
+import { useAuth } from "#contexts/AuthContext";
+import { getDashboardPath } from "#utils/navigation";
+import VillageBackdrop from "#layouts/village-backdrop";
 
 export default function Hero() {
   const navigate = useNavigate();

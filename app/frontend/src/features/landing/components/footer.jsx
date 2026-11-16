@@ -1,5 +1,5 @@
 import SocialIcons from "./social-icons.jsx";
-import { FOOTER_LINKS } from "../../data/landing-content.js";
+import { FOOTER_LINKS } from "../data/landing-content.js";
 
 export default function Footer() {
   return (

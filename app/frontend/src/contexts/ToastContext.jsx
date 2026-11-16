@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import ToastViewport from "../components/ui/toast.jsx";
-import { getErrorMessage } from "../api/errors.js";
+import ToastViewport from "#components/ui/toast";
+import { getErrorMessage } from "#services/errors";
 
 /* ---------------- Toasts ----------------
  *   const toast = useToast();

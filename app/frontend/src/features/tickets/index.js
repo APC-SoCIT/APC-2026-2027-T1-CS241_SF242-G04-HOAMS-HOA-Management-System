@@ -3,4 +3,4 @@ export {
   getTicket,
   submitTicket,
   updateTicket,
-} from "./services/tickets";
+} from "./services/tickets-api";

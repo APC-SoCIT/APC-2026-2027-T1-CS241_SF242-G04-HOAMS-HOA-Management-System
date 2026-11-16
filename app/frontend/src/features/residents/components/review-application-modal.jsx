@@ -1,9 +1,9 @@
 import { Eye, Check, X, Loader2 } from "lucide-react";
-import Avatar from "../ui/avatar.jsx";
-import Modal from "../ui/modal.jsx";
-import InfoItem from "../ui/info-item.jsx";
-import { getNormalizedDate } from "../../utils/date.js";
-import { getFullName } from "../../utils/person.js";
+import Avatar from "#components/ui/avatar";
+import Modal from "#components/ui/modal";
+import InfoItem from "#components/ui/info-item";
+import { getNormalizedDate } from "#utils/date";
+import { getFullName } from "#utils/person";
 
 const getInfoItems = (r) => [
   { label: "First Name", value: r.firstName },

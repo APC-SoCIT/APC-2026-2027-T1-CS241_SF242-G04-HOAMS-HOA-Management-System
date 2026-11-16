@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import FieldError from "../ui/field-error.jsx";
-import { ID_FILE_ACCEPT, isIdValid, validateIdFile } from "../../utils/registration.js";
+import FieldError from "#components/ui/field-error";
+import { ID_FILE_ACCEPT, isIdValid, validateIdFile } from "../utils.js";
 
 export default function IDValidationStep({ data, setData, errors = {}, onNext, onBack }) {
   const [previewUrl, setPreviewUrl] = useState(null);

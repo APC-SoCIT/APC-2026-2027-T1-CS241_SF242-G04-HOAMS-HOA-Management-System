@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
-import { usePageTitle } from "../../hooks/use-page-title.js";
-import { checkApplicationStatus } from "../../api/registrations.js";
-import { ApiError, ERROR_CODES } from "../../api/errors.js";
-import { useToast } from "../../context/ToastContext.jsx";
-import AuthShell from "../../components/layout/auth-shell.jsx";
-import Field from "../../components/ui/field.jsx";
-import ApplicationStatus from "../../components/register/application-status.jsx";
-import { isKnownStatus } from "../../utils/registration.js";
+import { usePageTitle } from "#hooks/use-page-title";
+import { ApiError, ERROR_CODES } from "#services/errors";
+import { useToast } from "#contexts/ToastContext";
+import AuthShell from "#layouts/auth-shell";
+import Field from "#components/ui/field";
+import {
+  checkApplicationStatus,
+  ApplicationStatus,
+  isKnownStatus
+} from "#features/registration";
 
 export default function RegistrationStatus() {
   usePageTitle("Check Status");

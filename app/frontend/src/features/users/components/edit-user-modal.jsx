@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import { Loader2, X } from "lucide-react";
-import Modal from "../ui/modal.jsx";
+import Modal from "#components/ui/modal";
 import NameFields from "./name-fields.jsx";
-import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
-import { useFormErrors } from "../../hooks/use-form-errors.js";
-import { formatPhoneInput } from "../../utils/phone.js";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
+import { useFormErrors } from "#hooks/use-form-errors";
+import { formatPhoneInput } from "#utils/phone";
 
 const INPUT_BASE =
   "w-full rounded-xl border bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:bg-white focus:ring-2";

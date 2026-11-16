@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { usePageTitle } from "../../hooks/use-page-title.js";
-import AuthShell from "../../components/layout/auth-shell.jsx";
+import { usePageTitle } from "#hooks/use-page-title";
+import AuthShell from "#layouts/auth-shell";
 
 export default function NotFoundPage() {
   usePageTitle("Page Not Found");

@@ -1,13 +1,15 @@
-import Sidebar from "../../components/layout/sidebar.jsx";
-import { RESIDENT_NAV } from "../../data/nav-items.js";
-import DashboardHeader from "../../components/layout/dashboard-header.jsx";
-import DashboardShell from "../../components/layout/dashboard-shell.jsx";
-import AnnouncementsCard from "../../components/dashboard/announcements-card.jsx";
-import ActivityCard from "../../components/dashboard/activity-card.jsx";
-import MyUnitsCard from "../../components/dashboard/my-units-card.jsx";
-import ConcernsCard from "../../components/dashboard/concerns-card.jsx";
-import { usePageTitle } from "../../hooks/use-page-title.js";
-import { useAuth } from "../../context/AuthContext.jsx";
+import Sidebar from "#layouts/sidebar";
+import DashboardHeader from "#layouts/dashboard-header"
+import DashboardShell from "#layouts/dashboard-shell"
+import {
+  AnnouncementsCard,
+  ActivityCard,
+  MyUnitsCard,
+  ConcernsCard,
+  RESIDENT_NAV
+} from "#features/dashboard"
+import { usePageTitle } from "#hooks/use-page-title";
+import { useAuth } from "#contexts/AuthContext";
 
 export default function ResidentDashboard() {
   usePageTitle("Resident");

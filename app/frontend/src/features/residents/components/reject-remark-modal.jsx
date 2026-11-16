@@ -1,7 +1,7 @@
 import { X, Loader2 } from "lucide-react";
-import Modal from "../ui/modal.jsx";
-import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
-import { getFullName } from "../../utils/person.js";
+import Modal from "#components/ui/modal";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
+import { getFullName } from "#utils/person";
 
 export default function RejectRemarkModal({
   open,

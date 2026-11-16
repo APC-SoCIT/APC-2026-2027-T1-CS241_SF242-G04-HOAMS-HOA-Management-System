@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { usePageTitle } from "../../hooks/use-page-title.js";
-import { useFormErrors } from "../../hooks/use-form-errors.js";
-import { useToast } from "../../context/ToastContext.jsx";
-import AuthShell from "../../components/layout/auth-shell.jsx";
-import RegisterHeader from "../../components/register/register-header.jsx";
-import BasicInfoStep from "../../components/register/basic-info-step.jsx";
-import PasswordStep from "../../components/register/password-step.jsx";
-import IDValidationStep from "../../components/register/id-validation-step.jsx";
-import VerificationStep from "../../components/register/verification-step.jsx";
+import { usePageTitle } from "#hooks/use-page-title";
+import { useFormErrors } from "#hooks/use-form-errors";
+import { useToast } from "#contexts/ToastContext";
+import AuthShell from "#layouts/auth-shell";
+import {
+  RegisterHeader,
+  BasicInfoStep,
+  PasswordStep,
+  IDValidationStep,
+  VerificationStep
+} from "#features/registration";
 
 /* ---------------- Flow controller ---------------- */
 

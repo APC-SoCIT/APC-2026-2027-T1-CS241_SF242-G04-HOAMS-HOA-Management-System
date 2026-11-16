@@ -1,6 +1,6 @@
-import { apiClient, buildUrl } from "../../../services/apiClient.js";
-import { ApiError, ERROR_CODES } from "../../../services/errors.js";
-import { mapUnit, unwrapList } from "../../../services/mappers.js";
+import { apiClient, buildUrl } from "#services/api-client";
+import { ApiError, ERROR_CODES } from "#services/errors";
+import { mapUnit, unwrapList } from "#services/mappers";
 import {
   mapApplication,
   mapReceipt,

@@ -1,5 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
-import { ACTIVITY } from "../../data/dashboard-mock.js";
+import { ACTIVITY } from "../data/dashboard-mock.js";
 
 export default function ActivityCard({ activity = ACTIVITY }) {
   return (

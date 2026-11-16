@@ -2,7 +2,7 @@ import {
   CONCERNS,
   STATUS_STYLES,
   PRIORITY_STYLES,
-} from "../../data/dashboard-mock.js";
+} from "../data/dashboard-mock.js";
 
 export default function ConcernsCard({ concerns = CONCERNS }) {
   return (

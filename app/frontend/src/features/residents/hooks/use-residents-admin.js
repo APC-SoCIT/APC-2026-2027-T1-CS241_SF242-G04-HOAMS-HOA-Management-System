@@ -1,17 +1,17 @@
 import { useState, useEffect, useMemo } from "react";
-import { listResidents } from "../api/residents.js";
+import { listResidents } from "../services/residents-api.js";
 import {
   listApplications,
   approveApplication,
   rejectApplication,
-} from "../api/registrations.js";
-import { useToast } from "../context/ToastContext.jsx";
-import { formatPhoneInput } from "../utils/phone.js";
-import { getNormalizedDate } from "../utils/date.js";
-import { getFullName } from "../utils/person.js";
-import { useFormErrors } from "./use-form-errors.js";
-import { usePagination } from "./use-pagination.js";
-import { useRowSelection } from "./use-row-selection.js";
+} from "#features/registration";
+import { useToast } from "#contexts/ToastContext";
+import { formatPhoneInput } from "#utils/phone";
+import { getNormalizedDate } from "#utils/date";
+import { getFullName } from "#utils/person";
+import { useFormErrors } from "#hooks/use-form-errors";
+import { usePagination } from "#hooks/use-pagination";
+import { useRowSelection } from "#hooks/use-row-selection";
 
 const matchesSearch = (resident, q) => [getFullName(resident), resident.unit?.blockAndLot].some((v) => v?.toLowerCase().includes(q));
 

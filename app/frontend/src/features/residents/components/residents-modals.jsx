@@ -1,5 +1,5 @@
 import EditResidentModal from "./edit-resident-modal.jsx";
-import ConfirmDeleteModal from "../ui/confirm-delete-modal.jsx";
+import ConfirmDeleteModal from "#components/ui/confirm-delete-modal";
 import ImageViewerModal from "./image-viewer-modal.jsx";
 import RejectRemarkModal from "./reject-remark-modal.jsx";
 import ReviewApplicationModal from "./review-application-modal.jsx";

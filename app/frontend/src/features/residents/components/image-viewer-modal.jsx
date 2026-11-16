@@ -1,8 +1,8 @@
 import { X } from "lucide-react";
-import Modal from "../ui/modal.jsx";
-import { getApplicationIdImage } from "../../api/registrations.js";
-import { useToast } from "../../context/ToastContext.jsx";
-import { getFullName } from "../../utils/person.js";
+import Modal from "#components/ui/modal";
+import { getApplicationIdImage } from "#features/registration";
+import { useToast } from "#contexts/ToastContext";
+import { getFullName } from "#utils/person";
 
 export default function ImageViewerModal({ resident, onClose }) {
   const toast = useToast();

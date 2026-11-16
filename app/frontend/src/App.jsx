@@ -1,23 +1,23 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-import { ToastProvider } from "./context/ToastContext.jsx";
-import { AuthProvider } from './context/AuthContext.jsx';
-import { LogoutProvider } from "./context/LogoutContext.jsx";
-import { ProtectedRoute } from "./components/route/protected-route.jsx";
-import { GuestRoute } from "./components/route/guest-route.jsx";
+import { ToastProvider } from "#contexts/ToastContext";
+import { AuthProvider } from '#contexts/AuthContext';
+import { LogoutProvider } from "#contexts/LogoutContext";
+import { ProtectedRoute } from "#components/protected-route";
+import { GuestRoute } from "#components/guest-route";
 
-import LandingPage from "./pages/public/landing-page.jsx";
-import LoginPage from "./pages/public/login.jsx";
-import RegisterFlow from "./pages/public/register.jsx";
-import RegistrationStatus from "./pages/public/registration-status.jsx";
-import UnauthorizedPage from "./pages/public/unauthorized-page.jsx";
-import NotFoundPage from "./pages/public/not-found.jsx";
+import LandingPage from "#pages/public/landing-page";
+import LoginPage from "#pages/public/login";
+import RegisterFlow from "#pages/public/register";
+import RegistrationStatus from "#pages/public/registration-status";
+import UnauthorizedPage from "#pages/public/unauthorized-page";
+import NotFoundPage from "#pages/public/not-found";
 
-import ResidentDashboard from "./pages/resident/resident-dashboard.jsx";
-import AdminDashboard from "./pages/admin/admin-dashboard.jsx";
-import ResidentsListPage from "./pages/admin/admin-list.jsx";
-import CreateAdminPage from "./pages/users/create-admin.jsx";
-import UserAdminListPage from "./pages/users/users-list.jsx";
+import ResidentDashboard from "#pages/resident/resident-dashboard";
+import AdminDashboard from "#pages/admin/admin-dashboard";
+import ResidentsListPage from "#pages/admin/admin-list";
+import CreateAdminPage from "#pages/users/create-admin";
+import UserAdminListPage from "#pages/users/users-list";
 
 export default function App() {
   return (

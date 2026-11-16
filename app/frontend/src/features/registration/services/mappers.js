@@ -8,8 +8,8 @@
  *   (`unit` is the shared Unit model, or null)
  */
 
-import { formatPhone, toPhoneDigits } from "../../../utils/phone.js";
-import { mapUnit, registerFieldNames, text, trimmed } from "../../../services/mappers.js";
+import { formatPhone, toPhoneDigits } from "#utils/phone";
+import { mapUnit, registerFieldNames, text, trimmed } from "#services/mappers";
 
 // The application form's inputs are named differently from the API's fields.
 registerFieldNames({

@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useAuth } from "./AuthContext.jsx";
-import LoadingScreen from "../components/ui/loading-screen.jsx";
+import LoadingScreen from "#components/ui/loading-screen";
 
 const LogoutContext = createContext(null);
 

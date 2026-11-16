@@ -4,8 +4,8 @@ import {
   ERROR_CODES,
   splitFieldErrors,
   summarizeMessages,
-} from "../api/errors.js";
-import { useToast } from "../context/ToastContext.jsx";
+} from "#services/errors";
+import { useToast } from "#contexts/ToastContext";
 
 /* ---------------- Form errors ----------------
  * Per-field validation messages for a form that submits to the API.

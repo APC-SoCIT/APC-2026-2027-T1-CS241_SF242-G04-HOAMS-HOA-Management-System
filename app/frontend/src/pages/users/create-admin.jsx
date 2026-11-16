@@ -13,19 +13,19 @@ import {
   Loader2,
 } from "lucide-react";
 
-import Sidebar from "../../components/layout/sidebar.jsx";
-import Card from "../../components/ui/card.jsx";
-import NameFields from "../../components/users/name-fields.jsx";
-import { USER_ADMIN_NAV } from "../../data/nav-items.js";
-import DashboardHeader from "../../components/layout/dashboard-header.jsx";
-import DashboardShell from "../../components/layout/dashboard-shell.jsx";
-import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../../components/ui/field-error.jsx";
-import { usePageTitle } from "../../hooks/use-page-title.js";
-import { useFormErrors } from "../../hooks/use-form-errors.js";
-import { useToast } from "../../context/ToastContext.jsx";
-import { createStaffAccount } from "../../api/users.js";
-import { generatePassword } from "../../utils/password.js";
-import { formatPhoneInput } from "../../utils/phone.js";
+import Sidebar from "#layouts/sidebar";
+import Card from "#components/ui/card";
+import { NameFields } from "#features/users";
+import DashboardHeader from "#layouts/dashboard-header"
+import DashboardShell from "#layouts/dashboard-shell"
+import { USER_ADMIN_NAV } from "#features/dashboard";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
+import { usePageTitle } from "#hooks/use-page-title";
+import { useFormErrors } from "#hooks/use-form-errors";
+import { useToast } from "#contexts/ToastContext";
+import { createStaffAccount } from "#features/users";
+import { generatePassword } from "#utils/password";
+import { formatPhoneInput } from "#utils/phone";
 
 function InputField({
   label,

@@ -1,8 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { logout, getAuthenticatedUser } from '../api/users.js';
-import { setUnauthorizedHandler } from '../api/apiClient.js';
-import { ApiError } from '../api/errors.js';
+import { logout, getAuthenticatedUser } from '#features/users';
+import { setUnauthorizedHandler } from '#services/api-client';
 import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);

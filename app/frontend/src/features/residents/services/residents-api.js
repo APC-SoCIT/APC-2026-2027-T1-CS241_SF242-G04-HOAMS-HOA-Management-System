@@ -1,5 +1,5 @@
-import { apiClient } from "../../../services/apiClient.js";
-import { unwrapList } from "../../../services/mappers.js";
+import { apiClient } from "#services/api-client";
+import { unwrapList } from "#services/mappers";
 import { mapResident } from "./mappers.js";
 
 export const listResidents = async () =>

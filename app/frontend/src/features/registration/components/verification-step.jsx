@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Copy, Check } from "lucide-react";
-import { LoadingIndicator } from "../ui/loading-screen.jsx";
+import { LoadingIndicator } from "#components/ui/loading-screen";
 import ApplicationStatus from "./application-status.jsx";
-import { submitApplication } from "../../api/registrations.js";
-import { ApiError, ERROR_CODES, getErrorMessage } from "../../api/errors.js";
-import { useToast } from "../../context/ToastContext.jsx";
+import { submitApplication } from "../services/registrations-api.js";
+import { ApiError, ERROR_CODES, getErrorMessage } from "#services/errors";
+import { useToast } from "#contexts/ToastContext";
 
 // onValidationError(error) -> the server rejected specific fields; the flow shows them
 // on the matching step. Anything else is shown here, on the "Submission Failed" screen.

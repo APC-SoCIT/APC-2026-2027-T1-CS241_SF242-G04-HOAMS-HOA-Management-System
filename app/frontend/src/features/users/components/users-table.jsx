@@ -1,12 +1,12 @@
 import { useRef } from "react";
 import { motion } from "framer-motion";
 import { Trash2, Pencil } from "lucide-react";
-import EmptyState from "../ui/empty-state.jsx";
-import TableSkeleton from "../ui/table-skeleton.jsx";
-import Avatar from "../ui/avatar.jsx";
+import EmptyState from "#components/ui/empty-state";
+import TableSkeleton from "#components/ui/table-skeleton";
+import Avatar from "#components/ui/avatar";
 import MultiRoleDropdown from "./multi-role-dropdown.jsx";
 import RoleBadges from "./role-badges.jsx";
-import { getFullName } from "../../utils/person.js";
+import { getFullName } from "#utils/person";
 
 const COLUMNS = [
   "FULL NAME",

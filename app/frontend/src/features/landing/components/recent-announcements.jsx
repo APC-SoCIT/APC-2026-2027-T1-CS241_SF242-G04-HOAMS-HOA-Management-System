@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import {
   FEATURED_ANNOUNCEMENT,
   SIDE_ANNOUNCEMENTS,
-} from "../../data/landing-content.js";
+} from "../data/landing-content.js";
 
 export default function RecentAnnouncements() {
   return (

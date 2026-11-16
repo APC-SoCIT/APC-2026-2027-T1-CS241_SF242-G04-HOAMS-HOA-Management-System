@@ -4,4 +4,4 @@ export {
   createAnnouncement,
   updateAnnouncement,
   deleteAnnouncement,
-} from "./services/announcements";
+} from "./services/announcements-api";

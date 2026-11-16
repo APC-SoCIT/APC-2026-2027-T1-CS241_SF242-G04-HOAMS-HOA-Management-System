@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { usePageTitle } from "../../hooks/use-page-title.js";
 import { Mail, Lock, Loader2 } from "lucide-react";
-import { useAuth } from "../../context/AuthContext.jsx";
-import { login } from "../../api/users.js";
-import { useFormErrors } from "../../hooks/use-form-errors.js";
-import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../../components/ui/field-error.jsx";
-import { getDashboardPath } from "../../utils/navigation.js";
-import AuthShell from "../../components/layout/auth-shell.jsx";
+import { usePageTitle } from "#hooks/use-page-title";
+import { useFormErrors } from "#hooks/use-form-errors";
+import { useAuth } from "#contexts/AuthContext";
+import { login } from "#features/users";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
+import { getDashboardPath } from "#utils/navigation";
+import AuthShell from "#layouts/auth-shell";
 
 const LOGIN_FIELDS = ["email", "password"];
 

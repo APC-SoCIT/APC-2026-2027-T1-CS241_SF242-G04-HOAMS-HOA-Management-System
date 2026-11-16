@@ -1,14 +1,17 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, ChevronDown } from "lucide-react";
-import Sidebar from "../../components/layout/sidebar.jsx";
-import { ADMIN_NAV } from "../../data/nav-items.js";
-import DashboardShell from "../../components/layout/dashboard-shell.jsx";
-import Pagination from "../../components/ui/pagination.jsx";
-import ResidentsModals from "../../components/residents/residents-modals.jsx";
-import ResidentsTable from "../../components/residents/residents-table.jsx";
-import ResidentsTabs from "../../components/residents/residents-tabs.jsx";
-import { usePageTitle } from "../../hooks/use-page-title.js";
-import { useResidentsAdmin } from "../../hooks/use-residents-admin.js";
+import Sidebar from "#layouts/sidebar";
+import Pagination from "#components/ui/pagination";
+import { usePageTitle } from "#hooks/use-page-title";
+
+import DashboardShell from "#layouts/dashboard-shell"
+import { ADMIN_NAV } from "#features/dashboard";
+import {
+  ResidentsModals,
+  ResidentsTable,
+  ResidentsTabs,
+  useResidentsAdmin
+} from "#features/residents";
 
 function ResidentsPanel() {
   const admin = useResidentsAdmin();

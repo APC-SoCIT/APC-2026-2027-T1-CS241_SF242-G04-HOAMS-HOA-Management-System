@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { FACILITIES } from "../../data/landing-content.js";
+import { FACILITIES } from "../data/landing-content.js";
 
 export default function FacilitiesCarousel() {
   const [itemsPerPage, setItemsPerPage] = useState(3);

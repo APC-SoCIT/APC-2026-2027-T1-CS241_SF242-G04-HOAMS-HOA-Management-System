@@ -6,8 +6,8 @@
  *             (`unit` is the shared Unit model, or null)
  */
 
-import { formatPhone } from "../../../utils/phone.js";
-import { mapUnit, text, uniqueList } from "../../../services/mappers.js";
+import { formatPhone } from "#utils/phone";
+import { mapUnit, text, uniqueList } from "#services/mappers";
 
 export const mapResident = (resident) => ({
   id: resident.id, // Resident id, not the User id

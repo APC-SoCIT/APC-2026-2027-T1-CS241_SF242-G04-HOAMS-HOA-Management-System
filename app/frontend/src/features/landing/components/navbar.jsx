@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Menu, X as CloseIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import SiteHeader from "./site-header.jsx";
-import { useAuth } from "../../context/AuthContext";
-import { useLogout } from "../../context/LogoutContext.jsx";
-import { NAV_LINKS } from "../../data/landing-content.js";
+import { useAuth } from "#contexts/AuthContext";
+import { useLogout } from "#contexts/LogoutContext";
+import { NAV_LINKS } from "../data/landing-content.js";
 
 function DesktopNavLink({ link }) {
   const { href, label, children } = link;

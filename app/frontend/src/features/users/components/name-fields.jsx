@@ -1,5 +1,5 @@
 import { useId } from "react";
-import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "../ui/field-error.jsx";
+import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
 
 const INPUT =
   "w-full rounded-xl border bg-gray-50 px-3 py-2.5 text-sm text-[#1A1A2E] outline-none transition focus:bg-white focus:ring-2";

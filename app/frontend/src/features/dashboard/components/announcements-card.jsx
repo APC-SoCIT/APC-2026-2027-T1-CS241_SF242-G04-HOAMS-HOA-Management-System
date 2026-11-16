@@ -1,4 +1,4 @@
-import { ANNOUNCEMENTS } from "../../data/dashboard-mock.js";
+import { ANNOUNCEMENTS } from "../data/dashboard-mock.js";
 
 export default function AnnouncementsCard({ announcements = ANNOUNCEMENTS }) {
   return (

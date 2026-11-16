@@ -5,6 +5,6 @@ export {
   updateProperty,
   deleteProperty,
   getProperty,
-} from "./services/properties";
+} from "./services/properties-api";
 
 export { PROPERTY_ERROR_CODES } from "./services/errors";

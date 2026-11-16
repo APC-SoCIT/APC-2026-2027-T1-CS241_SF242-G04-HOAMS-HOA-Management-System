@@ -1,5 +1,5 @@
 import { ChevronDown, Loader2 } from "lucide-react";
-import { getRole, normalizeRoles } from "../../utils/roles.js";
+import { getRole, normalizeRoles } from "#utils/roles";
 
 export default function RoleBadges({ roles = [], isEditing, onClick, isUpdating }) {
   const normalizedRoles = normalizeRoles(roles);

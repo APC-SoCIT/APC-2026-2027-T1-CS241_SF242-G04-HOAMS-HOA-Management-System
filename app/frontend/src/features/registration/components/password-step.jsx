@@ -1,4 +1,4 @@
-import Field from "../ui/field.jsx";
+import Field from "#components/ui/field";
 
 export default function PasswordStep({ data, setData, errors = {}, onNext, onBack, isPasswordLocked }) {
   const isPasswordValid = data.password && data.password === data.confirmPassword;

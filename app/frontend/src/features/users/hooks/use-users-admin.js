@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
-import { listUsers, updateRole, updateUser, deleteUser } from "../api/users.js";
-import { getErrorMessage } from "../api/errors.js";
-import { useToast } from "../context/ToastContext.jsx";
-import { getFullName } from "../utils/person.js";
-import { usePagination } from "./use-pagination.js";
-import { useRowSelection } from "./use-row-selection.js";
+import { listUsers, updateRole, updateUser, deleteUser } from "../services/users-api.js";
+import { getErrorMessage } from "#services/errors";
+import { useToast } from "#contexts/ToastContext";
+import { getFullName } from "#utils/person";
+import { usePagination } from "#hooks/use-pagination";
+import { useRowSelection } from "#hooks/use-row-selection";
 
 const matchesSearch = (user, q) =>
   [getFullName(user), user.email, user.phone].some((v) => v?.toLowerCase().includes(q));

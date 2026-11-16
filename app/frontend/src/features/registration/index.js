@@ -16,7 +16,7 @@ export {
   downloadIdDocument,
   approveApplication,
   rejectApplication,
-} from "./services/registrations";
+} from "./services/registrations-api";
 
 export {
   MAX_ID_FILE_BYTES,

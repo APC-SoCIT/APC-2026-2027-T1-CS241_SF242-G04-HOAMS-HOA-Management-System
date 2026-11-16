@@ -1,5 +1,5 @@
 import { Home } from "lucide-react";
-import { UNITS } from "../../data/dashboard-mock.js";
+import { UNITS } from "../data/dashboard-mock.js";
 
 export default function MyUnitsCard({ units = UNITS }) {
   return (
