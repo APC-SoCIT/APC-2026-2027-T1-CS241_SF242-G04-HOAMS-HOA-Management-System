@@ -139,18 +139,21 @@ GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 # https://ai.google.dev/gemini-api/docs/deprecations before changing or trusting these.
 GEMINI_GENERATION_MODEL = config("GEMINI_GENERATION_MODEL", default="gemini-3.8-flash")
 GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="gemini-embedding-2")
+# How much the generation model reasons before answering: minimal, low, medium or high.
+# Gemini 3.x thinks by default, which is slow for a classification task. Empty = model default.
+GEMINI_THINKING_LEVEL = config("GEMINI_THINKING_LEVEL", default="low")
 
-# Must equal the dimensions of apps.documents.models.Bylaw.embedding. Not an env var on
-# purpose: changing it needs a migration and re-embedding every bylaw.
+# Must equal the dimensions of apps.documents.models.DocumentChunk.embedding. Not an env var on
+# purpose: changing it needs a migration and re-embedding every chunk.
 EMBEDDING_DIMENSIONS = 768
 
-# Retrieval: how many bylaw passages to fetch, and the cosine similarity a passage must
+# Retrieval: how many handbook passages to fetch, and the cosine similarity a passage must
 # reach to be passed to the model at all. The similarity floor is a starting guess; it is
 # tuned against real tickets once retrieval exists.
 RAG_TOP_K = config("RAG_TOP_K", default=6, cast=int)
 RAG_MIN_SIMILARITY = config("RAG_MIN_SIMILARITY", default=0.5, cast=float)
 
-AI_REQUEST_TIMEOUT_SECONDS = config("AI_REQUEST_TIMEOUT_SECONDS", default=30, cast=int)
+AI_REQUEST_TIMEOUT_SECONDS = config("AI_REQUEST_TIMEOUT_SECONDS", default=60, cast=int)
 AI_MAX_ATTEMPTS = config("AI_MAX_ATTEMPTS", default=3, cast=int)
 
 if AI_TRIAGE_ENABLED and not GEMINI_API_KEY:

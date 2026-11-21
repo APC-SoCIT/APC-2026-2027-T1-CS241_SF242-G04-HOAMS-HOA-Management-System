@@ -14,8 +14,10 @@ Gemini details that shape this file (from Google's docs, checked October 2026):
   per text, and the count is checked.
 * The two embedding models' vector spaces are incompatible. Documents and queries must use
   the same model, and changing the model means re-embedding every bylaw.
-* Structured output is requested with `response_format` (JSON Schema), per the current docs.
-  If a future SDK renames it, `GeminiClient.generate` is the one place to change.
+* Structured output: Google's docs now show a `response_format` config key, but the SDK
+  pinned in requirements.txt rejects it. The client uses `response_mime_type` plus
+  `response_json_schema` (or `response_schema` on older SDKs), whichever the installed
+  SDK's config class defines. `_structured_output_args` is the one place to change.
 """
 
 from __future__ import annotations
@@ -96,6 +98,7 @@ class GeminiClient:
         embedding_model: str,
         dimensions: int,
         timeout_seconds: int,
+        thinking_level: str = "",
     ):
         # Imported here so that importing apps.ai never needs the SDK (tests use the fake).
         from google import genai
@@ -103,6 +106,7 @@ class GeminiClient:
 
         self._types = types
         self._dimensions = dimensions
+        self._thinking_level = thinking_level.strip()
         self.generation_model = generation_model
         self.embedding_model = embedding_model
         # HttpOptions.timeout is in milliseconds.
@@ -175,8 +179,12 @@ class GeminiClient:
         contents.append(prompt)
 
         config: dict = {"system_instruction": system, "temperature": 0.2}
+        if self._thinking_level:
+            # Gemini 3.x models think by default, which adds latency a classification task
+            # does not need. Empty setting = leave the model's default.
+            config["thinking_config"] = {"thinking_level": self._thinking_level.upper()}
         if response_schema is not None:
-            config["response_format"] = {"text": {"mime_type": "application/json", "schema": response_schema}}
+            config.update(self._structured_output_args(response_schema))
 
         try:
             response = self._client.models.generate_content(
@@ -185,6 +193,20 @@ class GeminiClient:
         except Exception as exc:
             raise _translate(exc) from exc
         return self._to_result(response)
+
+    def _structured_output_args(self, schema: dict) -> dict:
+        """Config fields that make Gemini reply with JSON matching `schema`.
+
+        Looks at the installed SDK's config class rather than assuming a version, because
+        these field names have changed between SDK releases.
+        """
+        fields = self._types.GenerateContentConfig.model_fields
+        args: dict = {"response_mime_type": "application/json"}
+        if "response_json_schema" in fields:
+            args["response_json_schema"] = schema
+        else:
+            args["response_schema"] = schema
+        return args
 
     def _to_result(self, response) -> GenerationResult:
         feedback = getattr(response, "prompt_feedback", None)
@@ -247,6 +269,7 @@ def get_client() -> AIClient:
             embedding_model=settings.GEMINI_EMBEDDING_MODEL,
             dimensions=settings.EMBEDDING_DIMENSIONS,
             timeout_seconds=settings.AI_REQUEST_TIMEOUT_SECONDS,
+            thinking_level=settings.GEMINI_THINKING_LEVEL,
         )
     return _client
 
