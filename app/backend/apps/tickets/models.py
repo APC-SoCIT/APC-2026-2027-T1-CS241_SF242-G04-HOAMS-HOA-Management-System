@@ -173,8 +173,8 @@ class TicketAIAnalysis(models.Model):
     suggested_priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, default="")
     summary = models.TextField(blank=True, default="")
     confidence = models.CharField(max_length=10, choices=Confidence.choices, blank=True, default="")
-    # True when nothing retrieved applied, so the model was not forced to cite a bylaw.
-    no_applicable_bylaw = models.BooleanField(default=False)
+    # True when nothing retrieved applied, so the model was not forced to cite a section.
+    no_relevant_section = models.BooleanField(default=False)
     # What the model said it saw in the attached photos; part of the retrieval query.
     image_description = models.TextField(blank=True, default="")
 
@@ -209,19 +209,19 @@ class TicketAIAnalysis(models.Model):
         ]
 
 
-class TicketAIAnalysisBylaw(models.Model):
-    """A bylaw passage that was retrieved for an analysis run, and whether the model cited it."""
+class TicketAIAnalysisChunk(models.Model):
+    """A handbook passage that was retrieved for an analysis run, and whether the model cited it."""
 
     analysis = models.ForeignKey(
         "tickets.TicketAIAnalysis",
         null=False,
         blank=False,
         on_delete=models.CASCADE,
-        related_name="retrieved_bylaws"
+        related_name="retrieved_chunks"
     )
     # Null if the passage was later replaced by a re-ingestion; the snapshot below survives.
-    bylaw = models.ForeignKey(
-        "documents.Bylaw",
+    chunk = models.ForeignKey(
+        "documents.DocumentChunk",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
@@ -234,8 +234,8 @@ class TicketAIAnalysisBylaw(models.Model):
     was_cited = models.BooleanField(default=False)
 
     class Meta:
-        db_table = "ticket_ai_analysis_bylaws"
+        db_table = "ticket_ai_analysis_chunks"
         ordering = ["rank"]
         constraints = [
-            models.UniqueConstraint(fields=["analysis", "rank"], name="ai_analysis_bylaw_unique_rank"),
+            models.UniqueConstraint(fields=["analysis", "rank"], name="ai_analysis_chunk_unique_rank"),
         ]

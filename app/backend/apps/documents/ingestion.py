@@ -1,0 +1,88 @@
+"""
+Index a document: embed its chunks and replace the ones stored for it.
+
+Order matters. All embedding happens first, outside any database transaction, so a Gemini
+failure halfway through leaves the existing chunks untouched. Only when every chunk has a
+vector does one short transaction swap the old chunks for the new ones. Re-running it on
+the same document is safe and replaces, never duplicates.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+from dataclasses import dataclass
+
+from django.db import transaction
+from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
+
+from apps.ai.client import AIClient, DocumentText, get_client
+from apps.ai.exceptions import AIError
+
+from .chunking import Chunk
+from .models import Document, DocumentChunk
+
+logger = logging.getLogger(__name__)
+
+EMBED_BATCH_SIZE = 16  # chunks per request, so a retry repeats little work
+EMBED_ATTEMPTS = 4
+
+
+@dataclass(frozen=True)
+class IngestResult:
+    chunks: int
+    embedding_model: str
+
+
+def ingest_chunks(document: Document, chunks: list[Chunk], *, client: AIClient | None = None) -> IngestResult:
+    if not chunks:
+        raise ValueError("Nothing to index: no chunks were produced.")
+    client = client or get_client()
+
+    vectors: list[list[float]] = []
+    for start in range(0, len(chunks), EMBED_BATCH_SIZE):
+        batch = chunks[start : start + EMBED_BATCH_SIZE]
+        # The section reference goes in as the passage's title: it carries context that the
+        # passage text alone may not (which article, which clause).
+        vectors.extend(_embed(client, [DocumentText(title=chunk.section_ref, text=chunk.content) for chunk in batch]))
+
+    rows = [
+        DocumentChunk(
+            source_document=document,
+            chunk_index=chunk.index,
+            section_title=chunk.section_title,
+            section_ref=chunk.section_ref,
+            content=chunk.content,
+            content_hash=_content_hash(chunk),
+            embedding_model=client.embedding_model,
+            embedding=vector,
+        )
+        for chunk, vector in zip(chunks, vectors, strict=True)
+    ]
+
+    with transaction.atomic():
+        # Lock the document row so two simultaneous re-indexes of it cannot interleave.
+        Document.objects.select_for_update().get(pk=document.pk)
+        document.chunks.all().delete()
+        DocumentChunk.objects.bulk_create(rows, batch_size=100)
+
+    logger.info("Indexed document id=%s chunks=%s model=%s", document.pk, len(rows), client.embedding_model)
+    return IngestResult(chunks=len(rows), embedding_model=client.embedding_model)
+
+
+def _is_retryable(exc: BaseException) -> bool:
+    return isinstance(exc, AIError) and exc.retryable
+
+
+@retry(
+    retry=retry_if_exception(_is_retryable),
+    stop=stop_after_attempt(EMBED_ATTEMPTS),
+    wait=wait_exponential(multiplier=2, max=30),
+    reraise=True,
+)
+def _embed(client: AIClient, items: list[DocumentText]) -> list[list[float]]:
+    return client.embed_documents(items)
+
+
+def _content_hash(chunk: Chunk) -> str:
+    return hashlib.sha256(f"{chunk.section_ref}\n{chunk.content}".encode("utf-8")).hexdigest()

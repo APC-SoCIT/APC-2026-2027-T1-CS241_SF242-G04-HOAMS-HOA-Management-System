@@ -11,6 +11,7 @@ class Category(models.TextChoices):
 class Document(models.Model):
     title = models.TextField(null=False, blank=False)
     description = models.TextField()
+    # 32, not 16: "rules_and_regulations" is 21 characters and would not fit in 16.
     category = models.CharField(max_length=32, choices=Category.choices, null=False, blank=False)
     file_url = models.TextField(null=False, blank=False)
     uploaded_by = models.ForeignKey(
@@ -26,11 +27,13 @@ class Document(models.Model):
         db_table = "documents"
 
 
-class Bylaw(models.Model):
-    """One searchable passage (a section or part of one) of an HOA document.
+class DocumentChunk(models.Model):
+    """One searchable passage (a section, or part of one) of an HOA document.
 
-    Rows are rebuilt from the source document by the ingestion step: re-ingesting a document
-    replaces all of its passages, so nothing here is edited by hand.
+    Any document can be indexed, not only bylaws: the handbook mixes bylaws with other rules
+    and procedures, and all of it is searched together. Rows are rebuilt from the source
+    document by the ingestion step: re-ingesting a document replaces all of its chunks, so
+    nothing here is edited by hand.
     """
 
     section_title = models.TextField(null=False, blank=False)
@@ -43,22 +46,24 @@ class Bylaw(models.Model):
     content_hash = models.CharField(max_length=64)
     # Vectors from different embedding models cannot be compared: this records which one made it.
     embedding_model = models.CharField(max_length=100)
+    # Dimensions must match settings.EMBEDDING_DIMENSIONS.
     embedding = VectorField(dimensions=768)
     source_document = models.ForeignKey(
         "documents.Document",
         null=False,
         blank=False,
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name="chunks"
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = "bylaws"
+        db_table = "document_chunks"
         indexes = [
             HnswIndex(
                 fields=["embedding"],
-                name="bylaw_embedding_hnsw_idx",
+                name="chunk_embedding_hnsw_idx",
                 m=16,
                 ef_construction=64,
                 opclasses=["vector_cosine_ops"],
@@ -67,7 +72,7 @@ class Bylaw(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["source_document", "chunk_index"],
-                name="bylaw_unique_chunk_per_document",
+                name="chunk_unique_index_per_document",
             )
         ]
 
