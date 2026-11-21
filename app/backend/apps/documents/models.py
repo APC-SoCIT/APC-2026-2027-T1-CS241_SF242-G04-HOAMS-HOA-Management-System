@@ -11,7 +11,7 @@ class Category(models.TextChoices):
 class Document(models.Model):
     title = models.TextField(null=False, blank=False)
     description = models.TextField()
-    category = models.CharField(max_length=16, choices=Category.choices, null=False, blank=False)
+    category = models.CharField(max_length=32, choices=Category.choices, null=False, blank=False)
     file_url = models.TextField(null=False, blank=False)
     uploaded_by = models.ForeignKey(
         "users.User",
@@ -27,8 +27,22 @@ class Document(models.Model):
 
 
 class Bylaw(models.Model):
+    """One searchable passage (a section or part of one) of an HOA document.
+
+    Rows are rebuilt from the source document by the ingestion step: re-ingesting a document
+    replaces all of its passages, so nothing here is edited by hand.
+    """
+
     section_title = models.TextField(null=False, blank=False)
+    # How the passage is cited to staff, e.g. "Article IV, Section 2".
+    section_ref = models.CharField(max_length=200, blank=True, default="")
     content = models.TextField(null=False, blank=False)
+    # Position within the source document, so passages can be shown in reading order.
+    chunk_index = models.PositiveIntegerField()
+    # SHA-256 of the text that was embedded, to tell whether a passage changed.
+    content_hash = models.CharField(max_length=64)
+    # Vectors from different embedding models cannot be compared: this records which one made it.
+    embedding_model = models.CharField(max_length=100)
     embedding = VectorField(dimensions=768)
     source_document = models.ForeignKey(
         "documents.Document",
@@ -47,6 +61,15 @@ class Bylaw(models.Model):
                 name="bylaw_embedding_hnsw_idx",
                 m=16,
                 ef_construction=64,
-                opclass="vector_cosine_ops",
+                opclasses=["vector_cosine_ops"],
             )
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source_document", "chunk_index"],
+                name="bylaw_unique_chunk_per_document",
+            )
+        ]
+
+    def __str__(self):
+        return self.section_ref or self.section_title[:60]

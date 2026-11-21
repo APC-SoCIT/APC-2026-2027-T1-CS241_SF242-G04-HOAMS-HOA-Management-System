@@ -1,12 +1,23 @@
 from django.db import models
 from django.core.validators import MinLengthValidator
+from django.utils import timezone
 
 from apps.common.validators import validate_number_only
 from apps.common.storage import get_file_storage, ticket_attachment_upload_to
 
 
 class Category(models.TextChoices):
-    TODO = "put-categories-here", "Put Categories Here"
+    # Starter set, meant to be edited to match the HOA's bylaws. Values are stored in the
+    # database and are also the only categories the AI may suggest, so renaming one later
+    # needs a data migration. Keep each value to 20 characters or fewer (the column size).
+    NOISE = "noise", "Noise"
+    PARKING = "parking", "Parking"
+    SANITATION = "sanitation", "Sanitation & Waste"
+    MAINTENANCE = "maintenance", "Maintenance & Facilities"
+    SECURITY = "security", "Safety & Security"
+    PETS = "pets", "Pets & Animals"
+    PROPERTY_VIOLATION = "property_violation", "Property & Construction Violation"
+    OTHER = "other", "Other"
 
 
 class Priority(models.TextChoices):
@@ -20,6 +31,20 @@ class Status(models.TextChoices):
     PENDING = "pending", "Pending"
     RESOLVED = "resolved", "Resolved"
     CLOSED = "closed", "Closed"
+
+
+class AnalysisStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    RUNNING = "running", "Running"
+    SUCCEEDED = "succeeded", "Succeeded"
+    FAILED = "failed", "Failed"
+    SKIPPED = "skipped", "Skipped"  # AI analysis switched off when the ticket was submitted
+
+
+class Confidence(models.TextChoices):
+    LOW = "low", "Low"
+    MEDIUM = "medium", "Medium"
+    HIGH = "high", "High"
 
 
 class ConcernTicket(models.Model):
@@ -112,3 +137,105 @@ class TicketAttachments(models.Model):
     )
     file_url = models.ImageField(upload_to=ticket_attachment_upload_to, storage=get_file_storage, max_length=500)
     uploaded_at = models.DateTimeField(auto_now_add=True)
+
+
+class TicketAIAnalysis(models.Model):
+    """One AI analysis run for a ticket. A row doubles as the job the worker picks up.
+
+    The ticket's own `ai_*` columns hold the latest successful result for quick reads; this
+    table keeps every run, including failures, with what was used to produce it.
+    """
+
+    ticket = models.ForeignKey(
+        "tickets.ConcernTicket",
+        null=False,
+        blank=False,
+        on_delete=models.CASCADE,
+        related_name="ai_analyses"
+    )
+    status = models.CharField(max_length=10, choices=AnalysisStatus.choices, default=AnalysisStatus.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    # Earliest time the worker may pick this up. Pushed back after a failed attempt (backoff).
+    run_after = models.DateTimeField(default=timezone.now)
+    # Short stable code from apps.ai.exceptions (e.g. "http_429", "blocked"). Never message text.
+    error_code = models.CharField(max_length=40, blank=True, default="")
+    # Null for the automatic run on submission; the staff member for a manual re-run.
+    requested_by = models.ForeignKey(
+        "users.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+"
+    )
+
+    # Result
+    suggested_category = models.CharField(max_length=20, choices=Category.choices, blank=True, default="")
+    suggested_priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, default="")
+    summary = models.TextField(blank=True, default="")
+    confidence = models.CharField(max_length=10, choices=Confidence.choices, blank=True, default="")
+    # True when nothing retrieved applied, so the model was not forced to cite a bylaw.
+    no_applicable_bylaw = models.BooleanField(default=False)
+    # What the model said it saw in the attached photos; part of the retrieval query.
+    image_description = models.TextField(blank=True, default="")
+
+    # Provenance, so a result can be explained or reproduced later
+    prompt_version = models.CharField(max_length=20, blank=True, default="")
+    generation_model = models.CharField(max_length=100, blank=True, default="")
+    embedding_model = models.CharField(max_length=100, blank=True, default="")
+    prompt_tokens = models.PositiveIntegerField(null=True, blank=True)
+    completion_tokens = models.PositiveIntegerField(null=True, blank=True)
+    latency_ms = models.PositiveIntegerField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ticket_ai_analyses"
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            # The worker's query: oldest due pending job.
+            models.Index(fields=["status", "run_after"], name="ai_analysis_queue_idx"),
+        ]
+        constraints = [
+            # At most one waiting or running analysis per ticket, so a double-click on
+            # "re-run" or a race with the automatic run cannot queue duplicates.
+            models.UniqueConstraint(
+                fields=["ticket"],
+                condition=models.Q(status__in=[AnalysisStatus.PENDING, AnalysisStatus.RUNNING]),
+                name="ai_analysis_one_active_per_ticket",
+            ),
+        ]
+
+
+class TicketAIAnalysisBylaw(models.Model):
+    """A bylaw passage that was retrieved for an analysis run, and whether the model cited it."""
+
+    analysis = models.ForeignKey(
+        "tickets.TicketAIAnalysis",
+        null=False,
+        blank=False,
+        on_delete=models.CASCADE,
+        related_name="retrieved_bylaws"
+    )
+    # Null if the passage was later replaced by a re-ingestion; the snapshot below survives.
+    bylaw = models.ForeignKey(
+        "documents.Bylaw",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+"
+    )
+    section_ref = models.CharField(max_length=200, blank=True, default="")
+    section_title = models.TextField(blank=True, default="")
+    rank = models.PositiveSmallIntegerField()  # 1 = most similar
+    similarity = models.FloatField()  # cosine similarity, higher is closer
+    was_cited = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "ticket_ai_analysis_bylaws"
+        ordering = ["rank"]
+        constraints = [
+            models.UniqueConstraint(fields=["analysis", "rank"], name="ai_analysis_bylaw_unique_rank"),
+        ]
