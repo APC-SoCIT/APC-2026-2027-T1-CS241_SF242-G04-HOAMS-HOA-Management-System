@@ -91,7 +91,9 @@ INSTALLED_APPS = [
     'apps.residents',
     'apps.registrations',
     'apps.announcements',
+    'apps.documents',
     'apps.tickets',
+    'apps.ai',
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -125,6 +127,34 @@ SUPABASE_S3_ACCESS_KEY_ID = config("SUPABASE_S3_ACCESS_KEY_ID")
 SUPABASE_S3_SECRET_ACCESS_KEY = config("SUPABASE_S3_SECRET_ACCESS_KEY")
 
 ID_DOCUMENT_URL_TTL_SECONDS = 300
+
+# AI ticket analysis (Gemini) --------------------------------------------------
+# Kill switch: when False, tickets are accepted as usual and go straight to manual
+# handling. The Gemini key is only required when this is True (or when running
+# `manage.py ai_check`, which tests the key on its own).
+AI_TRIAGE_ENABLED = config("AI_TRIAGE_ENABLED", default=False, cast=bool)
+GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
+
+# Model names change often and old ones are shut down on a schedule. Check
+# https://ai.google.dev/gemini-api/docs/deprecations before changing or trusting these.
+GEMINI_GENERATION_MODEL = config("GEMINI_GENERATION_MODEL", default="gemini-3.8-flash")
+GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="gemini-embedding-2")
+
+# Must equal the dimensions of apps.documents.models.Bylaw.embedding. Not an env var on
+# purpose: changing it needs a migration and re-embedding every bylaw.
+EMBEDDING_DIMENSIONS = 768
+
+# Retrieval: how many bylaw passages to fetch, and the cosine similarity a passage must
+# reach to be passed to the model at all. The similarity floor is a starting guess; it is
+# tuned against real tickets once retrieval exists.
+RAG_TOP_K = config("RAG_TOP_K", default=6, cast=int)
+RAG_MIN_SIMILARITY = config("RAG_MIN_SIMILARITY", default=0.5, cast=float)
+
+AI_REQUEST_TIMEOUT_SECONDS = config("AI_REQUEST_TIMEOUT_SECONDS", default=30, cast=int)
+AI_MAX_ATTEMPTS = config("AI_MAX_ATTEMPTS", default=3, cast=int)
+
+if AI_TRIAGE_ENABLED and not GEMINI_API_KEY:
+    raise ImproperlyConfigured("AI_TRIAGE_ENABLED=True requires GEMINI_API_KEY to be set.")
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [

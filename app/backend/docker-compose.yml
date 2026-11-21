@@ -1,6 +1,8 @@
 services:
   postgres:
-    image: postgres:17.5-alpine
+    # pgvector build of Postgres 17: the bylaws table needs the `vector` extension, which
+    # the plain postgres:17.5-alpine image does not include.
+    image: pgvector/pgvector:pg17
     container_name: postgres_db
     restart: always
     environment:
