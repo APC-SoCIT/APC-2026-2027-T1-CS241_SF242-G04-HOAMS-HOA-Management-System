@@ -14,7 +14,7 @@ import logging
 from dataclasses import dataclass
 
 from django.db import transaction
-from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import before_sleep_log, retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from apps.ai.client import AIClient, DocumentText, get_client
 from apps.ai.exceptions import AIError
@@ -25,7 +25,9 @@ from .models import Document, DocumentChunk
 logger = logging.getLogger(__name__)
 
 EMBED_BATCH_SIZE = 16  # chunks per request, so a retry repeats little work
-EMBED_ATTEMPTS = 4
+# Rate limits (HTTP 429) are usually per minute, so retries wait up to a minute: 6 attempts
+# cover about 1.5 minutes. A daily quota will not recover this way and fails with its error code.
+EMBED_ATTEMPTS = 6
 
 
 @dataclass(frozen=True)
@@ -77,7 +79,8 @@ def _is_retryable(exc: BaseException) -> bool:
 @retry(
     retry=retry_if_exception(_is_retryable),
     stop=stop_after_attempt(EMBED_ATTEMPTS),
-    wait=wait_exponential(multiplier=2, max=30),
+    wait=wait_exponential(multiplier=2, min=4, max=60),
+    before_sleep=before_sleep_log(logger, logging.WARNING),
     reraise=True,
 )
 def _embed(client: AIClient, items: list[DocumentText]) -> list[list[float]]:

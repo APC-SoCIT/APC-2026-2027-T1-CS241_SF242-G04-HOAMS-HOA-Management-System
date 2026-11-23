@@ -137,7 +137,9 @@ GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 
 # Model names change often and old ones are shut down on a schedule. Check
 # https://ai.google.dev/gemini-api/docs/deprecations before changing or trusting these.
-GEMINI_GENERATION_MODEL = config("GEMINI_GENERATION_MODEL", default="gemini-3.8-flash")
+# gemini-3.5-flash is a stable (GA) release. gemini-3.8-flash returned 503/504 "high demand"
+# errors when tested in November 2026, so it is not the default.
+GEMINI_GENERATION_MODEL = config("GEMINI_GENERATION_MODEL", default="gemini-3.5-flash")
 GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="gemini-embedding-2")
 # How much the generation model reasons before answering: minimal, low, medium or high.
 # Gemini 3.x thinks by default, which is slow for a classification task. Empty = model default.
@@ -155,6 +157,10 @@ RAG_MIN_SIMILARITY = config("RAG_MIN_SIMILARITY", default=0.5, cast=float)
 
 AI_REQUEST_TIMEOUT_SECONDS = config("AI_REQUEST_TIMEOUT_SECONDS", default=60, cast=int)
 AI_MAX_ATTEMPTS = config("AI_MAX_ATTEMPTS", default=3, cast=int)
+
+# Document indexing: after reading a PDF's typography, also ask Gemini which blocks begin a
+# section. Improves labels for documents with unusual layouts; indexing works without it.
+INDEXING_AI_STRUCTURE_ENABLED = config("INDEXING_AI_STRUCTURE_ENABLED", default=True, cast=bool)
 
 if AI_TRIAGE_ENABLED and not GEMINI_API_KEY:
     raise ImproperlyConfigured("AI_TRIAGE_ENABLED=True requires GEMINI_API_KEY to be set.")

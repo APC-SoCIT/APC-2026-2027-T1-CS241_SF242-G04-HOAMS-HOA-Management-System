@@ -106,7 +106,8 @@ class GeminiClient:
 
         self._types = types
         self._dimensions = dimensions
-        self._thinking_level = thinking_level.strip()
+        self.thinking_level = thinking_level.strip()
+        self.timeout_seconds = timeout_seconds
         self.generation_model = generation_model
         self.embedding_model = embedding_model
         # HttpOptions.timeout is in milliseconds.
@@ -179,10 +180,10 @@ class GeminiClient:
         contents.append(prompt)
 
         config: dict = {"system_instruction": system, "temperature": 0.2}
-        if self._thinking_level:
+        if self.thinking_level:
             # Gemini 3.x models think by default, which adds latency a classification task
             # does not need. Empty setting = leave the model's default.
-            config["thinking_config"] = {"thinking_level": self._thinking_level.upper()}
+            config["thinking_config"] = {"thinking_level": self.thinking_level.upper()}
         if response_schema is not None:
             config.update(self._structured_output_args(response_schema))
 
@@ -207,6 +208,18 @@ class GeminiClient:
         else:
             args["response_schema"] = schema
         return args
+
+    def list_generation_models(self) -> list[str]:
+        """Names of the models this API key can call with generateContent (used by ai_check)."""
+        try:
+            models = list(self._client.models.list())
+        except Exception as exc:
+            raise _translate(exc) from exc
+        names = []
+        for model in models:
+            if "generateContent" in (getattr(model, "supported_actions", None) or []):
+                names.append((getattr(model, "name", "") or "").removeprefix("models/"))
+        return sorted(name for name in names if name)
 
     def _to_result(self, response) -> GenerationResult:
         feedback = getattr(response, "prompt_feedback", None)
@@ -257,20 +270,25 @@ def _looks_like_network_error(exc: Exception) -> bool:
 _client: AIClient | None = None
 
 
+def build_client(*, generation_model: str | None = None, thinking_level: str | None = None) -> GeminiClient:
+    """A GeminiClient from settings, optionally overriding the model or thinking level (for ai_check)."""
+    if not settings.GEMINI_API_KEY:
+        raise AINotConfigured("GEMINI_API_KEY is not set.")
+    return GeminiClient(
+        api_key=settings.GEMINI_API_KEY,
+        generation_model=generation_model or settings.GEMINI_GENERATION_MODEL,
+        embedding_model=settings.GEMINI_EMBEDDING_MODEL,
+        dimensions=settings.EMBEDDING_DIMENSIONS,
+        timeout_seconds=settings.AI_REQUEST_TIMEOUT_SECONDS,
+        thinking_level=settings.GEMINI_THINKING_LEVEL if thinking_level is None else thinking_level,
+    )
+
+
 def get_client() -> AIClient:
     """The shared client, built on first use from settings."""
     global _client
     if _client is None:
-        if not settings.GEMINI_API_KEY:
-            raise AINotConfigured("GEMINI_API_KEY is not set.")
-        _client = GeminiClient(
-            api_key=settings.GEMINI_API_KEY,
-            generation_model=settings.GEMINI_GENERATION_MODEL,
-            embedding_model=settings.GEMINI_EMBEDDING_MODEL,
-            dimensions=settings.EMBEDDING_DIMENSIONS,
-            timeout_seconds=settings.AI_REQUEST_TIMEOUT_SECONDS,
-            thinking_level=settings.GEMINI_THINKING_LEVEL,
-        )
+        _client = build_client()
     return _client
 
 
