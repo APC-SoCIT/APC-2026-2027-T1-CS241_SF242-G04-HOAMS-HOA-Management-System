@@ -42,7 +42,7 @@ from django.db.models import Q
 from django.utils import timezone
 from faker import Faker
 
-from apps.common.storage import get_resident_id_storage, id_document_upload_to
+from apps.common.storage import get_file_storage, id_document_upload_to
 from apps.common.validators import validate_person_name
 from apps.properties.models import OccupancyStatus, Property
 from apps.registrations.models import ApplicationStatus, RegistrationApplication
@@ -145,7 +145,7 @@ class Command(BaseCommand):
         self.password_hash = make_password(password)  # hashed once, reused everywhere
 
         self._refuse_if_already_seeded()
-        self.storage = get_resident_id_storage()
+        self.storage = get_file_storage()
 
         try:
             with transaction.atomic():
