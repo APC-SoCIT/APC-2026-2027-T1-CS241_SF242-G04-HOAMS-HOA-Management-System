@@ -131,7 +131,8 @@ def _ask(client, blocks: list[Block], start: int, end: int, context: list[tuple[
         except AIError as exc:
             if not exc.retryable or attempt == ATTEMPTS:
                 raise
-            time.sleep(min(5 * 2 ** (attempt - 1), 30))
+            hinted = getattr(exc, "retry_after", None) or 0  # a 429 says how long to wait
+            time.sleep(max(min(5 * 2 ** (attempt - 1), 30), min(hinted + 1, 120)))
     raise AssertionError("unreachable")
 
 

@@ -23,6 +23,7 @@ Gemini details that shape this file (from Google's docs, checked October 2026):
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -39,6 +40,8 @@ from .exceptions import (
 )
 
 EMBED_BATCH_SIZE = 32  # texts per embedding request
+# Google's 429 responses say when to come back: "Please retry in 41.3s" and a RetryInfo "retryDelay".
+RETRY_HINT_RE = re.compile(r"retry in ([0-9.]+)s|retryDelay'?\"?:\s*'?\"?([0-9.]+)s", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -251,13 +254,21 @@ def _translate(exc: Exception) -> AIError:
     status = getattr(exc, "code", None)  # google.genai.errors.APIError keeps the HTTP status here
     if isinstance(status, int):
         if status in (408, 429) or status >= 500:
-            return AITransientError(f"Gemini API error {status}: {exc}", code=f"http_{status}")
+            return AITransientError(
+                f"Gemini API error {status}: {exc}", code=f"http_{status}", retry_after=_retry_hint(exc)
+            )
         if status in (401, 403):
             return AIError(f"Gemini rejected the credentials ({status}).", code="auth_error")
         return AIError(f"Gemini API error {status}: {exc}", code=f"http_{status}")
     if isinstance(exc, (TimeoutError, ConnectionError)) or _looks_like_network_error(exc):
         return AITransientError(f"Network problem talking to Gemini: {exc}", code="network")
     return AIError(f"Unexpected error calling Gemini: {exc!r}", code="client_error")
+
+
+def _retry_hint(exc: Exception) -> float | None:
+    """Seconds the service asked us to wait, read from the error text, or None if it did not say."""
+    match = RETRY_HINT_RE.search(str(exc))
+    return float(match.group(1) or match.group(2)) if match else None
 
 
 def _looks_like_network_error(exc: Exception) -> bool:

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import logging
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from django.conf import settings
@@ -180,7 +180,7 @@ def _index(document: Document, client) -> _Outcome:
         blocks, report = refine_structure(blocks, client)
 
     # Text before the first heading is labelled with the document's own title.
-    chunks = chunk_blocks(blocks, preamble_title=document.title[:100])
+    chunks, garbled = _drop_garbled(chunk_blocks(blocks, preamble_title=document.title[:100]))
     if not chunks:
         raise IndexingError("no_chunks", "No searchable text was found in the document.")
 
@@ -202,8 +202,9 @@ def _index(document: Document, client) -> _Outcome:
             "structure_windows": report.windows,
             "structure_windows_failed": report.windows_failed,
             "ai_headings": report.ai_headings,
+            "garbled_passages_skipped": garbled,
         },
-        warnings=_quality_warnings(pdf_stats, report, headings, chunks),
+        warnings=_quality_warnings(pdf_stats, report, headings, chunks, garbled),
     )
 
 
@@ -230,9 +231,11 @@ def _read_file(document: Document) -> bytes:
     return data
 
 
-def _quality_warnings(pdf_stats: PdfStats, report: StructureReport, headings: int, chunks) -> list[str]:
+def _quality_warnings(pdf_stats: PdfStats, report: StructureReport, headings: int, chunks, garbled: int) -> list[str]:
     """Notes for staff about a run that succeeded but may have produced a poor index."""
     notes = list(report.warnings)
+    if garbled:
+        notes.append(f"Skipped {garbled} passage(s) that looked like garbled text, for example from a map or diagram.")
     if not pdf_stats.typography_usable:
         notes.append("The PDF's text styling could not be used to find headings.")
     if headings == 0:
@@ -245,6 +248,24 @@ def _quality_warnings(pdf_stats: PdfStats, report: StructureReport, headings: in
     if median < 250:
         notes.append(f"Passages are unusually short (median {int(median)} characters); the document may be mostly tables.")
     return notes
+
+
+def _drop_garbled(chunks):
+    """Remove passages that are scattered letter fragments, and renumber what is left.
+
+    Text pulled out of a map or diagram has no meaning to search for and only adds noise.
+    """
+    kept = [chunk for chunk in chunks if not _looks_garbled(chunk.content)]
+    if len(kept) == len(chunks):
+        return chunks, 0
+    return [replace(chunk, index=position) for position, chunk in enumerate(kept)], len(chunks) - len(kept)
+
+
+def _looks_garbled(text: str) -> bool:
+    words = [token for token in text.split() if any(char.isalpha() for char in token)]
+    if len(words) < 12:
+        return False
+    return sum(1 for token in words if len(token) <= 2) / len(words) > 0.6
 
 
 # ----------------------------------------------------------------- failures

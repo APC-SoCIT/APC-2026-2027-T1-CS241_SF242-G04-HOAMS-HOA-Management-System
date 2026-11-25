@@ -14,7 +14,7 @@ import logging
 from dataclasses import dataclass
 
 from django.db import transaction
-from tenacity import before_sleep_log, retry, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import before_sleep_log, retry, retry_if_exception, stop_after_attempt
 
 from apps.ai.client import AIClient, DocumentText, get_client
 from apps.ai.exceptions import AIError
@@ -76,10 +76,20 @@ def _is_retryable(exc: BaseException) -> bool:
     return isinstance(exc, AIError) and exc.retryable
 
 
+def _wait(retry_state) -> float:
+    """Exponential backoff, but never sooner than the service asked for.
+
+    A 429 says when to come back ("retry in 41s"). Retrying sooner only burns attempts.
+    """
+    hinted = getattr(retry_state.outcome.exception(), "retry_after", None) or 0
+    backoff = min(max(4, 2 * 2 ** (retry_state.attempt_number - 1)), 60)
+    return max(backoff, min(hinted + 1, 120))
+
+
 @retry(
     retry=retry_if_exception(_is_retryable),
     stop=stop_after_attempt(EMBED_ATTEMPTS),
-    wait=wait_exponential(multiplier=2, min=4, max=60),
+    wait=_wait,
     before_sleep=before_sleep_log(logger, logging.WARNING),
     reraise=True,
 )

@@ -33,6 +33,8 @@ BOLD_RE = re.compile(r"bold|black|heavy|demi|(?:^|[-,+])bd(?:$|[-,])", re.IGNORE
 PAGE_NUMBER_RE = re.compile(r"^(?:page\s+)?\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?$", re.IGNORECASE)
 LIST_ITEM_RE = re.compile(r"^(?:\(?[a-z0-9]{1,3}\)|\d{1,2}[.)]|[a-z][.)]|[\u2022\u25cf\u25aa*-])\s+", re.IGNORECASE)
 SENTENCE_END = (".", "!", "?", ":", ";", '"', "\u201d")
+# "A. ", "VI. ", "3) ", "5.1 ": a line that opens with its own number or letter is a new heading, not a wrapped title.
+ENUMERATOR_RE = re.compile(r"^(?:(?:[IVX]{1,4}|[A-Za-z]|\d{1,2})[.)]|\d{1,2}(?:\.\d+)+\.?)\s")
 
 MARGIN_ZONE = 0.10  # top and bottom 10% of a page: where running headers and footers live
 MAX_HEADING_SHARE = 0.35  # more than this share of heading-looking lines means typography is unusable
@@ -148,11 +150,32 @@ def _group_words(words: list[dict], page: int, page_height: float) -> list[_Line
                 bottom=max(w["bottom"] for w in ordered),
                 x0=ordered[0]["x0"],
                 x1=max(w["x1"] for w in ordered),
-                words=[(w["text"], bool(BOLD_RE.search(w.get("fontname") or ""))) for w in ordered],
+                words=[(unit["text"], unit["bold"]) for unit in _merge_touching(ordered)],
                 size=sizes.most_common(1)[0][0],
             )
         )
     return lines
+
+
+def _merge_touching(ordered: list[dict]) -> list[dict]:
+    """Join words whose letters touch.
+
+    pdfplumber starts a new word wherever the font size changes, so small capitals ("M" then
+    "VA" in "MVA") come out as separate words. A real space is about a quarter of the font size
+    wide; glyphs that sit closer than 15% of it belong to the same word.
+    """
+    units: list[dict] = []
+    for word in ordered:
+        bold = bool(BOLD_RE.search(word.get("fontname") or ""))
+        if units and word["x0"] - units[-1]["x1"] < 0.15 * max(word["size"], units[-1]["size"]):
+            unit = units[-1]
+            unit["text"] += word["text"]
+            unit["x1"] = max(unit["x1"], word["x1"])
+            unit["bold"] = unit["bold"] and bold
+            unit["size"] = max(unit["size"], word["size"])
+        else:
+            units.append({"text": word["text"], "x1": word["x1"], "bold": bold, "size": word["size"]})
+    return units
 
 
 # ------------------------------------------------- headers, footers, geometry
@@ -265,6 +288,7 @@ def _segment(lines: list[_Line], body: float, geometry, stats: PdfStats) -> list
                 last and last["kind"] == "heading" and last["style"] == style
                 and last["lines"][-1].page == line.page
                 and line.top - last["lines"][-1].bottom < 1.8 * line.size
+                and not ENUMERATOR_RE.match(line.text)
             ):
                 last["lines"].append(line)  # a heading wrapped onto a second line
             else:
@@ -319,7 +343,7 @@ def _to_blocks(items: list[dict]) -> list[Block]:
         page = item["lines"][0].page
         if item["kind"] == "heading":
             text = item.get("text") or " ".join(line.text for line in item["lines"])
-            blocks.append(Block("heading", text.strip(), level=level_of[item["style"]], page=page))
+            blocks.append(Block("heading", text.strip().rstrip(":").strip(), level=level_of[item["style"]], page=page))
         else:
             texts = [line.text for line in item["lines"]]
             if "first_text" in item:

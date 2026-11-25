@@ -13,8 +13,17 @@ class AIError(Exception):
     code = "ai_error"
     retryable = False
 
-    def __init__(self, message: str = "", *, code: str | None = None, retryable: bool | None = None):
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        code: str | None = None,
+        retryable: bool | None = None,
+        retry_after: float | None = None,
+    ):
         super().__init__(message or code or self.code)
+        # Seconds the service asked us to wait before trying again (from a 429 response), if it said.
+        self.retry_after = retry_after
         if code is not None:
             self.code = code
         if retryable is not None:

@@ -48,7 +48,7 @@
     ```
     Create a user administrator account
     ```
-    python manage.py ensureadmin
+    python manage.py ensure_admin
     ```
     Seed the database with mock data
     ```
