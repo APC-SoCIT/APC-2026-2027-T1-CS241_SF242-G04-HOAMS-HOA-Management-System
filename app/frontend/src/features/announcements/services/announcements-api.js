@@ -2,8 +2,10 @@ import { apiClient } from "#services/api-client";
 import { unwrapPage } from "#services/mappers";
 import {
   mapAnnouncement,
+  mapAnnouncementReaction,
   mapAnnouncementSummary,
   toAnnouncementRequest,
+  toReactRequest,
 } from "./mappers.js";
 
 const announcementPath = (id) => `/announcements/${encodeURIComponent(id)}/`;
@@ -13,8 +15,7 @@ const announcementPath = (id) => `/announcements/${encodeURIComponent(id)}/`;
 // Signed out: public announcements only. Residents: community and public. Administrative
 // staff and board members: everything. Ones above the viewer's level are simply absent.
 // -> Page of AnnouncementSummary ({ items, count, hasNext, hasPrevious }), for the board.
-// The server defaults to 50 per page (max 200). It defines no ordering yet, so don't
-// assume newest first.
+// The server defaults to 50 per page (max 200).
 export const listAnnouncements = async ({ page, pageSize } = {}) =>
   unwrapPage(
     await apiClient("/announcements/", { query: { page, page_size: pageSize } }),
@@ -23,8 +24,24 @@ export const listAnnouncements = async ({ page, pageSize } = {}) =>
 
 // -> Announcement. One the viewer may not see gets not_found (404), the same as a
 // missing id.
+// Opening an announcement while signed in logs a view for the user (once per user), and the
+// returned `viewCount` already includes it. Signed-out visitors are not logged.
 export const getAnnouncement = async (id) =>
   mapAnnouncement(await apiClient(announcementPath(id)));
+
+/* ---------------- Signed-in users ---------------- */
+
+// react: "like" | "love". Sets the reaction, switches to it, or removes it when the user
+// already has that same one. Signed out: unauthorized (401). One the user may not see:
+// not_found (404).
+// -> AnnouncementReaction ({ viewCount, react }); `react` is "" once the reaction is removed.
+export const toggleAnnouncementReact = async (id, react) =>
+  mapAnnouncementReaction(
+    await apiClient(`${announcementPath(id)}toggle_react/`, {
+      method: "POST",
+      ...toReactRequest(react),
+    })
+  );
 
 /* ---------------- Staff (administrative staff, board members) ---------------- */
 // User administrators are not announcement managers: these reject them with a 403.

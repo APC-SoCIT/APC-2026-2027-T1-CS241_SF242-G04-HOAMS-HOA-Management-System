@@ -28,7 +28,7 @@
     npm run install
     ```
 
-## Run the web application
+## Running the web application for the first time
 
 1. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
 2. Open a new terminal with `app/backend` as the working directory. Run this command:
@@ -59,6 +59,30 @@
     python manage.py runserver
     ```
 5. Open another new terminal with `app/frontend` as the working directory. Run this command:
+    ```
+    npm run dev
+    ```
+
+## Running the web application in the future
+
+1. Open the `app/backend` directory and read `.env.local`. Compare it to your `.env` file and add any new environment variables from `.env.local`.
+2. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
+3. Open a new terminal with `app/backend` as the working directory. Run this command:
+    ```
+    docker compose up
+    ```
+4. Before proceeding, wait for the terminal running Docker to finish setting up.
+5. Open another new terminal with `app/backend` as the working directory. Run these commands:
+    
+    Update your database schema with any new changes
+    ```
+    python manage.py migrate
+    ```
+    Run the backend API
+    ```
+    python manage.py runserver
+    ```
+6. Open another new terminal with `app/frontend` as the working directory. Run this command:
     ```
     npm run dev
     ```

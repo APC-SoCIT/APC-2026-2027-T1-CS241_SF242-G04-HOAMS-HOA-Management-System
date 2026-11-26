@@ -12,7 +12,10 @@ import {
 // route strings in this file; nothing else needs touching if one is wrong.
 const PATHS = {
   residentDashboard: "/resident/dashboard",
+  residentAnnouncement: "/resident/announcement",
+  residentSubmitTicket: "/resident/concern",
   adminDashboard: "/admin/dashboard",
+  adminAnnouncement: "/admin/announcement",
   adminResidents: "/admin/list",
   userAdminList: "/user-admin/list",
   userAdminCreate: "/user-admin/register-staff",
@@ -26,7 +29,7 @@ const PATHS = {
 export const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.adminDashboard },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
-  { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.adminAnnouncement },
   { id: "units", label: "My Units", icon: Home, path: "#" },
   { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
   { id: "property", label: "Property Management", icon: Building2, path: PATHS.propertyList },
@@ -35,6 +38,8 @@ export const ADMIN_NAV = [
 export const RESIDENT_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.residentDashboard },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.residentAnnouncement },
+  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: PATHS.residentSubmitTicket },
   { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
   { id: "units", label: "My Units", icon: Home, path: "#" },
 ];

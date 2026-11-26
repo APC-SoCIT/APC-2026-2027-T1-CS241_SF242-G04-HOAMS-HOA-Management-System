@@ -2,8 +2,11 @@ from django.core.validators import FileExtensionValidator
 from rest_framework import serializers
 
 from .images import ALLOWED_IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, MAX_IMAGES, image_url
-from .models import Announcement, AnnouncementVersion
+from .models import Announcement, AnnouncementVersion, AnnouncementView, ReactType
 from .permissions import is_announcement_manager
+
+# Length of `content_summary` in list items, before the "..." is added.
+CONTENT_SUMMARY_LENGTH = 300
 
 
 def display_name(user):
@@ -25,7 +28,47 @@ class SignedImageUrlsMixin(serializers.Serializer):
 # ---------------------------------------------------------------- output
 
 
-class BaseAnnouncementSerializer(SignedImageUrlsMixin, serializers.ModelSerializer):
+class EngagementMixin(serializers.Serializer):
+    """`view_count: int` and `react?: ReactType`.
+
+    `react` is the requesting user's own reaction. It is left out of the response
+    (not null) when they have not reacted or are not signed in.
+
+    Reads the `view_count` / `react` annotations from `annotate_engagement` when the
+    queryset has them (lists, GET detail); otherwise (the instance returned right after
+    a create or edit) falls back to a query.
+    """
+
+    view_count = serializers.SerializerMethodField()
+    react = serializers.SerializerMethodField()
+
+    def get_view_count(self, obj) -> int:
+        count = getattr(obj, "view_count", None)
+        if count is None:
+            count = AnnouncementView.objects.filter(announcement=obj).count()
+        return count
+
+    def get_react(self, obj) -> ReactType | None:
+        request = self.context.get("request")
+        user = request.user if request else None
+        if not (user and user.is_authenticated):
+            return None
+        if hasattr(obj, "react"):
+            return obj.react
+        return (
+            AnnouncementView.objects.filter(announcement=obj, user=user)
+            .values_list("react_type", flat=True)
+            .first()
+        )
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if data.get("react") is None:
+            data.pop("react", None)
+        return data
+
+
+class BaseAnnouncementSerializer(SignedImageUrlsMixin, EngagementMixin, serializers.ModelSerializer):
     created_by_name = serializers.SerializerMethodField()
     category_display = serializers.CharField(source="get_category_display", read_only=True)
     priority_display = serializers.CharField(source="get_priority_display", read_only=True)
@@ -44,19 +87,30 @@ class BaseAnnouncementSerializer(SignedImageUrlsMixin, serializers.ModelSerializ
 
 
 class AnnouncementListSerializer(BaseAnnouncementSerializer):
+    content_summary = serializers.SerializerMethodField()
+
     class Meta:
         model = Announcement
         fields = [
             "id",
             "title",
+            "content_summary",
             "category_display",
             "priority_display",
             "image_urls",
             "access_level",
             "created_by_name",
+            "view_count",
+            "react",
             "updated_at",
         ]
         read_only_fields = fields
+
+    def get_content_summary(self, obj) -> str:
+        """`content` cut at CONTENT_SUMMARY_LENGTH characters, with "..." added if anything was cut."""
+        if len(obj.content) <= CONTENT_SUMMARY_LENGTH:
+            return obj.content
+        return obj.content[:CONTENT_SUMMARY_LENGTH] + "..."
 
 
 class AnnouncementDetailSerializer(BaseAnnouncementSerializer):
@@ -73,6 +127,8 @@ class AnnouncementDetailSerializer(BaseAnnouncementSerializer):
             "image_urls",
             "access_level",
             "created_by_name",
+            "view_count",
+            "react",
             "created_at",
             "updated_at",
         ]
@@ -80,6 +136,12 @@ class AnnouncementDetailSerializer(BaseAnnouncementSerializer):
 
 
 # ----------------------------------------------------------------- input
+
+
+class AnnouncementReactSerializer(serializers.Serializer):
+    """Input for toggle_react: the reaction to set, or to remove if the user already has it."""
+
+    react = serializers.ChoiceField(choices=ReactType.choices)
 
 
 class AnnouncementWriteSerializer(serializers.ModelSerializer):

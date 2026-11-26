@@ -17,8 +17,6 @@ class Property(models.Model):
         related_name="units",
     )
     occupancy_status = models.CharField(max_length=20, choices=OccupancyStatus.choices, default=OccupancyStatus.VACANT)
-    is_for_rent = models.BooleanField(default=False)
-    rent_listed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

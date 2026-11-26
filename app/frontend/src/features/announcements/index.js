@@ -1,6 +1,7 @@
 export {
   listAnnouncements,
   getAnnouncement,
+  toggleAnnouncementReact,
   createAnnouncement,
   updateAnnouncement,
   deleteAnnouncement,

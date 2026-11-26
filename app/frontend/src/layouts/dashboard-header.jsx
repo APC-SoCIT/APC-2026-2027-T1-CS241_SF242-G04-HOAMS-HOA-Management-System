@@ -52,7 +52,7 @@ export default function DashboardHeader({
   });
 
   return (
-    <header className="flex items-center justify-between gap-4">
+    <header className="flex items-center justify-between gap-4 pb-0">
       <div className="flex min-w-0 items-center gap-4">
         <img
           src="/assets/profile.jpg"
