@@ -49,7 +49,7 @@ export default function Sidebar({ items = [] }) {
             px-4 py-3
             shadow-lg
 
-            md:sticky md:top-[80px]
+            md:sticky md:top-20 md:mt-16 md:self-start
             md:left-auto md:bottom-auto
             md:translate-x-0
             md:flex-col

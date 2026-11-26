@@ -8,7 +8,7 @@ export default function ActivityCard({ activity = ACTIVITY }) {
         Recent Activity
       </h2>
 
-      <ul className="flex max-h-[330px] flex-col overflow-y-auto pr-2">
+      <ul className="flex max-h-82.5 flex-col overflow-y-auto pr-2">
         {activity.map((item, i) => (
           <li key={item.id}>
             <div className="flex items-start gap-3 py-3">
