@@ -3,7 +3,7 @@
  *
  * App models
  *   Property  { id, blockAndLot, address, ownerId, ownerName, ownerEmail, occupancyStatus,
- *               occupancyStatusLabel, isForRent, rentListedAt, createdAt, updatedAt }
+ *               occupancyStatusLabel, createdAt, updatedAt }
  */
 
 import {
@@ -19,8 +19,7 @@ registerFieldNames({
   block_and_lot: "blockAndLot",
   street_address: "address",
   owner: "ownerId",
-  occupancy_status: "occupancyStatus",
-  is_for_rent: "isForRent",
+  occupancy_status: "occupancyStatus"
 });
 
 /* ---------- Response mappers (wire -> app) ---------- */
@@ -34,8 +33,6 @@ export const mapProperty = (property) => ({
   ownerEmail: text(property.owner_email),
   occupancyStatus: text(property.occupancy_status).toLowerCase(),
   occupancyStatusLabel: text(property.occupancy_status_display),
-  isForRent: Boolean(property.is_for_rent),
-  rentListedAt: text(property.rent_listed_at), // "" when not listed; set by the server
   createdAt: text(property.created_at),
   updatedAt: text(property.updated_at),
 });
@@ -45,11 +42,10 @@ export const mapProperty = (property) => ({
 // Create and partial update. Keys that are undefined are left out so the server
 // keeps the stored value; `ownerId: null` removes the owner. rentListedAt is never
 // sent: the server sets it when isForRent is switched on.
-export const toPropertyPayload = ({ blockAndLot, address, ownerId, occupancyStatus, isForRent }) =>
+export const toPropertyPayload = ({ blockAndLot, address, ownerId, occupancyStatus }) =>
   definedOnly({
     block_and_lot: optionalTrimmed(blockAndLot),
     street_address: optionalTrimmed(address),
     owner: optionalId(ownerId),
     occupancy_status: occupancyStatus,
-    is_for_rent: isForRent === undefined ? undefined : Boolean(isForRent),
   });

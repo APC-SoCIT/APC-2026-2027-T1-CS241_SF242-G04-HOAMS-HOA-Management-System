@@ -21,6 +21,11 @@ class AccessLevel(models.TextChoices):
     PUBLIC = "public", "Public"
 
 
+class ReactType(models.TextChoices):
+    LIKE = "like", "Like"
+    LOVE = "love", "Love"
+
+
 class Announcement(models.Model):
     title = models.CharField(max_length=100)
     content = models.TextField()
@@ -86,5 +91,14 @@ class AnnouncementView(models.Model):
         blank=False,
         on_delete=models.CASCADE
     )
+    react_type = models.CharField(max_length=16, choices=ReactType.choices, null=True, blank=True, default=None)
     viewed_at = models.DateTimeField(auto_now_add=True)
     reacted_at = models.DateTimeField(null=True, blank=True, default=None)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["announcement", "user"],
+                name="unique_announcement_view_per_user",
+            ),
+        ]

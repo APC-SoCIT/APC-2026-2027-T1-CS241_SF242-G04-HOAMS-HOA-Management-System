@@ -42,9 +42,10 @@ registration   Application  { id, firstName, middleInitial, lastName, email, pho
 properties     Property     { id, blockAndLot, address, ownerId, ownerName, ownerEmail, occupancyStatus,
                               occupancyStatusLabel, isForRent, rentListedAt, createdAt, updatedAt }
 announcements  Announcement { id, title, content, category, categoryLabel, priority, priorityLabel,
-                              imageUrls, accessLevel, createdByName, createdAt, updatedAt }
-               AnnouncementSummary  { id, title, categoryLabel, priorityLabel, imageUrls, accessLevel,
-                              createdByName, updatedAt }   (list items: no content, category, priority)
+                              imageUrls, accessLevel, createdByName, viewCount, react, createdAt, updatedAt }
+               AnnouncementSummary  { id, title, contentSummary, categoryLabel, priorityLabel, imageUrls, accessLevel,
+                              createdByName, viewCount, react, updatedAt }   (list items: no content, category, priority)
+               AnnouncementReaction { viewCount, react }   (result of toggleAnnouncementReact)
 tickets        Ticket       { id, ticketCode, description, aiAnalysisSummary, category, categoryLabel,
                               priority, priorityLabel, status, statusLabel, resident, assignedStaffId,
                               assignedStaffName, attachments, updates, createdAt, updatedAt, resolvedAt }
@@ -59,7 +60,7 @@ shared         Unit         { id, blockAndLot, address }
 
 Text is always a string (`""`, never `null`), lists are always arrays, `unit` is `null` when absent.
 
-`accessLevel` is `""` unless the signed-in user manages announcements (administrative staff, board members): the API only sends it to them. `imageUrls` are short-lived signed URLs: render them, don't store them.
+`accessLevel` is `""` unless the signed-in user manages announcements (administrative staff, board members): the API only sends it to them. `imageUrls` are short-lived signed URLs: render them, don't store them. `react` (`"like"` | `"love"`) is the signed-in user's own reaction and is `""` when they have none or are signed out; `viewCount` counts distinct signed-in viewers. `getAnnouncement` logs the signed-in user's first view, and `toggleAnnouncementReact(id, react)` sets, switches or removes their reaction.
 
 On a ticket, `resident`, `assignedStaffId` and `aiAnalysisSummary` are only sent to staff and board members: for a resident they are `null`, `null` and `""`. `category` and `priority` are `""` until triage sets them, `resolvedAt` is `""` until the ticket is resolved, and attachment `url`s are short-lived signed URLs too. `ticketCode` is the Report ID to show people; `id` is for API calls.
 

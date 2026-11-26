@@ -9,7 +9,7 @@ Usage:
 
 What it creates
 ---------------
-* 200 properties ("Block x Lot y"), not for rent, vacant to begin with
+* 200 properties ("Block x Lot y"), vacant to begin with
 * 20 staff accounts           (@staff.mva.com, administrative_staff role)
 * 80 resident accounts        (@resident.com), each with an APPROVED application
       - 20 board members      (resident + board_member roles)
@@ -224,9 +224,7 @@ class Command(BaseCommand):
                 block_and_lot=f"Block {block} Lot {lot}",
                 street_address=f"Blk {block} Lot {lot}, {street_by_block[block]}, {ADDRESS_AREA}",
                 owner=None,
-                occupancy_status=OccupancyStatus.VACANT,
-                is_for_rent=False,
-                rent_listed_at=None,
+                occupancy_status=OccupancyStatus.VACANT
             ))
             stamps.append(self._days_ago(540, 1000))
 
