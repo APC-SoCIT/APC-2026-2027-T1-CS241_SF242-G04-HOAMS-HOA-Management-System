@@ -14,6 +14,7 @@ import UnauthorizedPage from "#pages/public/unauthorized-page";
 import NotFoundPage from "#pages/public/not-found";
 
 import ResidentDashboard from "#pages/resident/resident-dashboard";
+import SubmitTicketPage from "#pages/resident/resident-concerns";
 import AdminDashboard from "#pages/admin/admin-dashboard";
 import ResidentsListPage from "#pages/admin/admin-list";
 import CreateAdminPage from "#pages/users/create-admin";
@@ -40,6 +41,7 @@ export default function App() {
             {/* ================= RESIDENT ROUTES ================= */}
             <Route path="/resident" element={<ProtectedRoute allowedRoles={['resident']} />}>
               <Route path="dashboard" element={<ResidentDashboard />} />
+              <Route path="concern" element={<SubmitTicketPage />} />
             </Route>
 
             {/* ================= ADMIN STAFF ROUTES ================= */}

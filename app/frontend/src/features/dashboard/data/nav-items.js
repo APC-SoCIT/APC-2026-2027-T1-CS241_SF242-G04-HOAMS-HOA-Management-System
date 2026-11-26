@@ -11,6 +11,7 @@ import {
 // route strings in this file; nothing else needs touching if one is wrong.
 const PATHS = {
   residentDashboard: "/resident/dashboard",
+  residentSubmitTicket: "/resident/concern",
   adminDashboard: "/admin/dashboard",
   adminResidents: "/admin/list",
   userAdminList: "/user-admin/list",
@@ -31,7 +32,7 @@ export const ADMIN_NAV = [
 
 export const RESIDENT_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.residentDashboard },
-  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
+  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: PATHS.residentSubmitTicket },
   { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
   { id: "units", label: "My Units", icon: Home, path: "#" },
 ];
