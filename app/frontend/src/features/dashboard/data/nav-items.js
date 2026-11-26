@@ -1,4 +1,3 @@
-import AdminAnnouncement from "#pages/admin/admin-announcement";
 import {
   LayoutGrid,
   MessageSquareWarning,
@@ -13,6 +12,7 @@ import {
 const PATHS = {
   residentDashboard: "/resident/dashboard",
   residentAnnouncement: "/resident/announcement",
+  residentSubmitTicket: "/resident/concern",
   adminDashboard: "/admin/dashboard",
   adminAnnouncement: "/admin/announcement",
   adminResidents: "/admin/list",
@@ -36,6 +36,8 @@ export const RESIDENT_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.residentDashboard },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
   { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.residentAnnouncement },
+  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: PATHS.residentSubmitTicket },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
   { id: "units", label: "My Units", icon: Home, path: "#" },
 ];
 
