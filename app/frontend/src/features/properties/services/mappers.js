@@ -2,8 +2,11 @@
  * Wire format of /properties/.
  *
  * App models
- *   Property  { id, blockAndLot, address, ownerId, ownerName, ownerEmail, occupancyStatus,
+ *   Property  { id, address, ownerId, ownerName, ownerEmail, occupancyStatus,
  *               occupancyStatusLabel, createdAt, updatedAt }
+ *             `address` is the house number and street as one string. The API takes
+ *             `houseNumber` and `streetId` on create and edit but never returns them.
+ *   Street    { id, name }
  */
 
 import {
@@ -16,8 +19,8 @@ import {
 
 // The property form's inputs are named differently from the API's fields.
 registerFieldNames({
-  block_and_lot: "blockAndLot",
-  street_address: "address",
+  house_number: "houseNumber",
+  street: "streetId",
   owner: "ownerId",
   occupancy_status: "occupancyStatus"
 });
@@ -26,8 +29,7 @@ registerFieldNames({
 
 export const mapProperty = (property) => ({
   id: property.id,
-  blockAndLot: text(property.block_and_lot),
-  address: text(property.street_address),
+  address: text(property.address),
   ownerId: property.owner ?? null, // Resident id, not the User id
   ownerName: text(property.owner_name),
   ownerEmail: text(property.owner_email),
@@ -37,15 +39,20 @@ export const mapProperty = (property) => ({
   updatedAt: text(property.updated_at),
 });
 
+export const mapStreet = (street) => ({
+  id: street.id,
+  name: text(street.name),
+});
+
 /* ---------- Request mappers (app -> wire) ---------- */
 
 // Create and partial update. Keys that are undefined are left out so the server
-// keeps the stored value; `ownerId: null` removes the owner. rentListedAt is never
-// sent: the server sets it when isForRent is switched on.
-export const toPropertyPayload = ({ blockAndLot, address, ownerId, occupancyStatus }) =>
+// keeps the stored value; `ownerId: null` removes the owner. `streetId` is a Street id
+// (see listStreets) and `houseNumber` is text ("12", "12-A").
+export const toPropertyPayload = ({ houseNumber, streetId, ownerId, occupancyStatus }) =>
   definedOnly({
-    block_and_lot: optionalTrimmed(blockAndLot),
-    street_address: optionalTrimmed(address),
+    house_number: optionalTrimmed(houseNumber),
+    street: optionalId(streetId),
     owner: optionalId(ownerId),
     occupancy_status: occupancyStatus,
   });

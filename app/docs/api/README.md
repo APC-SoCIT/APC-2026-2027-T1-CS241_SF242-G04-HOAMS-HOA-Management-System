@@ -7,6 +7,7 @@ This file holds the conventions shared by every endpoint. Endpoint details live 
 | Feature | File | Prefix |
 |---|---|---|
 | Users (login, profiles, roles, staff accounts) | [users.md](users.md) | `/api/users/` |
+| Properties (units, owners, streets) | [properties.md](properties.md) | `/api/properties/` |
 | Registrations (applications and review) | [registrations.md](registrations.md) | `/api/registrations/` |
 | Residents | [residents.md](residents.md) | `/api/residents/` |
 | Announcements (community notices with images and access levels) | [announcements.md](announcements.md) | `/api/announcements/` |
@@ -68,7 +69,7 @@ Requests authenticated with `Authorization: Token` are exempt (except login/logo
 
 ### Other conventions
 
-- **Pagination:** none, except [`GET /api/announcements/`](announcements.md#get-apiannouncements) and [`GET /api/tickets/`](tickets.md#get-apitickets), which are paginated (`page`, `page_size`). All other list endpoints return a plain JSON array.
+- **Pagination:** none, except [`GET /api/properties/`](properties.md#get-apiproperties), [`GET /api/announcements/`](announcements.md#get-apiannouncements) and [`GET /api/tickets/`](tickets.md#get-apitickets), which are paginated (`page`, `page_size`). All other list endpoints return a plain JSON array.
 - **Timestamps:** ISO 8601 in UTC, e.g. `2026-10-18T07:21:05.123456Z`.
 - **Empty optional strings** (`middle_initial`, `phone`) are returned as `""`, not `null`.
 - **Unknown IDs** return `404 not_found`.
@@ -134,6 +135,7 @@ Every error uses one envelope:
 | 405 | `method_not_allowed` | Wrong HTTP method |
 | 406 | `not_acceptable` | `Accept` header excludes JSON (production) |
 | 409 | `application_conflict` | State conflict on an application |
+| 409 | `property_conflict` | Deleting a property that still has an owner, residents, or a pending application |
 | 415 | `unsupported_media_type` | Wrong `Content-Type` |
 | 429 | `throttled` | Rate limit exceeded |
 | 500 | `server_error` | Unexpected failure (details are logged, not returned) |

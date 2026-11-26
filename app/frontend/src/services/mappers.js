@@ -11,7 +11,7 @@
  *   - the Unit model (residents and registrations both return it)
  *
  * Shared models
- *   Unit   { id, blockAndLot, address }   (address is "" on claimable units)
+ *   Unit   { id, address }   (address is the house number and street as one string)
  *   Page   { items, count, hasNext, hasPrevious }   (paginated lists; items are app models)
  *
  * Every mapper, here and in the features, follows the same rules:
@@ -118,5 +118,5 @@ export const toJsonOrMultipart = (payload, fileField, files) => {
 
 export const mapUnit = (unit) =>
   unit
-    ? { id: unit.id, blockAndLot: text(unit.block_and_lot), address: text(unit.address) }
+    ? { id: unit.id, address: text(unit.address) }
     : null;

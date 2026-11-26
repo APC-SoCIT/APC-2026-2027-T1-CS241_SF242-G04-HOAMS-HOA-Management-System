@@ -41,7 +41,7 @@ Shared conventions (authentication, `Origin` requirement, error format, rate lim
   "middle_initial": "L.",
   "email": "maria@example.com",
   "phone": "09171234567",
-  "unit": { "id": 3, "block_and_lot": "B5 L12", "address": "12 Sampaguita St." },
+  "unit": { "id": 3, "address": "12 Sampaguita St." },
   "status": "approved",
   "submitted_at": "2026-10-18T07:21:05.123456Z",
   "reviewed_by": "staff@example.com",
@@ -65,10 +65,10 @@ Properties that have no owner and can be chosen on an application.
 |---|---|
 | **Access** | Public (no authentication) |
 
-**200 OK:** array ordered by `block_and_lot`.
+**200 OK:** array ordered by street name, then house number (sorted as text). `address` is the house number and street as one string.
 
 ```json
-[ { "id": 3, "block_and_lot": "B5 L12" } ]
+[ { "id": 3, "address": "12 Sampaguita St." } ]
 ```
 
 ---
