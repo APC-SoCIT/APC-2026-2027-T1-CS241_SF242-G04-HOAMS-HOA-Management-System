@@ -3,9 +3,16 @@
  *
  * App models
  *   Announcement         { id, title, content, category, categoryLabel, priority, priorityLabel,
- *                          imageUrls, accessLevel, createdByName, createdAt, updatedAt }
- *   AnnouncementSummary  { id, title, categoryLabel, priorityLabel, imageUrls, accessLevel,
- *                          createdByName, updatedAt }   (list items: no content, category, priority)
+ *                          imageUrls, accessLevel, createdByName, viewCount, react, createdAt, updatedAt }
+ *   AnnouncementSummary  { id, title, contentSummary, categoryLabel, priorityLabel, imageUrls, accessLevel,
+ *                          createdByName, viewCount, react, updatedAt }   (list items: no content, category, priority)
+ *   AnnouncementReaction { viewCount, react }   (result of toggling a reaction)
+ *
+ *   contentSummary  The first 300 characters of the content, ending in "..." if it was cut.
+ *                   Only list items have it; the full `content` comes with get, create and update.
+ *   viewCount  Distinct signed-in users who have opened the announcement.
+ *   react      The signed-in user's own reaction, "like" | "love", or "" when they have not
+ *              reacted or are signed out (the API leaves the field out then).
  */
 
 import {
@@ -25,10 +32,14 @@ registerFieldNames({
 
 /* ---------- Response mappers (wire -> app) ---------- */
 
-// List item. `accessLevel` is "" unless the viewer manages announcements: the API only
-// sends it to administrative staff and board members. `imageUrls` are short-lived signed
-// URLs, so render them but don't store them.
-export const mapAnnouncementSummary = (announcement) => ({
+// The API sends `react` only when the viewer has reacted, so a missing field is "".
+const mapReact = (react) => text(react).toLowerCase();
+const mapViewCount = (count) => (Number.isFinite(count) ? count : 0);
+
+// Fields every announcement shape has. `accessLevel` is "" unless the viewer manages
+// announcements: the API only sends it to administrative staff and board members.
+// `imageUrls` are short-lived signed URLs, so render them but don't store them.
+const mapAnnouncementBase = (announcement) => ({
   id: announcement.id,
   title: text(announcement.title),
   categoryLabel: text(announcement.category_display),
@@ -36,16 +47,31 @@ export const mapAnnouncementSummary = (announcement) => ({
   imageUrls: uniqueList(announcement.image_urls),
   accessLevel: text(announcement.access_level).toLowerCase(),
   createdByName: text(announcement.created_by_name), // "Deleted User" if the author is gone
+  viewCount: mapViewCount(announcement.view_count),
+  react: mapReact(announcement.react),
   updatedAt: text(announcement.updated_at),
+});
+
+// List item.
+export const mapAnnouncementSummary = (announcement) => ({
+  ...mapAnnouncementBase(announcement),
+  contentSummary: text(announcement.content_summary),
 });
 
 // Full announcement, returned by get, create and update.
 export const mapAnnouncement = (announcement) => ({
-  ...mapAnnouncementSummary(announcement),
+  ...mapAnnouncementBase(announcement),
   content: text(announcement.content),
   category: text(announcement.category).toLowerCase(),
   priority: text(announcement.priority).toLowerCase(),
   createdAt: text(announcement.created_at),
+});
+
+// Result of toggling a reaction: the new total and the user's reaction afterwards
+// ("" once it has been removed).
+export const mapAnnouncementReaction = (state) => ({
+  viewCount: mapViewCount(state.view_count),
+  react: mapReact(state.react),
 });
 
 /* ---------- Request mappers (app -> wire) ---------- */
@@ -73,3 +99,6 @@ export const toAnnouncementPayload = ({
 // `images` (File[]) are added to the announcement's existing images.
 export const toAnnouncementRequest = ({ images, ...fields }) =>
   toJsonOrMultipart(toAnnouncementPayload(fields), "images", images);
+
+// `react` is "like" or "love". Sending the one the user already has removes it.
+export const toReactRequest = (react) => ({ json: { react } });

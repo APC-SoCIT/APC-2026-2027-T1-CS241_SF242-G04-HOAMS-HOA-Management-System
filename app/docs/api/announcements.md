@@ -6,11 +6,12 @@ Prefix: `/api/announcements/`
 
 Shared conventions (authentication, `Origin` requirement, error format, rate limits, roles and rank) are in the [README](README.md). **Staff** in the tables below means `administrative_staff` or `board_member`. A `user_administrator` is **not** an announcement manager and has no write access.
 
-Reading is open to everyone, but what a person can read depends on who they are (see [Visibility](#visibility)). Creating, editing, and deleting are for Staff only. Endpoints without a dedicated rate limit fall under the general limits in the [README](README.md#rate-limits).
+Reading is open to everyone, but what a person can read depends on who they are (see [Visibility](#visibility)). Creating, editing, and deleting are for Staff only. Reacting is for any signed-in user who can read the announcement. Endpoints without a dedicated rate limit fall under the general limits in the [README](README.md#rate-limits).
 
-- [Announcement objects](#shared-objects) · [Enumerations](#enumerations) · [Visibility](#visibility) · [Images](#images)
+- [Announcement objects](#shared-objects) · [Enumerations](#enumerations) · [Visibility](#visibility) · [Views and reactions](#views-and-reactions) · [Images](#images)
 - [`GET /api/announcements/`](#get-apiannouncements) · [`POST /api/announcements/`](#post-apiannouncements)
 - [`GET /api/announcements/{id}/`](#get-apiannouncementsid) · [`PATCH /api/announcements/{id}/`](#patch-apiannouncementsid) · [`DELETE /api/announcements/{id}/`](#delete-apiannouncementsid)
+- [`POST /api/announcements/{id}/toggle_react/`](#post-apiannouncementsidtoggle_react)
 - [Examples](#examples)
 
 ---
@@ -35,6 +36,8 @@ Returned by `GET /api/announcements/{id}/` and by successful create and edit req
   ],
   "access_level": "community",
   "created_by_name": "Juan Dela Cruz",
+  "view_count": 12,
+  "react": "like",
   "created_at": "2026-11-14T03:10:00.000000Z",
   "updated_at": "2026-11-14T03:10:00.000000Z"
 }
@@ -47,15 +50,18 @@ Returned by `GET /api/announcements/{id}/` and by successful create and edit req
 | `image_urls` | string[] | Short-lived signed URLs, `[]` when there are no images. See [Images](#images) |
 | `access_level` | string | **Only returned to Staff.** Omitted for everyone else |
 | `created_by_name` | string | `"<first_name> <last_name>"` of the author, or `"Deleted User"` if the author's account no longer exists |
+| `view_count` | integer | How many distinct signed-in users have opened the announcement. See [Views and reactions](#views-and-reactions) |
+| `react` | string | The **requesting user's own** reaction (`like` or `love`). **Omitted** (not `null`) when the user has not reacted or is not signed in |
 
 ### Announcement (list item)
 
-A trimmed version of the detail object, returned by `GET /api/announcements/`. It has no `content`, `category`, `priority`, or `created_at`.
+A trimmed version of the detail object, returned by `GET /api/announcements/`. It has no `content`, `category`, `priority`, or `created_at`. Instead of `content` it has `content_summary`: the first **300 characters** of `content`, with `...` appended only if the content was longer (content of 300 characters or fewer is returned unchanged). It also includes `view_count` and `react`, with the same meaning as in the detail object.
 
 ```json
 {
   "id": 5,
   "title": "Water interruption on Saturday",
+  "content_summary": "Water will be shut off from 8:00 AM to 12:00 NN for pipe repairs.",
   "category_display": "Reminder",
   "priority_display": "High",
   "image_urls": [
@@ -63,6 +69,8 @@ A trimmed version of the detail object, returned by `GET /api/announcements/`. I
   ],
   "access_level": "community",
   "created_by_name": "Juan Dela Cruz",
+  "view_count": 12,
+  "react": "like",
   "updated_at": "2026-11-14T03:10:00.000000Z"
 }
 ```
@@ -76,6 +84,7 @@ A trimmed version of the detail object, returned by `GET /api/announcements/`. I
 | `category` | `info`, `reminder` | `info` |
 | `priority` | `low`, `medium`, `high` | `medium` |
 | `access_level` | `internal` (Staff & Board), `community`, `public` | `community` |
+| `react` | `like`, `love` | none (a user has no reaction until they react) |
 
 ### Visibility
 
@@ -91,6 +100,15 @@ Each announcement has an `access_level`. What a viewer can read:
 An announcement above the viewer's level behaves exactly like a missing one: the list leaves it out and `GET /api/announcements/{id}/` returns `404 not_found`, never `403`.
 
 Authentication is optional for reading. A credential that is sent but invalid or expired still returns `401 authentication_failed` (see [Authentication](README.md#authentication)) rather than falling back to the public view.
+
+### Views and reactions
+
+Each signed-in user has at most one **view record** per announcement. It holds both that they opened it and their current reaction, if any.
+
+- **Logging a view:** the first time a signed-in user successfully calls `GET /api/announcements/{id}/` (any role, including Staff and the author), a view record is created. Opening it again changes nothing. Signed-out visitors are never logged, and neither are `HEAD` requests or the list endpoint.
+- **`view_count`** is the number of view records, so it counts distinct signed-in viewers, not page loads. Reacting also creates the view record if the user had not opened the announcement yet.
+- **One reaction per user:** `like` or `love`, set and removed with [`toggle_react`](#post-apiannouncementsidtoggle_react). Signed-out visitors cannot react.
+- Neither value is exposed per user: responses only carry the total `view_count` and the requester's own `react`.
 
 ### Images
 
@@ -120,6 +138,8 @@ List the announcements the viewer is allowed to see (see [Visibility](#visibilit
 | `page` | integer ≥ 1 | Page number. An out-of-range page returns `404 not_found` |
 | `page_size` | integer | Default `50`, maximum `200` (larger values are capped) |
 
+**Ordering:** newest first, by creation time (`created_at`, with `id` as the tie-breaker). Editing an announcement does not move it.
+
 **200 OK:** a paginated response. `next` and `previous` are URLs to the adjacent pages, or `null`.
 
 ```json
@@ -131,7 +151,7 @@ List the announcements the viewer is allowed to see (see [Visibility](#visibilit
 }
 ```
 
-> This is the only paginated endpoint so far; other list endpoints return a plain array. The code defines no explicit ordering for this list, so don't rely on one.
+> This is the only paginated endpoint so far; other list endpoints return a plain array.
 
 ---
 
@@ -179,6 +199,8 @@ The creation is audit-logged.
 | **Path** | `id` (integer): announcement id |
 
 **200 OK:** an [Announcement (detail)](#announcement-detail). **Errors:** 404 (unknown id, or the announcement is above the viewer's access level).
+
+**Side effect:** for a signed-in viewer, a successful `GET` logs a [view](#views-and-reactions) the first time they open the announcement, and the returned `view_count` already includes it. Signed-out requests and `HEAD` requests log nothing. A 404 logs nothing.
 
 ---
 
@@ -242,6 +264,53 @@ The deletion is audit-logged with the announcement id and title.
 
 ---
 
+### `POST /api/announcements/{id}/toggle_react/`
+
+Set, switch, or remove the requesting user's reaction to an announcement.
+
+| | |
+|---|---|
+| **Access** | Any signed-in user who can read the announcement (see [Visibility](#visibility)) |
+| **Required headers** | Auth, `Content-Type: application/json` |
+| **Path** | `id` (integer): announcement id |
+
+**Body**
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `react` | string | yes | `like` or `love` |
+
+Behavior:
+
+- The user has no reaction: `react` is set.
+- The user already has **that same** reaction: it is removed (this is the toggle).
+- The user has the **other** reaction: it is switched to `react`.
+- If the user had not opened the announcement yet, their [view record](#views-and-reactions) is created, so `view_count` can go up by one.
+- Concurrent requests from the same user are applied one after another.
+
+**200 OK:** the new state.
+
+```json
+{ "view_count": 13, "react": "love" }
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `view_count` | integer | Current total, as in the announcement objects |
+| `react` | string | The user's reaction after the request. **Omitted** when it was just removed |
+
+**Errors**
+
+| Status | Cause |
+|---|---|
+| 400 `validation_error` | `react` missing or not `like` / `love` |
+| 401 | Not signed in, or invalid credentials |
+| 403 | Missing/untrusted `Origin` |
+| 404 | Unknown id, or the announcement is above the user's access level |
+| 415 | Body is not JSON |
+
+---
+
 ## Examples
 
 **Create (JSON, no images)**
@@ -284,4 +353,13 @@ curl -X PATCH https://<host>/api/announcements/5/ \
 
 ```bash
 curl "https://<host>/api/announcements/?page=2&page_size=20"
+```
+
+**Like an announcement (a second identical call removes the like)**
+
+```bash
+curl -X POST https://<host>/api/announcements/5/toggle_react/ \
+  -H "Authorization: Token <key>" \
+  -H "Content-Type: application/json" \
+  -d '{"react":"like"}'
 ```

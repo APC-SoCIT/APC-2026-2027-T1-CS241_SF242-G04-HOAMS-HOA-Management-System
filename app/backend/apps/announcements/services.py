@@ -2,10 +2,11 @@ import logging
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from .images import MAX_IMAGES, discard_images, store_images
-from .models import Announcement, AnnouncementVersion
+from .models import Announcement, AnnouncementVersion, AnnouncementView
 
 audit_logger = logging.getLogger("audit")
 
@@ -91,6 +92,50 @@ def update_announcement(*, announcement_id, editor, data) -> Announcement:
         ",".join(sorted(changed)),
     )
     return announcement
+
+
+def record_view(*, announcement, user) -> bool:
+    """Log that `user` opened `announcement`. Returns True if this was their first view.
+
+    A user is logged once per announcement (reopening it changes nothing), which is
+    what makes view_count a count of distinct viewers. Signed-out visitors are not logged.
+    """
+    if not (user and user.is_authenticated):
+        return False
+
+    # Safe against two simultaneous first views: the unique (announcement, user)
+    # constraint lets one create and the other fetch.
+    _, created = AnnouncementView.objects.get_or_create(announcement=announcement, user=user)
+    return created
+
+
+def toggle_react(*, announcement, user, react) -> dict:
+    """Toggle `user`'s reaction on `announcement` and return the new state.
+
+    Sending the reaction the user already has removes it; sending a different one
+    switches to it. Reacting counts as having viewed, so the user's view record is
+    created if it does not exist yet.
+
+    Returns {"react": ReactType value or None, "view_count": int}.
+    """
+    with transaction.atomic():
+        # The row lock makes a double-click's two requests take turns, and the
+        # unique (announcement, user) constraint settles two first-time requests.
+        view, _ = AnnouncementView.objects.select_for_update().get_or_create(
+            announcement=announcement, user=user
+        )
+
+        if view.react_type == react:
+            view.react_type = None
+            view.reacted_at = None
+        else:
+            view.react_type = react
+            view.reacted_at = timezone.now()
+        view.save(update_fields=["react_type", "reacted_at"])
+
+        view_count = AnnouncementView.objects.filter(announcement=announcement).count()
+
+    return {"react": view.react_type, "view_count": view_count}
 
 
 def delete_announcement(*, announcement_id, actor) -> None:
