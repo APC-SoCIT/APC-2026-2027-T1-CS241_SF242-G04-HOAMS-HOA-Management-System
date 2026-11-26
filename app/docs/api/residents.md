@@ -22,7 +22,7 @@ Resident profiles are created when a [registration](registrations.md#post-apireg
   "last_name": "Santos",
   "email": "maria@example.com",
   "phone": "09171234567",
-  "unit": { "id": 3, "block_and_lot": "B5 L12", "address": "12 Sampaguita St." },
+  "unit": { "id": 3, "address": "12 Sampaguita St." },
   "roles": ["resident"],
   "created_at": "2026-10-19T02:00:00.000000Z",
   "updated_at": "2026-10-19T02:00:00.000000Z"
