@@ -25,7 +25,7 @@ from __future__ import annotations
 import io
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .blocks import Block
 
@@ -40,6 +40,9 @@ MARGIN_ZONE = 0.10  # top and bottom 10% of a page: where running headers and fo
 MAX_HEADING_SHARE = 0.35  # more than this share of heading-looking lines means typography is unusable
 MAX_HEADING_CHARS = 120
 MIN_TEXT_CHARS = 200  # less than this and the PDF is probably a scan
+MAX_BLOCK_HEADING_CHARS = 200  # a longer "heading" (after wrapped lines are joined) is a statement, not a title
+# "ARTICLE II", "Chapter 3", "PART B": a heading that is only a label, whose title is on the next line.
+LABEL_ONLY_RE = re.compile(r"^[A-Za-z]{3,12}\s+(?:[IVXLCDM]+|\d{1,3}|[A-Z])\.?$")
 
 
 class NoTextError(Exception):
@@ -107,8 +110,9 @@ def extract_blocks(data: bytes) -> tuple[list[Block], PdfStats]:
     geometry = _page_geometry(lines)
 
     items = _segment(lines, body, geometry, stats)
+    items = _join_wrapped_titles(items, geometry)
     items = _split_run_in_titles(items, body)
-    blocks = _to_blocks(items)
+    blocks = _merge_label_titles(_to_blocks(items))
     stats.headings = sum(1 for block in blocks if block.is_heading)
     stats.paragraphs = len(blocks) - stats.headings
     return blocks, stats
@@ -303,6 +307,62 @@ def _segment(lines: list[_Line], body: float, geometry, stats: PdfStats) -> list
     return items
 
 
+def _join_wrapped_titles(items: list[dict], geometry) -> list[dict]:
+    """Continue a bold title that wraps onto the next line.
+
+    "Section 6. Procedure in Declaring a Member" can fill a whole line, with the rest of the
+    title ("Delinquent.") opening the paragraph below it in bold. Without this the title is cut
+    short and its tail becomes a second heading. The title continues only if its line ran to the
+    right margin and did not end a sentence, and the next line starts with bold words.
+    """
+    for index in range(len(items) - 1):
+        head, para = items[index], items[index + 1]
+        while head["kind"] == "heading" and head["style"][1] and para["kind"] == "para" and para["lines"]:
+            last, first = head["lines"][-1], para["lines"][0]
+            title = head.get("text") or " ".join(line.text for line in head["lines"])
+            left, right = geometry[last.page]
+            if (
+                first.page != last.page
+                or not first.bold_prefix
+                or title.endswith(SENTENCE_END)
+                or last.x1 < right - 0.1 * (right - left)
+                or first.top - last.bottom > 1.8 * last.size
+            ):
+                break
+            prefix = first.bold_prefix
+            head["text"] = f"{title} " + " ".join(word for word, _ in first.words[:prefix])
+            if prefix < len(first.words):
+                para["lines"][0] = replace(first, words=first.words[prefix:])
+                break  # the title ended inside this line
+            head["lines"].append(first)  # the whole line was title: see whether it continues
+            para["lines"].pop(0)
+    return [item for item in items if item["kind"] != "para" or item["lines"]]
+
+
+def _merge_label_titles(blocks: list[Block]) -> list[Block]:
+    """Join a label-only heading ("ARTICLE II") with the short title line after it ("MEMBERSHIP")."""
+    result: list[Block] = []
+    skip = False
+    for index, block in enumerate(blocks):
+        if skip:
+            skip = False
+            continue
+        following = blocks[index + 1] if index + 1 < len(blocks) else None
+        if (
+            block.is_heading and LABEL_ONLY_RE.match(block.text)
+            and following is not None and not following.is_heading and _is_title_line(following.text)
+        ):
+            result.append(Block("heading", f"{block.text} {following.text}", level=block.level, page=block.page))
+            skip = True
+        else:
+            result.append(block)
+    return result
+
+
+def _is_title_line(text: str) -> bool:
+    return 0 < len(text.split()) <= 8 and len(text) <= 80 and not text.endswith((".", ",", ";", ":"))
+
+
 def _split_run_in_titles(items: list[dict], body: float) -> list[dict]:
     """A paragraph that opens with a bold title ("19. GENERATOR SETS In order to...") becomes a heading plus text."""
     result: list[dict] = []
@@ -342,8 +402,11 @@ def _to_blocks(items: list[dict]) -> list[Block]:
     for item in items:
         page = item["lines"][0].page
         if item["kind"] == "heading":
-            text = item.get("text") or " ".join(line.text for line in item["lines"])
-            blocks.append(Block("heading", text.strip().rstrip(":").strip(), level=level_of[item["style"]], page=page))
+            text = (item.get("text") or " ".join(line.text for line in item["lines"])).strip().rstrip(":").strip()
+            if len(text) > MAX_BLOCK_HEADING_CHARS:
+                blocks.append(Block("paragraph", text, page=page))  # a long shouted statement, not a title
+            else:
+                blocks.append(Block("heading", text, level=level_of[item["style"]], page=page))
         else:
             texts = [line.text for line in item["lines"]]
             if "first_text" in item:

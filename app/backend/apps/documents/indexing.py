@@ -202,6 +202,7 @@ def _index(document: Document, client) -> _Outcome:
             "structure_windows": report.windows,
             "structure_windows_failed": report.windows_failed,
             "ai_headings": report.ai_headings,
+            "levels_checked": report.leveled,
             "garbled_passages_skipped": garbled,
         },
         warnings=_quality_warnings(pdf_stats, report, headings, chunks, garbled),
