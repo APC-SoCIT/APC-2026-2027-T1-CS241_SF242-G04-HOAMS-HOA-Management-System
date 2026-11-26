@@ -28,7 +28,7 @@
     npm run install
     ```
 
-## Run the web application
+## Running the web application for the first time
 
 1. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
 2. Open a new terminal with `app/backend` as the working directory. Run this command:
@@ -53,6 +53,29 @@
     Seed the database with mock data
     ```
     python manage.py seed_data
+    ```
+    Run the backend API
+    ```
+    python manage.py runserver
+    ```
+5. Open another new terminal with `app/frontend` as the working directory. Run this command:
+    ```
+    npm run dev
+    ```
+
+## Running the web application in the future
+
+1. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
+2. Open a new terminal with `app/backend` as the working directory. Run this command:
+    ```
+    docker compose up
+    ```
+3. Before proceeding, wait for the terminal running Docker to finish setting up.
+4. Open another new terminal with `app/backend` as the working directory. Run these commands:
+    
+    Update your database schema with any new changes
+    ```
+    python manage.py migrate
     ```
     Run the backend API
     ```
