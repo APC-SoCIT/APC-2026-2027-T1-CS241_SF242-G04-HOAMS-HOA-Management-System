@@ -21,13 +21,11 @@ class PropertySerializer(serializers.ModelSerializer):
             "owner_email",  # Friendly read-only email
             "occupancy_status",
             "occupancy_status_display",
-            "is_for_rent",
-            "rent_listed_at",
             "created_at",
             "updated_at",
         ]
         # rent_listed_at is managed by validate() below, never set by the client.
-        read_only_fields = ["created_at", "updated_at", "rent_listed_at"]
+        read_only_fields = ["created_at", "updated_at"]
 
     def get_owner_name(self, obj):
         # User has no get_full_name(), so the old source="owner.user.get_full_name"
@@ -47,15 +45,3 @@ class PropertySerializer(serializers.ModelSerializer):
                 "A property with this block and lot already exists.", code="unique"
             )
         return value
-
-    def validate(self, attrs):
-        # Auto-manage rent_listed_at timestamp based on is_for_rent toggle
-        was_for_rent = getattr(self.instance, "is_for_rent", False)
-        is_for_rent = attrs.get("is_for_rent", was_for_rent)
-
-        if is_for_rent and not was_for_rent:
-            attrs["rent_listed_at"] = timezone.now()
-        elif not is_for_rent:
-            attrs["rent_listed_at"] = None
-
-        return attrs
