@@ -1,3 +1,4 @@
+import AdminAnnouncement from "#pages/admin/admin-announcement";
 import {
   LayoutGrid,
   MessageSquareWarning,
@@ -11,7 +12,9 @@ import {
 // route strings in this file; nothing else needs touching if one is wrong.
 const PATHS = {
   residentDashboard: "/resident/dashboard",
+  residentAnnouncement: "/resident/announcement",
   adminDashboard: "/admin/dashboard",
+  adminAnnouncement: "/admin/announcement",
   adminResidents: "/admin/list",
   userAdminList: "/user-admin/list",
   userAdminCreate: "/user-admin/register-staff",
@@ -24,7 +27,7 @@ const PATHS = {
 export const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.adminDashboard },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
-  { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.adminAnnouncement },
   { id: "units", label: "My Units", icon: Home, path: "#" },
   { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
 ];
@@ -32,7 +35,7 @@ export const ADMIN_NAV = [
 export const RESIDENT_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.residentDashboard },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
-  { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
+  { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.residentAnnouncement },
   { id: "units", label: "My Units", icon: Home, path: "#" },
 ];
 
