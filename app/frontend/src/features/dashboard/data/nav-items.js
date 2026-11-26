@@ -5,6 +5,7 @@ import {
   Home,
   UserPen,
   UserPlus,
+  Building2
 } from "lucide-react";
 
 // VERIFY: set each value to the path declared in App.jsx. They are the only
@@ -15,6 +16,7 @@ const PATHS = {
   adminResidents: "/admin/list",
   userAdminList: "/user-admin/list",
   userAdminCreate: "/user-admin/register-staff",
+  propertyList: "/properties",
 };
 
 /* Item shape: { id, label, icon, path }
@@ -27,6 +29,7 @@ export const ADMIN_NAV = [
   { id: "announcement", label: "Announcements", icon: IdCard, path: "#" },
   { id: "units", label: "My Units", icon: Home, path: "#" },
   { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
+  { id: "property", label: "Property Management", icon: Building2, path: PATHS.propertyList },
 ];
 
 export const RESIDENT_NAV = [

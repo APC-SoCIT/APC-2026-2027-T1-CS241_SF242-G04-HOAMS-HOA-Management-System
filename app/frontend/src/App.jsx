@@ -19,6 +19,8 @@ import ResidentsListPage from "#pages/admin/admin-list";
 import CreateAdminPage from "#pages/users/create-admin";
 import UserAdminListPage from "#pages/users/users-list";
 
+import PropertyListPage from "#pages/property/property-list";
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -56,6 +58,9 @@ export default function App() {
 
             {/* ================= FALLBACK ================= */}
             <Route path="*" element={<NotFoundPage />} />
+
+            {/* ================= PROPERTY MANAGEMENT ROUTES ================= */}
+            <Route path="/properties" element={<PropertyListPage />} />
           </Routes>
         </LogoutProvider>
       </AuthProvider>
