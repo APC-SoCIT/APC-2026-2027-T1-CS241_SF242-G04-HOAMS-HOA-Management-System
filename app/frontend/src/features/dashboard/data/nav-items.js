@@ -31,7 +31,6 @@ export const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.adminDashboard },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
   { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.adminAnnouncement },
-  { id: "units", label: "My Units", icon: Home, path: "#" },
   { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
   { id: "property", label: "Property Management", icon: Building2, path: PATHS.propertyList },
 ];

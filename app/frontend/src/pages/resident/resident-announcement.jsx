@@ -480,10 +480,13 @@ export default function ResidentAnnouncement() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={RESIDENT_NAV} />}>
-      <DashboardHeader name={user.firstName} defaultName="Resident" />
+      <DashboardHeader
+              title="Announcement"
+              subtitle="View community announcements"
+            />
 
       {/* 3/4 announcements, 1/4 search + filters (stacks on small screens) */}
-      <section className="grid w-full max-w-none grid-cols-1 items-start gap-4 sm:px-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-20 lg:grid-cols-4">
+      <section className="grid w-full max-w-none grid-cols-1 items-start gap-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:grid-cols-4 lg:pb-20">
         {/* Announcements (3/4) */}
         <div
           ref={panelRef}

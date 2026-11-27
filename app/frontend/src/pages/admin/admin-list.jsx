@@ -3,7 +3,7 @@ import { Search, ChevronDown } from "lucide-react";
 import Sidebar from "#layouts/sidebar";
 import Pagination from "#components/ui/pagination";
 import { usePageTitle } from "#hooks/use-page-title";
-
+import DashboardHeader from "#layouts/dashboard-header";
 import DashboardShell from "#layouts/dashboard-shell"
 import { ADMIN_NAV } from "#features/dashboard";
 import {
@@ -38,13 +38,6 @@ function ResidentsPanel() {
 
   return (
     <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
-      <div className="mb-5">
-        <h2 className="text-lg font-bold text-[#1A1A2E]">Residents</h2>
-
-        <p className="mt-1 text-xs text-gray-500">
-          Manage registered residents and review new account applications.
-        </p>
-      </div>
 
       <ResidentsTabs
         activeTab={activeTab}
@@ -144,6 +137,7 @@ export default function ResidentsListPage() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={ADMIN_NAV} />} sticky>
+      <DashboardHeader title="Residents" subtitle="Manage registered residents and review new account applications"/>
       <ResidentsPanel />
     </DashboardShell>
   );
