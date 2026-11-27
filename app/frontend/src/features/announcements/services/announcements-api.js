@@ -47,10 +47,10 @@ export const toggleAnnouncementReact = async (id, react) =>
 // User administrators are not announcement managers: these reject them with a 403.
 
 // values: { title, content, category?, priority?, accessLevel?, images? }
-//   category     "info" | "reminder"            (server default "info")
-//   priority     "low" | "medium" | "high"      (server default "medium")
-//   accessLevel  "internal" | "community" | "public"   (server default "community")
-//   images       File[]: JPG or PNG, 5 MB each, 5 per announcement
+//   category       "info" | "reminder"            (server default "info")
+//   priority       "low" | "medium" | "high"      (server default "medium")
+//   accessLevel    "internal" | "community" | "public"   (server default "community")
+//   images         File[]: JPG or PNG, 5 MB each, 10 per announcement
 export const createAnnouncement = async (values) =>
   mapAnnouncement(
     await apiClient("/announcements/", {
@@ -60,8 +60,9 @@ export const createAnnouncement = async (values) =>
   );
 
 // changes: any subset of the create values, plus
-//   clearImages  true removes every existing image first
-// `images` are added to the existing ones (5 in total at most), so send `images` together
+//   clearImages      true removes every existing image first
+//   existingRemoved  array of indices of existing images to remove individually
+// `images` are added to the existing ones (10 in total at most), so send `images` together
 // with `clearImages: true` to replace them. Editing the title, content, category,
 // priority or images keeps the previous version on the server.
 export const updateAnnouncement = async (id, changes) =>
