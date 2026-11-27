@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Sidebar from "#layouts/sidebar";
 import DashboardHeader from "#layouts/dashboard-header"
@@ -8,18 +8,15 @@ import {
 } from "#features/dashboard"
 import { usePageTitle } from "#hooks/use-page-title";
 import { useAuth } from "#contexts/AuthContext";
-
-// Stand-in pictures so the multi-image layout can be seen without real files.
-// Delete this once your announcements come with real image URLs.
-const mockImage = (label, from = "#4652A3", to = "#2E3192") =>
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='600' viewBox='0 0 1200 600'>` +
-      `<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>` +
-      `<stop offset='0' stop-color='${from}'/><stop offset='1' stop-color='${to}'/>` +
-      `</linearGradient></defs><rect width='1200' height='600' fill='url(#g)'/>` +
-      `<text x='600' y='320' font-size='56' text-anchor='middle' fill='white' font-family='sans-serif'>${label}</text></svg>`
-  );
+// Adjust this path to wherever the announcements feature's index.js lives.
+import {
+  listAnnouncements,
+  getAnnouncement,
+  toggleAnnouncementReact,
+  createAnnouncement,
+  updateAnnouncement,
+  deleteAnnouncement,
+} from "#features/announcements";
 
 // How creating / editing opens:
 //   "popup" - a dialog on top of the list
@@ -44,6 +41,7 @@ const PRIORITIES = [
 ];
 
 const ACCESS_LEVELS = [
+  { value: "internal", label: "Internal", hint: "Only administrative staff and board members can see it." },
   { value: "community", label: "Community", hint: "Residents, staff and board members can see it." },
   { value: "public", label: "Public", hint: "Everyone can see it, including signed-out visitors." },
 ];
@@ -52,80 +50,11 @@ const PRIORITY_DOT = Object.fromEntries(PRIORITIES.map((p) => [p.value, p.dot]))
 
 const capitalize = (v) => (v ? v.charAt(0).toUpperCase() + v.slice(1) : "");
 
-// Replace with data from your API when it's ready. Field names match the API:
-// title, content, category, priority, accessLevel, images (an array, can be empty).
-// The list shows only the first image; the announcement itself shows all of them.
-const ANNOUNCEMENTS = [
-  {
-    id: 1,
-    title: "Water interruption this Saturday",
-    category: "reminder",
-    priority: "high",
-    accessLevel: "community",
-    date: "2026-11-24",
-    images: [
-      mockImage("Water works 1", "#4652A3", "#2E3192"),
-      mockImage("Water works 2", "#0e7490", "#164e63"),
-      mockImage("Water works 3", "#7c3aed", "#4c1d95"),
-    ],
-    views: 1456,
-    content:
-      "Water service will be off from 8:00 AM to 4:00 PM on Saturday, November 28, while the main line is repaired. Please store enough water ahead of time. Service will return gradually after 4:00 PM.\n\nThe repair covers the main pipe along the east entrance. Units near the clubhouse may notice low pressure or cloudy water for a short while afterwards. Letting the tap run for a few minutes clears it up.\n\nFor questions or special needs, such as households with infants or elderly members, please contact the admin office so we can arrange extra water supply.",
-  },
-  {
-    id: 2,
-    title: "Homeowners' general assembly",
-    category: "info",
-    priority: "medium",
-    accessLevel: "community",
-    date: "2026-11-22",
-    images: [
-      mockImage("Assembly 1", "#be185d", "#831843"),
-      mockImage("Assembly 2", "#b45309", "#78350f"),
-    ],
-    views: 892,
-    content:
-      "The year-end general assembly is on December 6 at 3:00 PM in the clubhouse. We'll cover the 2027 budget and the election of new officers. Please bring a valid ID.\n\nIf you can't attend, you may send a representative with a signed authorization letter. Copies of the draft budget are available at the admin office.",
-  },
-  {
-    id: 3,
-    title: "Christmas lights and decoration contest",
-    category: "info",
-    priority: "low",
-    accessLevel: "public",
-    date: "2026-11-20",
-    images: [mockImage("Christmas contest", "#15803d", "#14532d")],
-    views: 640,
-    content:
-      "Register your house at the admin office by December 1. Judging happens on December 15, and winners are announced at the Christmas party.",
-  },
-  {
-    id: 4,
-    title: "Updated gate pass rules for visitors",
-    category: "info",
-    priority: "medium",
-    accessLevel: "community",
-    date: "2026-11-15",
-    images: [mockImage("Grass", "#15803d", "#166534")],
-    views: 1203,
-    content:
-      "Starting December 1, visitors must be pre-registered through the resident portal or show a valid ID at the gate. Delivery riders will receive a one-time pass.",
-  },
-  {
-    id: 5,
-    title: "Board meeting: security vendor renewal",
-    category: "reminder",
-    priority: "medium",
-    accessLevel: "internal",
-    date: "2026-11-12",
-    images: [],
-    views: 37,
-    content:
-      "The security vendor contract ends on December 31. Please review the three proposals before the next board meeting so we can vote on the renewal.",
-  },
-];
+// List items only carry the display label ("High", "Medium"...), not the raw value.
+// This turns the label back into "high" | "medium" | "low" (first word, lowercased).
+const priorityKey = (label) => (label || "").trim().toLowerCase().split(/\s+/)[0];
 
-// Announcements per page. Raise this once you have more real data.
+// Announcements per page (client-side paging over the loaded list).
 const PAGE_SIZE = 3;
 
 // 1 … 4 5 6 … 12 style list for long page counts, all numbers when short.
@@ -146,12 +75,15 @@ function getPageList(total, current) {
   return out;
 }
 
+// The API sends full ISO timestamps (updatedAt).
 const formatDate = (iso) =>
-  new Date(iso + "T00:00:00").toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+  iso
+    ? new Date(iso).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "";
 
 /* ---------- small inline icons (no extra dependency) ---------- */
 function Icon({ children, className = "h-5 w-5", fill = "none" }) {
@@ -255,9 +187,11 @@ const ImageIcon = () => (
 );
 
 // Colored thumbs-up / heart reactions.
+// `react` is the API's value: "like", "love" or "" (one reaction per user).
 // readOnly (list view): shows the state but can't be clicked. You have to open
 // the announcement to react to it.
-function Reactions({ state, onToggle, readOnly = false }) {
+function Reactions({ react, onToggle, readOnly = false }) {
+  const state = { like: react === "like", love: react === "love" };
   const base =
     "relative flex h-7 w-7 items-center justify-center rounded-full ring-2 ring-white transition-colors";
   const likeColor = state.like
@@ -515,9 +449,10 @@ function Modal({ title, onClose, children, size = "max-w-2xl", closeOnBackdrop =
   );
 }
 
-// State + validation for the create / edit form. The values use the API's field
-// names, so onSubmit receives exactly what createAnnouncement / updateAnnouncement expect:
-//   { title, content, category, priority, accessLevel, images: File[], clearImages? }
+// State + validation for the create / edit form. onSubmit receives exactly what
+// createAnnouncement / updateAnnouncement expect:
+//   { title, content, category, priority, accessLevel, images: File[], existingRemoved? }
+// `initial` is the FULL announcement (from getAnnouncement), not a list summary.
 const EMPTY_VALUES = {
   title: "",
   content: "",
@@ -535,19 +470,22 @@ function useAnnouncementForm({ initial, onSubmit }) {
           content: initial.content,
           category: initial.category,
           priority: initial.priority,
-          accessLevel: initial.accessLevel,
+          accessLevel: initial.accessLevel || "community",
         }
       : EMPTY_VALUES
   );
   const [files, setFiles] = useState([]); // newly chosen images
-  const [clearImages, setClearImages] = useState(false);
+  const [removed, setRemoved] = useState([]); // positions of current images taken out
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
   const [saving, setSaving] = useState(false);
   const formRef = useRef(null);
 
-  const initialImageCount = editing ? initial.images.length : 0;
-  const existing = editing && !clearImages ? initial.images : [];
+  // Current images that are still kept, with their position in the original list.
+  const existingItems = editing
+    ? initial.imageUrls.map((src, i) => ({ src, i })).filter((x) => !removed.includes(x.i))
+    : [];
+  const existing = existingItems.map((x) => x.src);
 
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
@@ -579,6 +517,12 @@ function useAnnouncementForm({ initial, onSubmit }) {
     setErrors((er) => ({ ...er, images: undefined }));
   };
 
+  const removeExisting = (i) => {
+    setRemoved((prev) => [...prev, i]);
+    setErrors((er) => ({ ...er, images: undefined }));
+  };
+  const restoreExisting = () => setRemoved([]);
+
   const submit = async (e) => {
     e.preventDefault();
     if (saving) return;
@@ -599,6 +543,8 @@ function useAnnouncementForm({ initial, onSubmit }) {
     setSaving(true);
     setSubmitError("");
     try {
+      // The API removes images by their original index (existingRemoved), so kept
+      // images don't need to be downloaded and uploaded again.
       await onSubmit({
         title: values.title.trim(),
         content: values.content.trim(),
@@ -606,7 +552,7 @@ function useAnnouncementForm({ initial, onSubmit }) {
         priority: values.priority,
         accessLevel: values.accessLevel,
         images: files,
-        ...(editing ? { clearImages } : {}),
+        ...(editing && removed.length > 0 ? { existingRemoved: removed } : {}),
       });
     } catch {
       setSubmitError("We couldn't save the announcement. Please try again.");
@@ -621,9 +567,10 @@ function useAnnouncementForm({ initial, onSubmit }) {
     files,
     previews,
     existing,
-    initialImageCount,
-    clearImages,
-    setClearImages,
+    existingItems,
+    removed,
+    removeExisting,
+    restoreExisting,
     addFiles,
     removeFile,
     errors,
@@ -663,26 +610,30 @@ function Field({ id, label, error, hint, children }) {
   );
 }
 
-// Choose up to 10 JPG / PNG files. Existing images can now be removed individually.
+// Choose up to 10 JPG / PNG files. Every image, current or new, has its own remove button.
+// "Restore" brings back current images that were taken out before saving.
 function ImagePicker({ form, variant = "compact" }) {
   const {
-    existing,
+    existingItems,
     previews,
     files,
-    editing,
-    initialImageCount,
-    clearImages,
-    setClearImages,
+    removed,
+    removeExisting,
+    restoreExisting,
     addFiles,
     removeFile,
-    removeExisting,
     errors,
   } = form;
   const inputRef = useRef(null);
   const banner = variant === "banner";
 
   const all = [
-    ...existing.map((src, i) => ({ src, current: true, index: i })),
+    ...existingItems.map((x, n) => ({
+      src: x.src,
+      current: true,
+      index: x.i,
+      name: `current image ${n + 1}`,
+    })),
     ...previews.map((src, i) => ({ src, current: false, index: i, name: files[i]?.name ?? "image" })),
   ];
   const full = all.length >= MAX_IMAGES;
@@ -741,23 +692,25 @@ function ImagePicker({ form, variant = "compact" }) {
             <ul className={"flex flex-wrap gap-2 " + (banner ? "mt-3" : "")}>
               {all.map((item, i) => (
                 <li
-                  key={`${item.current ? "current" : "new"}-${item.index}`}
+                  key={`${item.current ? "current" : "new"}-${i}`}
                   className="relative h-16 w-24 overflow-hidden rounded-xl bg-gray-200 ring-1 ring-gray-200"
                 >
                   <img src={item.src} alt="" className="h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => item.current ? removeExisting(item.index) : removeFile(item.index)}
-                    aria-label={`Remove ${item.current ? "existing image" : item.name}`}
-                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                  >
-                    <XIcon />
-                  </button>
                   {item.current && (
                     <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 text-[10px] text-white">
                       Current
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      item.current ? removeExisting(item.index) : removeFile(item.index)
+                    }
+                    aria-label={`Remove ${item.name}`}
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <XIcon />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -775,17 +728,14 @@ function ImagePicker({ form, variant = "compact" }) {
         </>
       )}
 
-      {editing && initialImageCount > 0 && (
-        <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-[#1A1A2E]">
-          <input
-            type="checkbox"
-            name="clearImages"
-            checked={clearImages}
-            onChange={(e) => setClearImages(e.target.checked)}
-            className="h-4 w-4 cursor-pointer accent-indigo-600"
-          />
-          Remove all current images
-        </label>
+      {removed.length > 0 && (
+        <button
+          type="button"
+          onClick={restoreExisting}
+          className="mt-3 block rounded text-sm text-indigo-700 underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          Restore {removed.length} removed {removed.length === 1 ? "image" : "images"}
+        </button>
       )}
 
       {errors.images && (
@@ -1229,23 +1179,52 @@ export default function AdminAnnouncement() {
   // 1 = moved forward, -1 = moved back, 0 = no slide (first load / filters)
   const [direction, setDirection] = useState(0);
   const panelRef = useRef(null);
-  // { [id]: { like: boolean, love: boolean } }
-  const [reactions, setReactions] = useState({});
 
-  // Local copy of the announcements (stand-in for the API until it's connected)
-  const [items, setItems] = useState(ANNOUNCEMENTS);
-  // null, { mode: "create" } or { mode: "edit", id }
+  // List data (AnnouncementSummary[]) from the API
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  // Full announcement for the detail view (from getAnnouncement)
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const detailReq = useRef(0); // ignores responses from an older open
+
+  // null, { mode: "create" } or { mode: "edit", id, item } (item = full announcement)
   const [editor, setEditor] = useState(null);
-  // The announcement waiting for delete confirmation
+  // The announcement waiting for delete confirmation ({ id, title } is enough)
   const [deleting, setDeleting] = useState(null);
   // "Saved" / "Deleted" message
   const [notice, setNotice] = useState("");
 
-  const toggleReaction = (id, key) =>
-    setReactions((prev) => ({
-      ...prev,
-      [id]: { like: false, love: false, ...prev[id], [key]: !prev[id]?.[key] },
-    }));
+  const loadList = useCallback(async () => {
+    try {
+      // The server's max page size is 200. Search, filter, sort and paging below
+      // stay client-side over what's loaded here.
+      const res = await listAnnouncements({ page: 1, pageSize: 200 });
+      setItems(res.items);
+      setLoadError("");
+    } catch {
+      setLoadError("We couldn't load the announcements.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadList();
+  }, [loadList]);
+
+  const toggleReaction = async (id, key) => {
+    try {
+      const res = await toggleAnnouncementReact(id, key); // { viewCount, react }
+      setItems((prev) => prev.map((a) => (a.id === id ? { ...a, ...res } : a)));
+      setDetail((d) => (d && d.id === id ? { ...d, ...res } : d));
+    } catch {
+      setNotice("We couldn't update your reaction. Please try again.");
+    }
+  };
 
   const togglePriority = (value) =>
     setPriorities((prev) =>
@@ -1254,16 +1233,18 @@ export default function AdminAnnouncement() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter(
-      (a) =>
-        priorities.includes(a.priority) &&
-        (!q ||
-          a.title.toLowerCase().includes(q) ||
-          a.content.toLowerCase().includes(q))
-    ).sort((a, b) => {
-      const byDate = new Date(a.date) - new Date(b.date);
-      return newestFirst ? -byDate : byDate;
-    });
+    return items
+      .filter(
+        (a) =>
+          priorities.includes(priorityKey(a.priorityLabel)) &&
+          (!q ||
+            a.title.toLowerCase().includes(q) ||
+            a.contentSummary.toLowerCase().includes(q))
+      )
+      .sort((a, b) => {
+        const byDate = new Date(a.updatedAt) - new Date(b.updatedAt);
+        return newestFirst ? -byDate : byDate;
+      });
   }, [items, query, priorities, newestFirst]);
 
   // Searching, filtering or re-sorting goes back to page 1.
@@ -1271,6 +1252,7 @@ export default function AdminAnnouncement() {
     setPage(1);
     setDirection(0);
     setSelectedId(null);
+    setDetail(null);
   }, [query, priorities, newestFirst]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -1287,21 +1269,44 @@ export default function AdminAnnouncement() {
     panelRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
 
-  const selected = items.find((a) => a.id === selectedId) ?? null;
-
   const scrollToPanel = () =>
     panelRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
 
-  const openDetail = (id) => {
+  const openDetail = async (id) => {
+    const req = ++detailReq.current;
     setDirection(1);
     setSelectedId(id);
+    setDetail(null);
+    setDetailError("");
+    setDetailLoading(true);
     scrollToPanel();
+    try {
+      // Also logs a view for this user and returns the updated viewCount.
+      const full = await getAnnouncement(id);
+      if (req !== detailReq.current) return;
+      setDetail(full);
+      setItems((prev) =>
+        prev.map((a) =>
+          a.id === id ? { ...a, viewCount: full.viewCount, react: full.react } : a
+        )
+      );
+    } catch {
+      if (req === detailReq.current) {
+        setDetailError("We couldn't open this announcement.");
+      }
+    } finally {
+      if (req === detailReq.current) setDetailLoading(false);
+    }
   };
 
   const closeDetail = () => {
+    detailReq.current++;
     setDirection(-1);
     restoreFocusRef.current = selectedId;
     setSelectedId(null);
+    setDetail(null);
+    setDetailError("");
+    setDetailLoading(false);
     scrollToPanel();
   };
 
@@ -1324,69 +1329,55 @@ export default function AdminAnnouncement() {
     return () => clearTimeout(t);
   }, [notice]);
 
-  const editorItem =
-    editor?.mode === "edit" ? items.find((a) => a.id === editor.id) : undefined;
+  // The form needs the full announcement (list items have no content, category or priority).
+  const editorItem = editor?.mode === "edit" ? editor.item : undefined;
 
   const startCreate = () => {
     setEditor({ mode: "create" });
     if (FORM_STYLE === "page") scrollToPanel();
   };
-  const startEdit = (id) => {
-    setEditor({ mode: "edit", id });
-    if (FORM_STYLE === "page") scrollToPanel();
+  const startEdit = async (id) => {
+    try {
+      const full = detail?.id === id ? detail : await getAnnouncement(id);
+      setEditor({ mode: "edit", id, item: full });
+      if (FORM_STYLE === "page") scrollToPanel();
+    } catch {
+      setNotice("We couldn't open that announcement for editing.");
+    }
   };
   const closeEditor = () => setEditor(null);
 
   // ----- Create / update / delete -----
-  // These change local state for now. To use the API, call it where marked and use
-  // what it returns. The form already hands over exactly what the API expects:
-  // { title, content, category, priority, accessLevel, images: File[], clearImages }.
-  // Throw an error to show "couldn't save" in the form.
+  // Errors thrown here show "couldn't save" in the form (or in the delete dialog).
   const createItem = async (values) => {
-    // const created = await createAnnouncement(values);
-    const { images, ...fields } = values;
-    const created = {
-      id: Date.now(),
-      ...fields,
-      date: new Date().toLocaleDateString("en-CA"), // yyyy-mm-dd
-      views: 0,
-      images: images.map((f) => URL.createObjectURL(f)), // stand-in for uploaded image URLs
-    };
-    setItems((prev) => [created, ...prev]);
+    await createAnnouncement(values);
     setEditor(null);
     setSelectedId(null);
+    setDetail(null);
     setPage(1);
     setDirection(0);
     setNotice("Announcement published.");
+    loadList();
   };
 
   const updateItem = async (id, changes) => {
-    // const updated = await updateAnnouncement(id, changes);
-    const { images: newFiles = [], clearImages, ...fields } = changes;
-    setItems((prev) =>
-      prev.map((a) =>
-        a.id === id
-          ? {
-              ...a,
-              ...fields,
-              images: [
-                ...(clearImages ? [] : a.images),
-                ...newFiles.map((f) => URL.createObjectURL(f)),
-              ],
-            }
-          : a
-      )
-    );
+    const updated = await updateAnnouncement(id, changes);
+    setDetail((d) => (d?.id === id ? updated : d));
     setEditor(null);
     setNotice("Changes saved.");
+    loadList(); // also refreshes the signed image URLs in the list
   };
 
   const deleteItem = async (id) => {
-    // await deleteAnnouncement(id);
-    setItems((prev) => prev.filter((a) => a.id !== id));
-    if (selectedId === id) setSelectedId(null);
+    await deleteAnnouncement(id);
+    if (selectedId === id) {
+      detailReq.current++;
+      setSelectedId(null);
+      setDetail(null);
+    }
     setDeleting(null);
     setNotice("Announcement deleted.");
+    loadList();
   };
 
   const submitEditor = (values) =>
@@ -1423,10 +1414,10 @@ export default function AdminAnnouncement() {
               onSubmit={submitEditor}
               onCancel={closeEditor}
             />
-          ) : selected ? (
+          ) : selectedId != null ? (
             /* ---------- Detail view ---------- */
             <article
-              key={selected.id}
+              key={selectedId}
               className="announce-enter-next"
               onKeyDown={(e) => e.key === "Escape" && closeDetail()}
             >
@@ -1441,55 +1432,72 @@ export default function AdminAnnouncement() {
                   <TriangleLeftIcon />
                 </button>
 
-                <RowActions
-                  title={selected.title}
-                  onEdit={() => startEdit(selected.id)}
-                  onDelete={() => setDeleting(selected)}
-                />
+                {detail && (
+                  <RowActions
+                    title={detail.title}
+                    onEdit={() => startEdit(detail.id)}
+                    onDelete={() => setDeleting(detail)}
+                  />
+                )}
               </div>
 
-              {/* Banner: all images */}
-              <Gallery images={selected.images} title={selected.title} />
+              {detailLoading && (
+                <p role="status" className="mt-8 text-center text-sm text-gray-600">
+                  Loading…
+                </p>
+              )}
+              {detailError && (
+                <p role="alert" className="mt-8 text-center text-sm text-rose-700">
+                  {detailError}
+                </p>
+              )}
 
-              {/* Title + meta */}
-              <header className="mt-6 text-center">
-                <h2 className="text-2xl font-bold text-[#1A1A2E]">
-                  {selected.title}
-                </h2>
-                <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs text-gray-500">
-                  <span>{capitalize(selected.category)}</span>
-                  <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
-                  <time dateTime={selected.date}>{formatDate(selected.date)}</time>
-                  <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className={`h-2 w-2 rounded-full ${PRIORITY_DOT[selected.priority]}`}
-                      aria-hidden="true"
+              {detail && (
+                <>
+                  {/* Banner: all images */}
+                  <Gallery images={detail.imageUrls} title={detail.title} />
+
+                  {/* Title + meta */}
+                  <header className="mt-6 text-center">
+                    <h2 className="text-2xl font-bold text-[#1A1A2E]">
+                      {detail.title}
+                    </h2>
+                    <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-xs text-gray-500">
+                      <span>{detail.categoryLabel}</span>
+                      <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
+                      <time dateTime={detail.updatedAt}>{formatDate(detail.updatedAt)}</time>
+                      <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className={`h-2 w-2 rounded-full ${PRIORITY_DOT[detail.priority]}`}
+                          aria-hidden="true"
+                        />
+                        {detail.priorityLabel}
+                      </span>
+                      <AccessBadge level={detail.accessLevel} />
+                    </div>
+                  </header>
+
+                  {/* Body */}
+                  <div className="mx-auto mt-8 max-w-3xl space-y-5 leading-relaxed text-gray-700">
+                    {detail.content.split(/\n{2,}/).map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
+                  </div>
+
+                  {/* Views + reactions */}
+                  <footer className="mx-auto mt-8 flex max-w-3xl items-center justify-between text-xs text-gray-500">
+                    <span className="flex items-center gap-2">
+                      <EyeIcon />
+                      {detail.viewCount.toLocaleString("en-US")} Views
+                    </span>
+                    <Reactions
+                      react={detail.react}
+                      onToggle={(key) => toggleReaction(detail.id, key)}
                     />
-                    {capitalize(selected.priority)}
-                  </span>
-                  <AccessBadge level={selected.accessLevel} />
-                </div>
-              </header>
-
-              {/* Body */}
-              <div className="mx-auto mt-8 max-w-3xl space-y-5 leading-relaxed text-gray-700">
-                {selected.content.split(/\n{2,}/).map((para, i) => (
-                  <p key={i}>{para}</p>
-                ))}
-              </div>
-
-              {/* Views + reactions */}
-              <footer className="mx-auto mt-8 flex max-w-3xl items-center justify-between text-xs text-gray-500">
-                <span className="flex items-center gap-2">
-                  <EyeIcon />
-                  {selected.views.toLocaleString("en-US")} Views
-                </span>
-                <Reactions
-                  state={reactions[selected.id] ?? { like: false, love: false }}
-                  onToggle={(key) => toggleReaction(selected.id, key)}
-                />
-              </footer>
+                  </footer>
+                </>
+              )}
             </article>
           ) : (
             /* ---------- List view ---------- */
@@ -1523,94 +1531,95 @@ export default function AdminAnnouncement() {
               >
                 {visible.length === 0 && (
                   <li className="py-10 text-center text-sm text-gray-600">
-                    {items.length === 0
+                    {loading
+                      ? "Loading announcements…"
+                      : loadError
+                      ? loadError
+                      : items.length === 0
                       ? "There are no announcements yet. Create the first one."
                       : "No announcements match your search or filter."}
                   </li>
                 )}
 
-                {paged.map((a) => {
-                  const r = reactions[a.id] ?? { like: false, love: false };
-                  return (
-                    <li
-                      key={a.id}
-                      // Clicking anywhere on the card opens it (buttons handle themselves).
-                      onClick={(e) => {
-                        if (!e.target.closest("button")) openDetail(a.id);
-                      }}
-                      className="flex cursor-pointer flex-col gap-4 sm:flex-row sm:gap-6"
-                    >
-                      {/* Image: only the first one is shown in the list */}
-                      {a.images[0] ? (
-                        <div className="relative h-48 w-full shrink-0 sm:h-44 sm:w-56">
-                          <img
-                            src={a.images[0]}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full rounded-3xl object-cover"
-                          />
-                          {a.images.length > 1 && (
-                            <span
-                              className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white"
-                              title={`${a.images.length} photos`}
-                            >
-                              +{a.images.length - 1}
-                              <span className="sr-only"> more photos</span>
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <div
-                          className="h-48 w-full shrink-0 rounded-3xl bg-gray-300 sm:h-44 sm:w-56"
-                          aria-hidden="true"
+                {paged.map((a) => (
+                  <li
+                    key={a.id}
+                    // Clicking anywhere on the card opens it (buttons handle themselves).
+                    onClick={(e) => {
+                      if (!e.target.closest("button")) openDetail(a.id);
+                    }}
+                    className="flex cursor-pointer flex-col gap-4 sm:flex-row sm:gap-6"
+                  >
+                    {/* Image: only the first one is shown in the list */}
+                    {a.imageUrls[0] ? (
+                      <div className="relative h-48 w-full shrink-0 sm:h-44 sm:w-56">
+                        <img
+                          src={a.imageUrls[0]}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full rounded-3xl object-cover"
                         />
-                      )}
-
-                      {/* Text */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                          <span>{capitalize(a.category)}</span>
-                          <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
-                          <time dateTime={a.date}>{formatDate(a.date)}</time>
-                          <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
-                          <span className="flex items-center gap-1.5">
-                            <span
-                              className={`h-2 w-2 rounded-full ${PRIORITY_DOT[a.priority]}`}
-                              aria-hidden="true"
-                            />
-                            {capitalize(a.priority)}
-                          </span>
-                          <AccessBadge level={a.accessLevel} />
-                        </div>
-
-                        <h3 className="mt-1 text-sm font-medium text-[#1A1A2E]">
-                          <button
-                            id={`ann-open-${a.id}`}
-                            type="button"
-                            onClick={() => openDetail(a.id)}
-                            className="rounded text-left text-[#1A1A2E] transition-colors hover:text-[#2E3192] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        {a.imageUrls.length > 1 && (
+                          <span
+                            className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white"
+                            title={`${a.imageUrls.length} photos`}
                           >
-                            {a.title}
-                          </button>
-                        </h3>
-
-                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-700">
-                          {a.content.split(/\n{2,}/)[0]}
-                        </p>
-
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                          <Reactions state={r} readOnly />
-                          <RowActions
-                            title={a.title}
-                            onEdit={() => startEdit(a.id)}
-                            onDelete={() => setDeleting(a)}
-                          />
-                        </div>
+                            +{a.imageUrls.length - 1}
+                            <span className="sr-only"> more photos</span>
+                          </span>
+                        )}
                       </div>
-                    </li>
-                  );
-                })}
+                    ) : (
+                      <div
+                        className="h-48 w-full shrink-0 rounded-3xl bg-gray-300 sm:h-44 sm:w-56"
+                        aria-hidden="true"
+                      />
+                    )}
+
+                    {/* Text */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                        <span>{a.categoryLabel}</span>
+                        <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
+                        <time dateTime={a.updatedAt}>{formatDate(a.updatedAt)}</time>
+                        <span className="h-4 w-px bg-gray-400" aria-hidden="true" />
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className={`h-2 w-2 rounded-full ${PRIORITY_DOT[priorityKey(a.priorityLabel)]}`}
+                            aria-hidden="true"
+                          />
+                          {a.priorityLabel}
+                        </span>
+                        <AccessBadge level={a.accessLevel} />
+                      </div>
+
+                      <h3 className="mt-1 text-sm font-medium text-[#1A1A2E]">
+                        <button
+                          id={`ann-open-${a.id}`}
+                          type="button"
+                          onClick={() => openDetail(a.id)}
+                          className="rounded text-left text-[#1A1A2E] transition-colors hover:text-[#2E3192] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        >
+                          {a.title}
+                        </button>
+                      </h3>
+
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-700">
+                        {a.contentSummary}
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <Reactions react={a.react} readOnly />
+                        <RowActions
+                          title={a.title}
+                          onEdit={() => startEdit(a.id)}
+                          onDelete={() => setDeleting(a)}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                ))}
               </ul>
 
               {totalPages > 1 && (
