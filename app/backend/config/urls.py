@@ -14,6 +14,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
@@ -26,3 +27,13 @@ urlpatterns = [
     path("api/announcements/", include("apps.announcements.urls")),
     path("api/tickets/", include("apps.tickets.urls")),
 ]
+
+if settings.ANNOUNCEMENT_EMAILS_ENABLED:
+    # Where Inngest calls back to run the announcement email functions: /api/inngest.
+    # It is not a DRF view, so authentication is Inngest's own request signature check.
+    import inngest.django
+
+    from apps.notifications.client import inngest_client
+    from apps.notifications.functions import FUNCTIONS
+
+    urlpatterns.append(inngest.django.serve(inngest_client, FUNCTIONS))
