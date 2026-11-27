@@ -28,6 +28,7 @@ import {
 registerFieldNames({
   access_level: "accessLevel",
   clear_images: "clearImages",
+  existing_removed: "existingRemoved",
 });
 
 /* ---------- Response mappers (wire -> app) ---------- */
@@ -78,7 +79,8 @@ export const mapAnnouncementReaction = (state) => ({
 
 // Text fields of an announcement, for create and partial update. Keys that are undefined
 // are left out so the server keeps the stored value. `clearImages: true` removes every
-// existing image first (it has no effect on create).
+// existing image first (it has no effect on create). `existingRemoved` is an array of
+// indices of existing images to remove individually.
 export const toAnnouncementPayload = ({
   title,
   content,
@@ -86,6 +88,7 @@ export const toAnnouncementPayload = ({
   priority,
   accessLevel,
   clearImages,
+  existingRemoved,
 }) =>
   definedOnly({
     title: optionalTrimmed(title),
@@ -94,6 +97,7 @@ export const toAnnouncementPayload = ({
     priority,
     access_level: accessLevel,
     clear_images: clearImages === undefined ? undefined : Boolean(clearImages),
+    existing_removed: existingRemoved === undefined ? undefined : existingRemoved,
   });
 
 // `images` (File[]) are added to the announcement's existing images.
