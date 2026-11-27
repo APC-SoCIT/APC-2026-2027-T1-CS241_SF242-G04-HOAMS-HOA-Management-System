@@ -4,11 +4,10 @@ import Sidebar from "#layouts/sidebar";
 import DashboardHeader from "#layouts/dashboard-header";
 import DashboardShell from "#layouts/dashboard-shell";
 import { RESIDENT_NAV } from "#features/dashboard";
-import { SubmitTicketForm } from "#features/tickets";
+import { OngoingConcerns, SubmitTicketForm } from "#features/tickets";
 import { usePageTitle } from "#hooks/use-page-title";
 
-// Routes behind the page buttons; the ongoing-tickets route will host the
-// tickets lists pages (resident + staff) as they get built.
+// Routes behind the two section buttons.
 const CREATE_PAGE = "/resident/concern";
 const ONGOING_PAGE = "/resident/tickets";
 
@@ -33,9 +32,11 @@ function SectionButton({ active, onClick, children }) {
 }
 
 export default function SubmitTicketPage() {
-  usePageTitle("Resident Concern");
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  const ongoing = isOnPath(pathname, ONGOING_PAGE);
+  usePageTitle(ongoing ? "Ongoing Concern Tickets" : "Resident Concern");
 
   return (
     <DashboardShell sidebar={<Sidebar items={RESIDENT_NAV} />}>
@@ -53,14 +54,14 @@ export default function SubmitTicketPage() {
         </SectionButton>
 
         <SectionButton
-          active={isOnPath(pathname, ONGOING_PAGE)}
+          active={ongoing}
           onClick={() => navigate(ONGOING_PAGE)}
         >
           Ongoing Concern Tickets
         </SectionButton>
       </div>
 
-      <SubmitTicketForm />
+      {ongoing ? <OngoingConcerns /> : <SubmitTicketForm />}
     </DashboardShell>
   );
 }
