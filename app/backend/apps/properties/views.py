@@ -4,8 +4,8 @@ from rest_framework import generics, permissions
 from rest_framework.pagination import PageNumberPagination
 
 from apps.properties.permissions import IsPropertyManager, IsPropertyOwner, is_property_manager
-from apps.properties.selectors import list_properties, list_properties_owned_by
-from apps.properties.serializers import PropertySerializer
+from apps.properties.selectors import list_properties, list_properties_owned_by, list_streets
+from apps.properties.serializers import PropertySerializer, StreetSerializer
 from apps.properties.services import delete_property
 
 audit_logger = logging.getLogger("audit")
@@ -75,11 +75,27 @@ class PropertyDetailView(generics.RetrieveUpdateDestroyAPIView):
         )
 
     def perform_destroy(self, instance):
-        property_id, block_and_lot = instance.pk, instance.block_and_lot
+        property_id, address = instance.pk, instance.address
         delete_property(property_id=property_id)
         audit_logger.info(
-            "property_deleted staff_user_id=%s property_id=%s block_and_lot=%s",
+            "property_deleted staff_user_id=%s property_id=%s address=%s",
             self.request.user.pk,
             property_id,
-            block_and_lot,
+            address,
         )
+
+
+class StreetListView(generics.ListAPIView):
+    """
+    GET /api/properties/streets/  List the community's streets, by name.
+
+    Feeds the street choice on the property form. Administrative staff and board
+    members only. Not paginated: the list is short and fixed.
+    """
+
+    serializer_class = StreetSerializer
+    permission_classes = [IsPropertyManager]
+    pagination_class = None
+
+    def get_queryset(self):
+        return list_streets()

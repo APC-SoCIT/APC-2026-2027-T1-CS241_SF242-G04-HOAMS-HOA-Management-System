@@ -39,8 +39,9 @@ residents      Resident     { id, firstName, middleInitial, lastName, email, pho
 registration   Application  { id, firstName, middleInitial, lastName, email, phone, unit, status,
                               submittedAt, rejectionReason, referenceNo }
                Receipt      { id, status, submittedAt, referenceNo, rejectionReason }
-properties     Property     { id, blockAndLot, address, ownerId, ownerName, ownerEmail, occupancyStatus,
-                              occupancyStatusLabel, isForRent, rentListedAt, createdAt, updatedAt }
+properties     Property     { id, address, ownerId, ownerName, ownerEmail, occupancyStatus,
+                              occupancyStatusLabel, createdAt, updatedAt }
+               Street       { id, name }
 announcements  Announcement { id, title, content, category, categoryLabel, priority, priorityLabel,
                               imageUrls, accessLevel, createdByName, viewCount, react, createdAt, updatedAt }
                AnnouncementSummary  { id, title, contentSummary, categoryLabel, priorityLabel, imageUrls, accessLevel,
@@ -54,11 +55,13 @@ tickets        Ticket       { id, ticketCode, description, aiAnalysisSummary, ca
                               createdAt, updatedAt, resolvedAt }   (list items: no description, timeline or files)
                TicketUpdate { id, authorName, remarks, status, statusLabel, attachments, createdAt }
                TicketAttachment { id, url, uploadedAt }
-shared         Unit         { id, blockAndLot, address }
+shared         Unit         { id, address }
                Page         { items, count, hasNext, hasPrevious }
 ```
 
 Text is always a string (`""`, never `null`), lists are always arrays, `unit` is `null` when absent.
+
+On a `Property` and on a `Unit`, `address` is the one string to show: the house number and street together (`12 Sampaguita St.`). `houseNumber` and `streetId` are only sent when creating or editing a property; the API never returns them. The streets to choose from come from `listStreets()`, a short fixed list.
 
 `accessLevel` is `""` unless the signed-in user manages announcements (administrative staff, board members): the API only sends it to them. `imageUrls` are short-lived signed URLs: render them, don't store them. `react` (`"like"` | `"love"`) is the signed-in user's own reaction and is `""` when they have none or are signed out; `viewCount` counts distinct signed-in viewers. `getAnnouncement` logs the signed-in user's first view, and `toggleAnnouncementReact(id, react)` sets, switches or removes their reaction.
 
@@ -71,7 +74,7 @@ On a ticket, `resident`, `assignedStaffId` and `aiAnalysisSummary` are only sent
 - **A validation error uses a new field name**: if the form's field is named differently, add the pair to the `registerFieldNames({ ... })` call in that feature's `*-mappers.js`. A name that two or more features use goes in `services/mappers.js` instead. Registering one wire name as two different form names throws when the app loads.
 - **New error code**: one every feature can get goes in `ERROR_CODES` in `services/errors.js` (with a wording in `MESSAGE_OVERRIDES` if the server's text isn't good enough). One only a single feature sends goes in that feature's `*-errors.js`, e.g. `PROPERTY_ERROR_CODES.CONFLICT`.
 - **A helper a second feature needs**: move it from the feature's `*-mappers.js` to `services/mappers.js`. Features never import each other's mappers.
-- **Pagination**: `GET /properties/` is paginated (50 per page, max 200). `listProperties({ page, pageSize })` returns a `Page`; `listAllProperties()` walks every page. `GET /announcements/` is paginated the same way: `listAnnouncements({ page, pageSize })` returns a `Page` of `AnnouncementSummary`, and `listTickets({ page, pageSize, status, priority, category })` a `Page` of `TicketSummary`. Paginated endpoints must use `unwrapPage()`: `unwrapList()` accepts `{ results: [...] }` but returns only that first page.
+- **Pagination**: `GET /properties/` is paginated (50 per page, max 200). `listProperties({ page, pageSize })` returns a `Page`; `listAllProperties()` walks every page. `listStreets()` is not paginated and returns a plain array. `GET /announcements/` is paginated the same way: `listAnnouncements({ page, pageSize })` returns a `Page` of `AnnouncementSummary`, and `listTickets({ page, pageSize, status, priority, category })` a `Page` of `TicketSummary`. Paginated endpoints must use `unwrapPage()`: `unwrapList()` accepts `{ results: [...] }` but returns only that first page.
 - **Images on announcements**: pass `images` (`File[]`) to `createAnnouncement` / `updateAnnouncement` and the request is sent as multipart automatically; without files it is JSON. New images are added to the existing ones (5 max); `clearImages: true` removes the existing ones first, so `images` + `clearImages` replaces them.
 - **Files on tickets**: `submitTicket` and `updateTicket` take `attachments` (`File[]`) and switch to multipart the same way (JSON without files). Ticket updates are all optional but at least one is needed; an unset select (`""`) is left out, not sent.
 - **New endpoint**: add a function to the feature's service file and a mapper to its `*-mappers.js` if it returns a new shape.

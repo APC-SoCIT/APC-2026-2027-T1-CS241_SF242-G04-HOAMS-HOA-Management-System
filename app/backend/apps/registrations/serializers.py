@@ -14,7 +14,7 @@ MAX_ID_DOCUMENT_BYTES = 5 * 1024 * 1024  # 5 MB
 class ClaimablePropertySerializer(serializers.ModelSerializer):
     class Meta:
         model = Property
-        fields = ["id", "block_and_lot"]
+        fields = ["id", "address"]
 
 
 class ApplicationSubmitSerializer(serializers.Serializer):
@@ -72,7 +72,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
     def get_unit(self, obj):
         if obj.unit is None:
             return None
-        return {"id": obj.unit.id, "block_and_lot": obj.unit.block_and_lot, "address": obj.unit.street_address}
+        return {"id": obj.unit.id, "address": obj.unit.address}
 
     def get_reviewed_by(self, obj):
         return obj.reviewed_by.email if obj.reviewed_by else None

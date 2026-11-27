@@ -1,6 +1,6 @@
 import { apiClient } from "#services/api-client";
-import { unwrapPage } from "#services/mappers";
-import { mapProperty, toPropertyPayload } from "./mappers.js";
+import { unwrapList, unwrapPage } from "#services/mappers";
+import { mapProperty, mapStreet, toPropertyPayload } from "./mappers.js";
 
 const propertyPath = (id) => `/properties/${encodeURIComponent(id)}/`;
 
@@ -9,7 +9,7 @@ const MAX_PAGE_SIZE = 200;
 
 /* ---------------- Staff (administrative staff, board members) ---------------- */
 
-// -> Page of Property ({ items, count, hasNext, hasPrevious }), ordered by block and lot.
+// -> Page of Property ({ items, count, hasNext, hasPrevious }), ordered by street, then house number.
 // The server defaults to 50 per page. For tables.
 export const listProperties = async ({ page, pageSize } = {}) =>
   unwrapPage(
@@ -27,8 +27,15 @@ export const listAllProperties = async () => {
   }
 };
 
-// values: { blockAndLot, address, ownerId?, occupancyStatus?, isForRent? }
-// `ownerId` is a Resident id. Block and lot must be unique (case-insensitive).
+// -> Street[] ({ id, name }), by name. The community's fixed list, for the street choice
+// on the property form. Not paginated.
+export const listStreets = async () =>
+  unwrapList(await apiClient("/properties/streets/")).map(mapStreet);
+
+// values: { houseNumber, streetId, ownerId?, occupancyStatus? }
+// `streetId` comes from listStreets(); `ownerId` is a Resident id. The same house number
+// can exist twice on a street, so duplicates are not rejected. The response carries only
+// `address`: houseNumber and streetId are never returned.
 export const createProperty = async (values) =>
   mapProperty(
     await apiClient("/properties/", {

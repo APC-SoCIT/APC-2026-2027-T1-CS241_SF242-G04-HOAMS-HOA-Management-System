@@ -13,7 +13,7 @@ const applicationPath = (id, action = "") =>
 
 /* ---------------- Public ---------------- */
 
-// -> Unit[] ({ id, blockAndLot, address: "" }) that no one owns yet
+// -> Unit[] ({ id, address }) that no one owns yet, by street then house number
 export const getClaimableUnits = async () =>
   unwrapList(await apiClient("/registrations/claimable-units/")).map(mapUnit);
 

@@ -4,12 +4,13 @@
 
 Prefix: `/api/properties/`
 
-Shared conventions (authentication, `Origin` requirement, error format, rate limits, roles and rank) are in the [README](README.md). **Staff** in the tables below means `administrative_staff` or `board_member`. A `user_administrator` is **not** a property manager and has no access to the list or to write operations. Endpoints without a dedicated rate limit fall under the general limits in the [README](README.md#rate-limits).
+Shared conventions (authentication, `Origin` requirement, error format, rate limits, roles and rank) are in the [README](README.md). **Staff** in the tables below means `administrative_staff` or `board_member`. A `user_administrator` is **not** a property manager and has no access to the list, the streets, or write operations. Endpoints without a dedicated rate limit fall under the general limits in the [README](README.md#rate-limits).
 
-A property is a single unit (house and lot) in the community. Staff manage every property. A resident can read only the properties they own (see [Access](#access)).
+A property is a single unit in the community, identified by its **house number and street**. Staff manage every property. A resident can read only the properties they own (see [Access](#access)).
 
-- [Property object](#shared-objects) · [Enumerations](#enumerations) · [Access](#access)
+- [Property object](#shared-objects) · [Street object](#street) · [Enumerations](#enumerations) · [Access](#access) · [Validation](#validation)
 - [`GET /api/properties/`](#get-apiproperties) · [`POST /api/properties/`](#post-apiproperties)
+- [`GET /api/properties/streets/`](#get-apipropertiesstreets)
 - [`GET /api/properties/{id}/`](#get-apipropertiesid) · [`PATCH /api/properties/{id}/`](#patch-apipropertiesid) · [`DELETE /api/properties/{id}/`](#delete-apipropertiesid)
 - [Examples](#examples)
 
@@ -24,8 +25,7 @@ Returned by every endpoint that returns a property (list items use the same shap
 ```json
 {
   "id": 3,
-  "block_and_lot": "B5 L12",
-  "street_address": "12 Sampaguita St.",
+  "address": "12 Sampaguita St.",
   "owner": 4,
   "owner_name": "Maria Santos",
   "owner_email": "maria@example.com",
@@ -39,8 +39,9 @@ Returned by every endpoint that returns a property (list items use the same shap
 | Field | Type | Writable | Notes |
 |---|---|---|---|
 | `id` | integer | no | |
-| `block_and_lot` | string | yes | Max 20 characters. Unique, compared case-insensitively. See [Validation](#validation) |
-| `street_address` | string | yes | Free text, no length limit |
+| `address` | string | no | The house number and street name as one string, e.g. `12 Sampaguita St.` |
+| `house_number` | string | yes, **write-only** | Sent on create and edit, never returned. See [Validation](#validation) |
+| `street` | integer | yes, **write-only** | [Street](#street) id. Sent on create and edit, never returned |
 | `owner` | integer or `null` | yes | **Resident** id (not User id), or `null` for no owner. See the [Resident](residents.md#resident) object |
 | `owner_name` | string or `null` | no | `"<first_name> <last_name>"` of the owner's account. `null` when there is no owner |
 | `owner_email` | string or `null` | no | The owner's account email. `null` when there is no owner |
@@ -48,7 +49,17 @@ Returned by every endpoint that returns a property (list items use the same shap
 | `occupancy_status_display` | string | no | Human-readable label (`Occupied`, `Vacant`) |
 | `created_at`, `updated_at` | string | no | ISO 8601, UTC |
 
+`house_number` and `street` are accepted on writes but are not part of any response, which carries only the combined `address`. To prefill an edit form, keep the values the user originally chose or let them pick again from [`GET /api/properties/streets/`](#get-apipropertiesstreets).
+
 `owner` is a separate link from the residents assigned to a unit (the `unit` shown on a [Resident](residents.md#resident)). Setting or clearing `owner` does not add or remove any resident from the unit.
+
+### Street
+
+```json
+{ "id": 2, "name": "Sampaguita St." }
+```
+
+The community's streets are a fixed list. They are maintained in the Django admin, not through this API, which only reads them.
 
 ### Enumerations
 
@@ -64,6 +75,7 @@ Returned by every endpoint that returns a property (list items use the same shap
 |---|---|
 | `GET /api/properties/` | Staff |
 | `POST /api/properties/` | Staff |
+| `GET /api/properties/streets/` | Staff |
 | `GET /api/properties/{id}/` | Staff, or the resident who owns that property |
 | `PATCH /api/properties/{id}/` | Staff |
 | `DELETE /api/properties/{id}/` | Staff |
@@ -77,12 +89,14 @@ Returned by every endpoint that returns a property (list items use the same shap
 
 | Field | Rule | Error code |
 |---|---|---|
-| `block_and_lot` | Required on create. Non-blank, max 20 characters. Leading and trailing spaces are removed before saving. Must not match another property's block and lot, ignoring case (`b5 l12` clashes with `B5 L12`). On edit, a property is not compared with itself | `required`, `blank`, `max_length`, `unique` |
-| `street_address` | Required on create. Non-blank | `required`, `blank` |
+| `house_number` | Required on create. Non-blank, max 20 characters. Text, so suffixes such as `12-A` are fine. Leading and trailing spaces are removed | `required`, `blank`, `max_length` |
+| `street` | Required on create. The id of an existing street | `required`, `does_not_exist`, `incorrect_type` |
 | `owner` | Optional. An existing Resident id, or `null` | `does_not_exist`, `incorrect_type` |
 | `occupancy_status` | Optional. `occupied` or `vacant` | `invalid_choice` |
 
-The duplicate check is a message on the `block_and_lot` field: "A property with this block and lot already exists." Errors use the [standard envelope](README.md#errors).
+**Duplicates are not rejected.** A house number can appear more than once on the same street, so two properties may share an address. Check the list before creating one.
+
+Errors use the [standard envelope](README.md#errors).
 
 ---
 
@@ -104,7 +118,7 @@ List all properties.
 | `page` | integer ≥ 1 | Page number. An out-of-range page returns `404 not_found` |
 | `page_size` | integer | Default `50`, maximum `200` (larger values are capped) |
 
-**Ordering:** by `block_and_lot` (ascending), then `id`. The order is stable across pages. It is a plain text sort, so `B10 L1` comes before `B2 L1`.
+**Ordering:** by street name, then house number, then `id`. The order is stable across pages. House numbers are sorted as text, so `100` comes before `12`.
 
 **200 OK:** a paginated response. `next` and `previous` are URLs to the adjacent pages, or `null`.
 
@@ -134,8 +148,8 @@ Create a property.
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `block_and_lot` | string | yes | See [Validation](#validation) |
-| `street_address` | string | yes | Non-blank |
+| `house_number` | string | yes | See [Validation](#validation) |
+| `street` | integer | yes | Street id |
 | `owner` | integer or `null` | no | Resident id. Default `null` |
 | `occupancy_status` | string | no | `occupied` or `vacant`. Default `vacant` |
 
@@ -145,11 +159,26 @@ Create a property.
 
 | Status | Cause |
 |---|---|
-| 400 `validation_error` | Any field invalid, including a duplicate `block_and_lot` or an unknown `owner` |
+| 400 `validation_error` | Any field invalid, including an unknown `street` or `owner` |
 | 401 | No or invalid credentials |
 | 403 | Not Staff, or missing/untrusted `Origin` |
 
 The creation is audit-logged with the staff user id and the new property id.
+
+---
+
+### `GET /api/properties/streets/`
+
+List the community's streets, for the street choice on the property form.
+
+| | |
+|---|---|
+| **Access** | Staff |
+| **Required headers** | Auth |
+
+**200 OK:** array of [Street](#street), ordered by name. Not paginated.
+
+**Errors:** 401, 403.
 
 ---
 
@@ -182,7 +211,7 @@ Edit a property. Edits are partial: omitted fields are unchanged. There is no `P
 | **Required headers** | Auth, `Content-Type: application/json` |
 | **Path** | `id` (integer): property id |
 
-**Body**: all fields optional, with the same rules as [create](#post-apiproperties). Send `"owner": null` to remove the owner.
+**Body**: all fields optional, with the same rules as [create](#post-apiproperties). To change the address, send `house_number`, `street`, or both. Send `"owner": null` to remove the owner.
 
 **200 OK:** the updated [Property](#property).
 
@@ -190,7 +219,7 @@ Edit a property. Edits are partial: omitted fields are unchanged. There is no `P
 
 | Status | Cause |
 |---|---|
-| 400 `validation_error` | Invalid field, including a `block_and_lot` already used by another property |
+| 400 `validation_error` | Invalid field |
 | 401, 403 | Not authenticated, not Staff (this includes the property's owner), or missing/untrusted `Origin` |
 | 404 | Unknown id |
 | 405 | `PUT` is not supported |
@@ -242,11 +271,18 @@ The checks and the delete run in one transaction with the property row locked, s
 
 To free a property for deletion, clear the owner with [`PATCH`](#patch-apipropertiesid) (`{"owner": null}`) and reassign or remove its residents.
 
-The deletion is audit-logged with the property id and block and lot.
+The deletion is audit-logged with the property id and address.
 
 ---
 
 ## Examples
+
+**List the streets**
+
+```bash
+curl https://<host>/api/properties/streets/ \
+  -H "Authorization: Token <key>"
+```
 
 **Create a vacant property**
 
@@ -254,7 +290,7 @@ The deletion is audit-logged with the property id and block and lot.
 curl -X POST https://<host>/api/properties/ \
   -H "Authorization: Token <key>" \
   -H "Content-Type: application/json" \
-  -d '{"block_and_lot":"B5 L12","street_address":"12 Sampaguita St."}'
+  -d '{"house_number":"12","street":2}'
 ```
 
 **Assign an owner and mark it occupied**
@@ -264,6 +300,15 @@ curl -X PATCH https://<host>/api/properties/3/ \
   -H "Authorization: Token <key>" \
   -H "Content-Type: application/json" \
   -d '{"owner":4,"occupancy_status":"occupied"}'
+```
+
+**Correct the house number**
+
+```bash
+curl -X PATCH https://<host>/api/properties/3/ \
+  -H "Authorization: Token <key>" \
+  -H "Content-Type: application/json" \
+  -d '{"house_number":"12-A"}'
 ```
 
 **Remove the owner**

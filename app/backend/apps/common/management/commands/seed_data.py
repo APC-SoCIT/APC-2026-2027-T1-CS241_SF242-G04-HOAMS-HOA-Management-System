@@ -9,7 +9,7 @@ Usage:
 
 What it creates
 ---------------
-* 200 properties ("Block x Lot y"), vacant to begin with
+* 25 streets and 200 properties ("<house number> <street>"), vacant to begin with
 * 20 staff accounts           (@staff.mva.com, administrative_staff role)
 * 80 resident accounts        (@resident.com), each with an APPROVED application
       - 20 board members      (resident + board_member roles)
@@ -44,7 +44,7 @@ from faker import Faker
 
 from apps.common.storage import get_file_storage, id_document_upload_to
 from apps.common.validators import validate_person_name
-from apps.properties.models import OccupancyStatus, Property
+from apps.properties.models import OccupancyStatus, Property, Street
 from apps.registrations.models import ApplicationStatus, RegistrationApplication
 from apps.residents.models import Resident
 from apps.users.models import User, UserRole, UserRoleAssignment
@@ -75,9 +75,7 @@ PROB_PHONE = 0.90
 # Flip to False to leave owned units "vacant", exactly as approve_application does.
 MARK_OWNED_UNITS_OCCUPIED = True
 
-ADDRESS_AREA = "Metro Manila, Philippines"
-BLOCK_RANGE = range(1, 26)  # Blocks 1-25
-LOT_RANGE = range(1, 13)    # Lots 1-12 (300 combinations; 200 are picked)
+HOUSE_NUMBER_RANGE = range(1, 41)  # House numbers 1-40 on each street
 
 STREETS = [
     "Narra St.", "Mahogany St.", "Acacia St.", "Molave St.", "Yakal St.",
@@ -211,22 +209,23 @@ class Command(BaseCommand):
     # ------------------------------------------------------------ properties
 
     def _create_properties(self):
-        existing = set(Property.objects.values_list("block_and_lot", flat=True))
-        combos = [(b, l) for b in BLOCK_RANGE for l in LOT_RANGE if f"Block {b} Lot {l}" not in existing]
-        if len(combos) < PROPERTY_COUNT:
-            raise CommandError("Not enough free Block/Lot combinations; widen BLOCK_RANGE / LOT_RANGE.")
-        chosen = sorted(self.rng.sample(combos, PROPERTY_COUNT))
+        streets = [Street.objects.get_or_create(name=name)[0] for name in STREETS]
 
-        street_by_block = dict(zip(BLOCK_RANGE, self.rng.sample(STREETS, len(BLOCK_RANGE))))
+        # Spread the properties evenly over the streets; the first few streets take the remainder.
+        per_street = [PROPERTY_COUNT // len(streets)] * len(streets)
+        for i in range(PROPERTY_COUNT % len(streets)):
+            per_street[i] += 1
+
         objs, stamps = [], []
-        for block, lot in chosen:
-            objs.append(Property(
-                block_and_lot=f"Block {block} Lot {lot}",
-                street_address=f"Blk {block} Lot {lot}, {street_by_block[block]}, {ADDRESS_AREA}",
-                owner=None,
-                occupancy_status=OccupancyStatus.VACANT
-            ))
-            stamps.append(self._days_ago(540, 1000))
+        for street, count in zip(streets, per_street):
+            for number in sorted(self.rng.sample(HOUSE_NUMBER_RANGE, count)):
+                objs.append(Property(
+                    house_number=str(number),
+                    street=street,
+                    owner=None,
+                    occupancy_status=OccupancyStatus.VACANT
+                ))
+                stamps.append(self._days_ago(540, 1000))
 
         Property.objects.bulk_create(objs)
         self._backdate(Property, objs, stamps)
