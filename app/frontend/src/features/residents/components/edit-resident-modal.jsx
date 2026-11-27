@@ -10,11 +10,8 @@ const INPUT_OK_CLASS = "border-[#D6D8E5] focus:border-[#2E3192] focus:ring-[#2E3
 const FIELDS = [
   { name: "firstName", label: "First Name" },
   { name: "middleInitial", label: "Middle Initial" },
-  { name: "lastName", label: "Last Name" },
-  { name: "blockAndLot", label: "Unit No." },
-  { name: "email", label: "Email Address", type: "email", wide: true },
-  { name: "address", label: "Address", wide: true },
-  { name: "registered", label: "Date Registered" },
+  { name: "lastName", label: "Last Name", wide: true },
+  { name: "email", label: "Email Address", type: "email"},
   { name: "phone", label: "Phone" },
 ];
 
