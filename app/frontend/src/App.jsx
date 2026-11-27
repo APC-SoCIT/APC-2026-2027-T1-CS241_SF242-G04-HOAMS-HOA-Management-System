@@ -17,10 +17,11 @@ import ResidentDashboard from "#pages/resident/resident-dashboard";
 import ResidentAnnouncement from "#pages/resident/resident-announcement";
 import SubmitTicketPage from "#pages/resident/resident-concerns";
 import AdminDashboard from "#pages/admin/admin-dashboard";
-import AdminAnnouncement from "#pages/admin/admin-announcement";
 import ResidentsListPage from "#pages/admin/admin-list";
 import CreateAdminPage from "#pages/users/create-admin";
 import UserAdminListPage from "#pages/users/users-list";
+
+import PropertyListPage from "#pages/property/property-list";
 
 export default function App() {
   return (
@@ -50,7 +51,6 @@ export default function App() {
             {/* ================= ADMIN STAFF ROUTES ================= */}
             <Route path="/admin" element={ <ProtectedRoute allowedRoles={['administrative_staff', 'board_member']} />}>
               <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="announcement" element={<AdminAnnouncement/>}/>
               <Route path="list" element={<ResidentsListPage />} />
             </Route>
 
@@ -62,6 +62,9 @@ export default function App() {
 
             {/* ================= FALLBACK ================= */}
             <Route path="*" element={<NotFoundPage />} />
+
+            {/* ================= PROPERTY MANAGEMENT ROUTES ================= */}
+            <Route path="/properties" element={<PropertyListPage />} />
           </Routes>
         </LogoutProvider>
       </AuthProvider>

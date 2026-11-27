@@ -33,8 +33,16 @@ export default function Sidebar({ items = [] }) {
 
   const { logout } = useLogout();
 
-  const isActive = (path) =>
-    location.pathname === path || location.pathname.startsWith(`${path}/`);
+  const matches = (path) =>
+    path !== "#" &&
+    (location.pathname === path || location.pathname.startsWith(`${path}/`));
+
+  // Accepts a path string, or a nav item (checks matchPaths, falls back to path).
+  const isActive = (target) => {
+    if (typeof target === "string") return matches(target);
+    const paths = target.matchPaths ?? [target.path];
+    return paths.some(matches);
+  };
 
   return (
     <aside
@@ -67,7 +75,7 @@ export default function Sidebar({ items = [] }) {
             key={item.id}
             icon={item.icon}
             label={item.label}
-            active={isActive(item.path)}
+            active={isActive(item)}
             onClick={() => navigate(item.path)}
           />
         ))}
