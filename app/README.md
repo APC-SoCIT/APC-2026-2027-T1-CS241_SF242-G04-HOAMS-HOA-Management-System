@@ -16,7 +16,7 @@
     ```
     **Fallback:** If the command fails, try this instead:
     ```
-    pip install django django-cors-headers django-storages djangorestframework boto3 Faker gunicorn pillow psycopg2-binary python-decouple
+    pip install django django-cors-headers django-storages djangorestframework boto3 Faker gunicorn pillow psycopg2-binary pgvector python-decouple pdfplumber google-genai django-anymail[resend] inngest
     ```
 
 2. Check the `app/backend` directory and locate the `.env.local` file. Create a copy of the file and rename it to `.env`.
@@ -38,7 +38,7 @@
 3. Before proceeding, wait for the terminal running Docker to finish setting up.
 4. Open another new terminal with `app/backend` as the working directory. Run these commands in order:
     
-    Create the database schema
+    Migrate the database schema
     ```
     python manage.py migrate
     ```
@@ -87,9 +87,45 @@
     npm run dev
     ```
 
+## Resetting the database
+
+1. Open the `app/backend` directory and read `.env.local`. Compare it to your `.env` file and add any new environment variables from `.env.local`.
+2. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
+3. Open a new terminal with `app/backend` as the working directory. Run these commands:
+
+    Delete the old database
+    ```
+    docker compose down -v
+    ```
+    Boot up the database with a fresh volume
+    ```
+    docker compose up
+    ```
+
+4. Before proceeding, wait for the terminal running Docker to finish setting up.
+5. Open another new terminal with `app/backend` as the working directory. Run these commands:
+    
+    Migrate the database schema
+    ```
+    python manage.py migrate
+    ```
+    Create the database cache table (not covered by the migration)
+    ```
+    python manage.py createcachetable
+    ```
+    Create a user administrator account
+    ```
+    python manage.py ensure_admin
+    ```
+    Seed the database with mock data
+    ```
+    python manage.py seed_data
+    ```
+
 ## Notes
 
 1. Visit `http://localhost:5173` to view the website
 2. The user administrator account will have email `mva.useradmin@admin.com`
 3. All users use `Password123!` for their password, including the user administrator
 4. Login first using the user administrator account and just note down the emails for the different roles to test their accounts
+5. Make sure to `docker compose down` when you're done testing!
