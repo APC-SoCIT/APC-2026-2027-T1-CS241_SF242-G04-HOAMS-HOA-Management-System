@@ -8,7 +8,7 @@ Shared conventions (authentication, `Origin` requirement, error format, rate lim
 
 Reading is open to everyone, but what a person can read depends on who they are (see [Visibility](#visibility)). Creating, editing, and deleting are for Staff only. Reacting is for any signed-in user who can read the announcement. Endpoints without a dedicated rate limit fall under the general limits in the [README](README.md#rate-limits).
 
-- [Announcement objects](#shared-objects) · [Enumerations](#enumerations) · [Visibility](#visibility) · [Views and reactions](#views-and-reactions) · [Images](#images)
+- [Announcement objects](#shared-objects) · [Enumerations](#enumerations) · [Visibility](#visibility) · [Views and reactions](#views-and-reactions) · [Email notifications](#email-notifications) · [Images](#images)
 - [`GET /api/announcements/`](#get-apiannouncements) · [`POST /api/announcements/`](#post-apiannouncements)
 - [`GET /api/announcements/{id}/`](#get-apiannouncementsid) · [`PATCH /api/announcements/{id}/`](#patch-apiannouncementsid) · [`DELETE /api/announcements/{id}/`](#delete-apiannouncementsid)
 - [`POST /api/announcements/{id}/toggle_react/`](#post-apiannouncementsidtoggle_react)
@@ -110,6 +110,23 @@ Each signed-in user has at most one **view record** per announcement. It holds b
 - **One reaction per user:** `like` or `love`, set and removed with [`toggle_react`](#post-apiannouncementsidtoggle_react). Signed-out visitors cannot react.
 - Neither value is exposed per user: responses only carry the total `view_count` and the requester's own `react`.
 
+### Email notifications
+
+Creating an announcement with `priority` **`medium` or `high`** also emails it to everyone who can read it. `low` priority announcements are not emailed.
+
+| `access_level` | Emailed to (active accounts only) |
+|---|---|
+| `internal` | `administrative_staff`, `board_member` |
+| `community` | `administrative_staff`, `board_member`, `resident` |
+| `public` | Every active account, including ones with no role (e.g. a `user_administrator`) |
+
+This follows the same rule as [Visibility](#visibility): a person is emailed exactly when they could read the announcement. Images are not included in the email.
+
+- **Asynchronous.** The request only queues the job and does not wait for any email. `201 Created` means the announcement is published, not that anything has been delivered. If the job cannot be queued (for example the background service is unreachable) the announcement is still created and the failure is logged on the server.
+- **Create only.** Editing an announcement, including changing its priority to `medium` or `high`, does not send emails.
+- **Switchable.** The server setting `ANNOUNCEMENT_EMAILS_ENABLED` turns it on or off. When it is off no emails are sent and responses are otherwise identical.
+- **Pacing.** Emails go out in batches, paced to stay under the email provider's rate limit, so a large audience takes a little while to be fully delivered.
+
 ### Images
 
 - An announcement holds at most **5** images.
@@ -187,7 +204,7 @@ Create an announcement. The caller becomes its author.
 | 403 | Not Staff, or missing/untrusted `Origin` |
 | 415 | Body is not JSON, multipart, or form-encoded |
 
-The creation is audit-logged.
+The creation is audit-logged. A `medium` or `high` priority announcement is also queued for [email delivery](#email-notifications).
 
 ---
 
