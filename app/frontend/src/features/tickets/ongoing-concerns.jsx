@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   Ban,
@@ -13,6 +13,7 @@ import {
 
 import { useToast } from "#contexts/ToastContext";
 import { listTickets } from "./services/tickets-api";
+import TicketDetailsModal from "./ticket-details-modal";
 
 // A ticket is ongoing while it is not resolved or closed. The tickets API has no
 // server-side "ongoing" filter, so every page is fetched and filtered here.
@@ -35,8 +36,9 @@ const STATUS_ICONS = {
   closed: Ban,
 };
 
-// Priorities that get the "!" marker on the left of the card.
-const FLAGGED_PRIORITIES = ["high", "urgent"];
+// Priorities that get the "!" marker on the left of the card. The API has
+// low / medium / high; priority is empty until staff triage the ticket.
+const FLAGGED_PRIORITIES = ["high"];
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString("en-US", {
@@ -59,7 +61,7 @@ function TicketCard({ ticket, onViewDetails }) {
       </div>
 
       <div className="flex items-start gap-2">
-        {/* "!" marker for high / urgent tickets */}
+        {/* "!" marker for high priority tickets */}
         {flagged && (
           <span
             className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-500 text-sm font-bold text-white"
@@ -77,7 +79,7 @@ function TicketCard({ ticket, onViewDetails }) {
           <p className="line-clamp-2 text-sm text-gray-900">{ticket.descriptionPreview}</p>
           <button
             type="button"
-            onClick={() => onViewDetails?.(ticket)}
+            onClick={() => onViewDetails(ticket)}
             className="mt-2 rounded bg-white px-2 py-1 text-xs text-gray-900 transition hover:bg-gray-50"
           >
             View Full Details
@@ -85,7 +87,7 @@ function TicketCard({ ticket, onViewDetails }) {
         </div>
       </div>
 
-      
+      {/* Status icon, cropped by the card edge like the wireframe */}
       {/* <StatusIcon
         aria-hidden="true"
         size={64}
@@ -114,7 +116,7 @@ function LoadingState() {
   );
 }
 
-// Fetch every page (residents only see their own tickets)
+// Fetch every page (residents only see their own tickets) so we can filter locally.
 async function fetchAllTickets() {
   const items = [];
   let page = 1;
@@ -126,7 +128,7 @@ async function fetchAllTickets() {
   }
 }
 
-export default function OngoingConcerns({ onViewDetails }) {
+export default function OngoingConcerns() {
   const toast = useToast();
 
   const [tickets, setTickets] = useState([]);
@@ -134,6 +136,13 @@ export default function OngoingConcerns({ onViewDetails }) {
   const [error, setError] = useState(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState(null); // { id, ticketCode } of the open ticket
+
+  const openDetails = useCallback(
+    (ticket) => setSelected({ id: ticket.id, ticketCode: ticket.ticketCode }),
+    []
+  );
+  const closeDetails = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -192,7 +201,7 @@ export default function OngoingConcerns({ onViewDetails }) {
     <div>
       <div className="space-y-4">
         {visibleTickets.map((ticket) => (
-          <TicketCard key={ticket.id} ticket={ticket} onViewDetails={onViewDetails} />
+          <TicketCard key={ticket.id} ticket={ticket} onViewDetails={openDetails} />
         ))}
       </div>
 
@@ -222,6 +231,14 @@ export default function OngoingConcerns({ onViewDetails }) {
             </button>
           </div>
         </div>
+      )}
+
+      {selected && (
+        <TicketDetailsModal
+          ticketId={selected.id}
+          ticketCode={selected.ticketCode}
+          onClose={closeDetails}
+        />
       )}
     </div>
   );
