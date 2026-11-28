@@ -10,7 +10,7 @@ import {
 
 // VERIFY: set each value to the path declared in App.jsx. They are the only
 // route strings in this file; nothing else needs touching if one is wrong.
-const PATHS = {
+export const PATHS = {
   residentDashboard: "/resident/dashboard",
   residentAnnouncement: "/resident/announcement",
   residentSubmitTicket: "/resident/concern",
@@ -18,6 +18,7 @@ const PATHS = {
   adminDashboard: "/admin/dashboard",
   adminAnnouncement: "/admin/announcement",
   adminResidents: "/admin/list",
+  adminConcerns: "/admin/concerns",
   userAdminList: "/user-admin/list",
   userAdminCreate: "/user-admin/register-staff",
   propertyList: "/properties",
@@ -29,7 +30,7 @@ const PATHS = {
 
 export const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.adminDashboard },
-  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: "#" },
+  { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: PATHS.adminConcerns },
   { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.adminAnnouncement },
   { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
   { id: "property", label: "Property Management", icon: Building2, path: PATHS.propertyList },
