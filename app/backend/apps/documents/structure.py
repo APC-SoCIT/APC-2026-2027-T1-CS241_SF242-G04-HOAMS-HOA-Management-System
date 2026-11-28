@@ -22,6 +22,7 @@ Safeguards:
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -147,13 +148,13 @@ def refine_structure(
         context = ([*context, *window.values()])[-CONTEXT_HEADINGS:]
 
     if not covered:
-        return blocks, report
+        return _harmonize_numbering(blocks), report
     report.method = "typography+ai"
     report.ai_headings = len(selected)
     applied = _apply(blocks, selected, covered)
     # Windows choose which blocks are headings; levels are then settled over the whole document,
     # because a window that only sees its own part drifts (it files "6." under "5.1").
-    return _relevel(applied, client, report, window=level_window), report
+    return _harmonize_numbering(_relevel(applied, client, report, window=level_window)), report
 
 
 # ----------------------------------------------------------------- the model call
@@ -226,6 +227,8 @@ def _apply(blocks: list[Block], selected: dict[int, tuple[int, str]], covered: s
             result.append(block)
             continue
         choice = selected.get(index)
+        if block.text[:1].islower():
+            choice = None  # starts mid-sentence: a continuation of the text before it, never a title
         if choice is None:
             # The model did not pick it. A typography heading it rejected goes back to being text.
             result.append(Block("paragraph", block.text, page=block.page) if block.is_heading else block)
@@ -340,4 +343,77 @@ def _apply_levels(blocks: list[Block], levels: dict[int, int]) -> list[Block]:
         level = min(levels.get(number, block.level), previous + 1)
         previous = level
         result.append(Block("heading", block.text, level=level, page=block.page))
+    return result
+
+
+# ----------------------------------------------------------------- numbering, deterministic
+
+DECIMAL_RE = re.compile(r"^(\d{1,2}(?:\.\d{1,2})+)\.?\s")  # "6.1 ", "9.2.1 "
+ARABIC_RE = re.compile(r"^(\d{1,2})[.)]\s")  # "6. "
+ROMAN_RE = re.compile(r"^([IVX]{1,4})(?:[.)]\s|\s)")  # "IV. ", "II "
+LETTER_RE = re.compile(r"^([A-HJ-UWYZ])[.)]\s")  # "B. "; I, V and X are read as roman numerals
+ROMAN_DIGITS = {"I": 1, "V": 5, "X": 10}
+
+
+def _enumerator(text: str) -> tuple[str, int | str] | None:
+    """The kind and value of a heading's own number or letter: ("arabic", 6), ("roman", 4), ("letter", 2), ("decimal", "6.1")."""
+    if match := DECIMAL_RE.match(text):
+        return "decimal", match.group(1)
+    if match := ARABIC_RE.match(text):
+        return "arabic", int(match.group(1))
+    if match := ROMAN_RE.match(text):
+        values = [ROMAN_DIGITS[char] for char in match.group(1)]
+        return "roman", sum(-v if i + 1 < len(values) and values[i + 1] > v else v for i, v in enumerate(values))
+    if match := LETTER_RE.match(text):
+        return "letter", ord(match.group(1)) - 64
+    return None
+
+
+def _harmonize_numbering(blocks: list[Block]) -> list[Block]:
+    """Make heading levels agree with the headings' own numbering, then forbid skipped levels.
+
+    The model sees only part of a document at a time and is not always consistent, so this settles
+    what the numbers already say:
+
+    * "6.1", "6.2" and "6.3" are children of "6." and share one level. A deeper number such as
+      "9.2.1" sits one level per extra part below its nearest numbered ancestor.
+    * "B." has the same level as "A.", "II" as "I", "7." as "6.", as long as the earlier
+      heading's section has not been closed by a shallower heading in between.
+    * A heading never sits more than one level below the heading before it.
+    """
+    positions = [index for index, block in enumerate(blocks) if block.is_heading]
+    if not positions:
+        return blocks
+    levels = [blocks[index].level for index in positions]
+    enums = [_enumerator(blocks[index].text) for index in positions]
+
+    seen: dict[str, int] = {}  # numbering such as "6" or "6.1" -> level of the latest heading carrying it
+    for n, enum in enumerate(enums):
+        if enum is None:
+            continue
+        kind, value = enum
+        if kind == "decimal":
+            parts = value.split(".")
+            for cut in range(len(parts) - 1, 0, -1):
+                ancestor = ".".join(parts[:cut])
+                if ancestor in seen:
+                    levels[n] = min(MAX_LEVEL, seen[ancestor] + len(parts) - cut)
+                    break
+            seen[value] = levels[n]
+            continue
+        if value > 1:
+            for j in range(n - 1, -1, -1):
+                if enums[j] == (kind, value - 1):
+                    if min(levels[j:n]) >= levels[j]:  # the earlier sibling's section is still open
+                        levels[n] = levels[j]
+                    break
+        if kind == "arabic":
+            seen[str(value)] = levels[n]
+
+    result = list(blocks)
+    previous = 0
+    for n, index in enumerate(positions):
+        level = min(levels[n], previous + 1)
+        previous = level
+        result[index] = Block("heading", blocks[index].text, level=level, page=blocks[index].page)
     return result

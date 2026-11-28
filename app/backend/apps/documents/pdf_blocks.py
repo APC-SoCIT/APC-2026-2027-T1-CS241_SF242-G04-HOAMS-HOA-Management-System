@@ -278,6 +278,7 @@ def _breaks_paragraph(prev: _Line, line: _Line, geometry, body: float) -> bool:
 
 def _segment(lines: list[_Line], body: float, geometry, stats: PdfStats) -> list[dict]:
     """Walk the lines in reading order and group them into heading and paragraph items."""
+    
     styles = [_heading_style(line, body) for line in lines]
     stats.heading_style_lines = sum(1 for style in styles if style)
     usable = stats.heading_style_lines <= MAX_HEADING_SHARE * max(1, len(lines))
@@ -315,6 +316,7 @@ def _join_wrapped_titles(items: list[dict], geometry) -> list[dict]:
     short and its tail becomes a second heading. The title continues only if its line ran to the
     right margin and did not end a sentence, and the next line starts with bold words.
     """
+
     for index in range(len(items) - 1):
         head, para = items[index], items[index + 1]
         while head["kind"] == "heading" and head["style"][1] and para["kind"] == "para" and para["lines"]:
@@ -341,6 +343,7 @@ def _join_wrapped_titles(items: list[dict], geometry) -> list[dict]:
 
 def _merge_label_titles(blocks: list[Block]) -> list[Block]:
     """Join a label-only heading ("ARTICLE II") with the short title line after it ("MEMBERSHIP")."""
+
     result: list[Block] = []
     skip = False
     for index, block in enumerate(blocks):
@@ -365,6 +368,7 @@ def _is_title_line(text: str) -> bool:
 
 def _split_run_in_titles(items: list[dict], body: float) -> list[dict]:
     """A paragraph that opens with a bold title ("19. GENERATOR SETS In order to...") becomes a heading plus text."""
+
     result: list[dict] = []
     for item in items:
         if item["kind"] != "para":
@@ -376,8 +380,17 @@ def _split_run_in_titles(items: list[dict], body: float) -> list[dict]:
             title = " ".join(word for word, _ in first.words[:prefix])
             rest = " ".join(word for word, _ in first.words[prefix:])
             if (prefix >= 2 or len(title) >= 8) and len(title) <= MAX_HEADING_CHARS:
+                lines = list(item["lines"])
+                for position in range(1, min(3, len(lines))):
+                    following = lines[position]
+                    extra = following.bold_prefix
+                    if title.endswith(SENTENCE_END) or not extra or following.page != first.page:
+                        break
+                    title += " " + " ".join(word for word, _ in following.words[:extra])
+                    lines[position] = replace(following, words=following.words[extra:])
+                lines = [line for line in lines if line.words]
                 result.append({"kind": "heading", "style": (body, True, False), "text": title, "lines": [first]})
-                result.append({"kind": "para", "first_text": rest, "lines": item["lines"]})
+                result.append({"kind": "para", "first_text": rest, "lines": lines})
                 continue
         result.append(item)
     return result
