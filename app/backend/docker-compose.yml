@@ -54,11 +54,7 @@ services:
         /usr/bin/rc ls local/$$RUSTFS_BUCKET_NAME >/dev/null 2>&1 || /usr/bin/rc mb local/$$RUSTFS_BUCKET_NAME
 
   inngest:
-    # Inngest Dev Server: the local stand-in for Inngest Cloud. Django sends the announcement
-    # email events to it on localhost:8288; it queues and batches them, then calls back into
-    # the Django app, which runs on the host, at /api/inngest to run the functions.
-    # Dashboard (events, runs, retries): http://localhost:8288
-    #
+    # Inngest Dev Server: the local stand-in for Inngest Cloud.
     # Needs, in the app's env: INNGEST_DEV=1 and ALLOWED_HOSTS containing host.docker.internal.
     # And the app listening on all interfaces: python manage.py runserver 0.0.0.0:8000
     image: inngest/inngest:latest
@@ -72,7 +68,6 @@ services:
     ports:
       - "8288:8288"
     extra_hosts:
-      # Makes host.docker.internal work on Linux too (Docker Desktop already has it).
       - "host.docker.internal:host-gateway"
 
 volumes:
