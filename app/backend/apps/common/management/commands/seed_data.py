@@ -7,6 +7,8 @@ Usage:
     python manage.py seed_data --seed 42            # reproducible output
     python manage.py seed_data --share-image        # upload the ID image once, reuse the key
     python manage.py seed_data --alias-emails       # every address is a +alias of USER_ADMIN_EMAIL
+    python manage.py seed_data --clear              # wipe the seeded tables first (asks to confirm)
+    python manage.py seed_data --clear --no-input   # ...without the prompt
 
 What it creates
 ---------------
@@ -36,6 +38,13 @@ USER_ADMIN_EMAIL (read from .env), so all mail lands in that one inbox:
 where <role> is staff, board, resident or pending. Any +tag already on
 USER_ADMIN_EMAIL is dropped first. The mail provider must support plus
 addressing (Gmail, Outlook and most others do).
+
+--clear
+-------
+Before seeding, deletes every row in the tables this command fills.
+User Administrators and superusers are kept so you can still log in. The clear and
+the new seed run in one transaction, so a failed seed leaves the old data in place.
+Old ID image files are removed from storage only after the whole run succeeds.
 """
 
 import re
@@ -50,7 +59,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from decouple import config
@@ -145,6 +154,18 @@ class Command(BaseCommand):
                  "(<admin local>+<first>.<last>_<role>@<admin domain>) so real emails "
                  "all reach the admin's inbox.",
         )
+        parser.add_argument(
+            "--clear",
+            action="store_true",
+            help="Delete all rows in the seeded tables (applications, residents, properties, "
+                 "streets, users except User Administrators/superusers) before seeding.",
+        )
+        parser.add_argument(
+            "--no-input", "--noinput",
+            action="store_false",
+            dest="interactive",
+            help="Don't ask for confirmation before --clear.",
+        )
 
     # ------------------------------------------------------------------ entry
 
@@ -178,15 +199,30 @@ class Command(BaseCommand):
             raise CommandError("--password does not satisfy the password policy: " + " ".join(exc.messages))
         self.password_hash = make_password(password)  # hashed once, reused everywhere
 
-        self._refuse_if_already_seeded(admin_email_parts)
+        clear = options["clear"]
+        if clear:
+            if options["interactive"] and not self._confirm_clear():
+                raise CommandError("Cancelled; nothing was changed.")
+        else:
+            self._refuse_if_already_seeded(admin_email_parts)
         self.storage = get_file_storage()
 
+        cleared, old_image_keys = {}, set()
         try:
             with transaction.atomic():
+                if clear:
+                    cleared, old_image_keys = self._clear()
                 summary = self._seed()
         except Exception:
             self._discard_uploads()
             raise
+
+        if cleared:
+            self.stdout.write(self.style.WARNING("Cleared existing data:"))
+            for label, count in cleared.items():
+                self.stdout.write(f"  {label}: {count}")
+            # Only now that the new data is committed: drop the old rows' ID images.
+            self._delete_files(old_image_keys - set(self.uploaded))
 
         self.stdout.write(self.style.SUCCESS("Seeding complete."))
         for label, count in summary.items():
@@ -228,6 +264,15 @@ class Command(BaseCommand):
         local, domain = email.rsplit("@", 1)
         return local.split("+", 1)[0], domain.lower()
 
+    def _confirm_clear(self):
+        db = connection.settings_dict
+        self.stdout.write(self.style.WARNING(
+            f"--clear will DELETE all registration applications, residents, properties, streets "
+            f"and users (except User Administrators/superusers) in database "
+            f"'{db.get('NAME')}' on {db.get('HOST') or 'localhost'}."
+        ))
+        return input("Type 'yes' to continue: ").strip().lower() == "yes"
+
     def _refuse_if_already_seeded(self, admin_email_parts):
         # Checks both address styles, whichever this run uses, so a plain run after
         # an aliased one (or the reverse) still doesn't duplicate everything.
@@ -243,6 +288,32 @@ class Command(BaseCommand):
                 "or +aliases of USER_ADMIN_EMAIL). "
                 "Remove it first so the run doesn't create duplicates."
             )
+
+    # ---------------------------------------------------------------- clear
+
+    def _clear(self):
+        """Delete the seeded tables' rows (keeping admins). Returns (counts, ID image keys to delete later)."""
+        image_keys = set()
+        for model in (RegistrationApplication, Resident):
+            image_keys.update(k for k in model.objects.values_list("id_document", flat=True) if k)
+
+        kept_users = Q(role_assignments__role=UserRole.USER_ADMINISTRATOR) | Q(is_superuser=True)
+        users = User.objects.exclude(pk__in=User.objects.filter(kept_users).values("pk"))
+
+        # Order matters: Property -> Street is PROTECT, so properties go before streets.
+        counts = {
+            "Registration applications": RegistrationApplication.objects.all().delete()[0],
+            "Residents": Resident.objects.all().delete()[0],
+            "Properties": Property.objects.all().delete()[0],
+            "Streets": Street.objects.all().delete()[0],
+        }
+        user_count = users.count()
+        users.delete()  # cascades to role assignments, auth tokens, announcement views
+        counts["Users (admins kept)"] = user_count
+
+        # Admins' unique emails are still taken; make sure the new seed can't collide with them.
+        self.used_emails.update(e.lower() for e in User.objects.values_list("email", flat=True))
+        return counts, image_keys
 
     # ----------------------------------------------------------------- main
 
@@ -510,8 +581,11 @@ class Command(BaseCommand):
 
     def _discard_uploads(self):
         """The DB transaction rolled back, so don't leave orphaned files in the bucket."""
-        for key in self.uploaded:
+        self._delete_files(self.uploaded)
+
+    def _delete_files(self, keys):
+        for key in keys:
             try:
                 self.storage.delete(key)
             except Exception as exc:  # best effort
-                self.stderr.write(f"Could not delete uploaded file {key}: {exc}")
+                self.stderr.write(f"Could not delete stored file {key}: {exc}")
