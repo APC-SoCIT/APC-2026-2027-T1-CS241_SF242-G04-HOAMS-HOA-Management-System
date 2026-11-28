@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Plus, ChevronDown, Trash2, X } from "lucide-react";
+import { Search, Plus} from "lucide-react";
 
 import Sidebar from "#layouts/sidebar";
 import DashboardHeader from "#layouts/dashboard-header";
@@ -11,6 +11,7 @@ import {
   PropertiesTable,
   PropertyFormModal,
   EditPropertyModal,
+  DeletePropertyModal,
   usePropertiesAdmin,
 } from "#features/properties";
 
@@ -18,60 +19,6 @@ import { ADMIN_NAV } from "#features/dashboard";
 import Pagination from "#components/ui/pagination";
 import { usePageTitle } from "#hooks/use-page-title";
 import { useAuth } from "#contexts/AuthContext";
-
-function DeletePropertyModal({
-  property,
-  onClose,
-  onConfirm,
-  isSubmitting,
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl"
-      >
-        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-500">
-          <Trash2 size={19} />
-        </div>
-
-        <h2 className="text-lg font-bold text-[#1A1A2E]">
-          Delete Property?
-        </h2>
-
-        <p className="mt-2 text-xs leading-relaxed text-gray-500">
-          Are you sure you want to delete{" "}
-          <span className="font-semibold text-[#1A1A2E]">
-            {property.address}
-          </span>
-          ? This action cannot be undone.
-        </p>
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="rounded-full bg-gray-100 px-5 py-2.5 text-xs font-semibold text-gray-600 hover:bg-gray-200"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isSubmitting}
-            className="rounded-full bg-red-500 px-5 py-2.5 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-50"
-          >
-            {isSubmitting ? "Deleting..." : "Delete"}
-          </button>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
 
 function PropertiesPanel() {
   const {
@@ -150,7 +97,7 @@ function PropertiesPanel() {
           </div>
 
           {/* ERROR MESSAGE */}
-          {errorMessage && (
+          {errorMessage && !deletingProperty && (
             <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-600">
               {errorMessage}
             </div>
@@ -206,16 +153,15 @@ function PropertiesPanel() {
       )}
 
       {/* DELETE PROPERTY MODAL */}
-      <AnimatePresence>
-        {deletingProperty && (
-          <DeletePropertyModal
-            property={deletingProperty}
-            onClose={() => setDeletingProperty(null)}
-            onConfirm={() => removeProperty(deletingProperty.id)}
-            isSubmitting={isDeleting}
-          />
-        )}
-      </AnimatePresence>
+      {deletingProperty && (
+        <DeletePropertyModal
+          property={deletingProperty}
+          onClose={() => setDeletingProperty(null)}
+          onConfirm={() => removeProperty(deletingProperty.id)}
+          isSubmitting={isDeleting}
+          errorMessage={errorMessage}
+        />
+      )}
     </div>
   );
 }
