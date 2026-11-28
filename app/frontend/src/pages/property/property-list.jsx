@@ -10,6 +10,7 @@ import DashboardShell from "#layouts/dashboard-shell";
 import {
   PropertiesTable,
   PropertyFormModal,
+  EditPropertyModal,
   usePropertiesAdmin,
 } from "#features/properties";
 
@@ -196,7 +197,7 @@ function PropertiesPanel() {
 
       {/* EDIT PROPERTY MODAL */}
       {editingProperty && (
-        <PropertyFormModal
+        <EditPropertyModal
           property={editingProperty}
           onClose={() => setEditingProperty(null)}
           onSave={saveProperty}
