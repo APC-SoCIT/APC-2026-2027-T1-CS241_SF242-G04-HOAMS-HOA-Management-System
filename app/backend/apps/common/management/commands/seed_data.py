@@ -6,6 +6,7 @@ Usage:
     python manage.py seed_data --id-image /path/to/sample_id.jpg
     python manage.py seed_data --seed 42            # reproducible output
     python manage.py seed_data --share-image        # upload the ID image once, reuse the key
+    python manage.py seed_data --alias-emails       # every address is a +alias of USER_ADMIN_EMAIL
 
 What it creates
 ---------------
@@ -23,6 +24,18 @@ Pending applicants get distinct, still-unowned units.
 
 All seeded accounts share one password (printed at the end; --password to change
 it). It is hashed once, so seeding 100 users doesn't spend minutes in PBKDF2.
+
+--alias-emails (for testing real email delivery, e.g. announcement notifications)
+----------------------------------------------------------------------------------
+Instead of the fake domains above, every seeded address becomes a plus-address of
+USER_ADMIN_EMAIL (read from .env), so all mail lands in that one inbox:
+
+    <admin local>+<first>.<last>_<role>@<admin domain>
+    e.g. admin+juan.delacruz_staff@gmail.com
+
+where <role> is staff, board, resident or pending. Any +tag already on
+USER_ADMIN_EMAIL is dropped first. The mail provider must support plus
+addressing (Gmail, Outlook and most others do).
 """
 
 import re
@@ -40,10 +53,11 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from decouple import config
 from faker import Faker
 
 from apps.common.storage import get_file_storage, id_document_upload_to
-from apps.common.validators import validate_person_name
+from apps.common.validators import validate_email_address, validate_person_name
 from apps.properties.models import OccupancyStatus, Property, Street
 from apps.registrations.models import ApplicationStatus, RegistrationApplication
 from apps.residents.models import Resident
@@ -67,6 +81,12 @@ PENDING_COUNT = 20
 STAFF_DOMAIN = "staff.mva.com"
 RESIDENT_DOMAIN = "resident.com"
 PENDING_DOMAIN = "pending.com"
+
+# Role tags used in --alias-emails addresses: <admin local>+<name>_<role>@<admin domain>
+ROLE_TAG_STAFF = "staff"
+ROLE_TAG_BOARD = "board"
+ROLE_TAG_RESIDENT = "resident"
+ROLE_TAG_PENDING = "pending"
 
 # Chance that an optional field is filled in (a clear majority).
 PROB_MIDDLE_INITIAL = 0.90
@@ -118,6 +138,13 @@ class Command(BaseCommand):
             help="Upload the ID image once and point every row at that one object "
                  "(faster, less storage) instead of uploading one copy per application.",
         )
+        parser.add_argument(
+            "--alias-emails",
+            action="store_true",
+            help="Use plus-aliases of USER_ADMIN_EMAIL for every seeded address "
+                 "(<admin local>+<first>.<last>_<role>@<admin domain>) so real emails "
+                 "all reach the admin's inbox.",
+        )
 
     # ------------------------------------------------------------------ entry
 
@@ -133,6 +160,15 @@ class Command(BaseCommand):
         self.shared_image_key = None
         self.share_image = options["share_image"]
 
+        # (local, domain) of USER_ADMIN_EMAIL, or None if it's unset/invalid.
+        admin_email_parts = self._admin_email_parts()
+        if options["alias_emails"] and admin_email_parts is None:
+            raise CommandError(
+                "--alias-emails needs a valid USER_ADMIN_EMAIL in your .env "
+                "(see .env.example)."
+            )
+        self.alias_base = admin_email_parts if options["alias_emails"] else None
+
         self.image_filename, self.image_bytes = self._load_image(Path(options["id_image"]).expanduser())
 
         password = options["password"]
@@ -142,7 +178,7 @@ class Command(BaseCommand):
             raise CommandError("--password does not satisfy the password policy: " + " ".join(exc.messages))
         self.password_hash = make_password(password)  # hashed once, reused everywhere
 
-        self._refuse_if_already_seeded()
+        self._refuse_if_already_seeded(admin_email_parts)
         self.storage = get_file_storage()
 
         try:
@@ -156,6 +192,12 @@ class Command(BaseCommand):
         for label, count in summary.items():
             self.stdout.write(f"  {label}: {count}")
         self.stdout.write(f"  ID image objects uploaded: {len(self.uploaded)}")
+        if self.alias_base:
+            local, domain = self.alias_base
+            self.stdout.write(
+                f"Emails are aliases of {local}@{domain}: "
+                f"{local}+<first>.<last>_<role>@{domain}"
+            )
         self.stdout.write(f"All seeded accounts use the password: {password}")
 
     # --------------------------------------------------------------- guards
@@ -173,13 +215,32 @@ class Command(BaseCommand):
             raise CommandError("The ID image must be 5 MB or smaller.")
         return path.name, data
 
-    def _refuse_if_already_seeded(self):
+    @staticmethod
+    def _admin_email_parts():
+        """Split USER_ADMIN_EMAIL into (local, domain), dropping any existing +tag."""
+        email = (config("USER_ADMIN_EMAIL", default="") or "").strip()
+        if not email:
+            return None
+        try:
+            validate_email_address(email)
+        except ValidationError:
+            return None
+        local, domain = email.rsplit("@", 1)
+        return local.split("+", 1)[0], domain.lower()
+
+    def _refuse_if_already_seeded(self, admin_email_parts):
+        # Checks both address styles, whichever this run uses, so a plain run after
+        # an aliased one (or the reverse) still doesn't duplicate everything.
         q = Q()
         for domain in (STAFF_DOMAIN, RESIDENT_DOMAIN, PENDING_DOMAIN):
             q |= Q(email__iendswith=f"@{domain}")
+        if admin_email_parts:
+            local, domain = admin_email_parts
+            q |= Q(email__istartswith=f"{local}+", email__iendswith=f"@{domain}")
         if User.objects.filter(q).exists() or RegistrationApplication.objects.filter(q).exists():
             raise CommandError(
-                "Seed data already exists (accounts or applications on the seed email domains). "
+                "Seed data already exists (accounts or applications on the seed email domains, "
+                "or +aliases of USER_ADMIN_EMAIL). "
                 "Remove it first so the run doesn't create duplicates."
             )
 
@@ -238,7 +299,7 @@ class Command(BaseCommand):
         for _ in range(STAFF_COUNT):
             person = self._person()
             users.append(User(
-                email=self._email(STAFF_DOMAIN, person),
+                email=self._email(STAFF_DOMAIN, person, ROLE_TAG_STAFF),
                 password=self.password_hash,
                 **person,
             ))
@@ -258,8 +319,9 @@ class Command(BaseCommand):
         board_indexes = set(self.rng.sample(range(total), BOARD_MEMBER_COUNT))
 
         persons, applications, submitted, reviewed, image_keys = [], [], [], [], []
-        for unit in units:
+        for index, unit in enumerate(units):
             person = self._person()
+            role_tag = ROLE_TAG_BOARD if index in board_indexes else ROLE_TAG_RESIDENT
             submitted_at = self._days_ago(30, 360)
             reviewed_at = submitted_at + timedelta(hours=self.rng.uniform(2, 96))
             image_key = self._store_id_image()
@@ -270,7 +332,7 @@ class Command(BaseCommand):
             image_keys.append(image_key)
             applications.append(RegistrationApplication(
                 reference_no=self._reference_no(submitted_at),
-                email=self._email(RESIDENT_DOMAIN, person),
+                email=self._email(RESIDENT_DOMAIN, person, role_tag),
                 # Same as approve_application: the hash moves to the user, the
                 # application keeps an unusable password.
                 password=make_password(None),
@@ -333,7 +395,7 @@ class Command(BaseCommand):
             submitted.append(submitted_at)
             applications.append(RegistrationApplication(
                 reference_no=self._reference_no(submitted_at),
-                email=self._email(PENDING_DOMAIN, person),
+                email=self._email(PENDING_DOMAIN, person, ROLE_TAG_PENDING),
                 password=self.password_hash,  # the password the applicant chose
                 unit=unit,
                 id_document=self._store_id_image(),
@@ -395,8 +457,10 @@ class Command(BaseCommand):
         ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
         return re.sub(r"[^a-z0-9]", "", ascii_text.lower())
 
-    def _email(self, domain, person):
+    def _email(self, domain, person, role_tag):
         first, last = self._slug(person["first_name"]), self._slug(person["last_name"])
+        if self.alias_base:
+            return self._alias_email(first, last, role_tag)
         patterns = [
             lambda: f"{first}.{last}",
             lambda: f"{first}{last}",
@@ -411,6 +475,18 @@ class Command(BaseCommand):
         while email in self.used_emails:
             email = f"{local}{self.rng.randint(1, 9999)}@{domain}"
         self.used_emails.add(email)
+        return email
+
+    def _alias_email(self, first, last, role_tag):
+        """<admin local>+<first>.<last>_<role>@<admin domain>; a number is added to the name on a clash."""
+        local, domain = self.alias_base
+        name = ".".join(part for part in (first, last) if part) or "user"
+        email = f"{local}+{name}_{role_tag}@{domain}"
+        n = 2
+        while email.lower() in self.used_emails:
+            email = f"{local}+{name}{n}_{role_tag}@{domain}"
+            n += 1
+        self.used_emails.add(email.lower())
         return email
 
     def _reference_no(self, submitted_at):
