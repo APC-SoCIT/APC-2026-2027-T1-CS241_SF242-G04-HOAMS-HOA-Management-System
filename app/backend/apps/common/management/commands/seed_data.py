@@ -6,7 +6,7 @@ Usage:
     python manage.py seed_data --id-image /path/to/sample_id.jpg
     python manage.py seed_data --seed 42            # reproducible output
     python manage.py seed_data --share-image        # upload the ID image once, reuse the key
-    python manage.py seed_data --alias-emails       # every address is a +alias of USER_ADMIN_EMAIL
+    python manage.py seed_data --alias-emails you@gmail.com   # every address is a +alias of you@gmail.com
     python manage.py seed_data --clear              # wipe the seeded tables first (asks to confirm)
     python manage.py seed_data --clear --no-input   # ...without the prompt
 
@@ -30,13 +30,13 @@ it). It is hashed once, so seeding 100 users doesn't spend minutes in PBKDF2.
 --alias-emails (for testing real email delivery, e.g. announcement notifications)
 ----------------------------------------------------------------------------------
 Instead of the fake domains above, every seeded address becomes a plus-address of
-USER_ADMIN_EMAIL (read from .env), so all mail lands in that one inbox:
+the email you pass, so all mail lands in that one inbox:
 
-    <admin local>+<first>.<last>_<role>@<admin domain>
-    e.g. admin+juan.delacruz_staff@gmail.com
+    <local>+<first>.<last>_<role>@<domain>
+    e.g. --alias-emails you@gmail.com  ->  you+juan.delacruz_staff@gmail.com
 
-where <role> is staff, board, resident or pending. Any +tag already on
-USER_ADMIN_EMAIL is dropped first. The mail provider must support plus
+where <role> is staff, board, resident or pending. Any +tag already on the
+given email is dropped first. The mail provider must support plus
 addressing (Gmail, Outlook and most others do).
 
 --clear
@@ -62,7 +62,6 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
-from decouple import config
 from faker import Faker
 
 from apps.common.storage import get_file_storage, id_document_upload_to
@@ -96,7 +95,7 @@ STAFF_DOMAIN = "staff.mva.com"
 RESIDENT_DOMAIN = "resident.com"
 PENDING_DOMAIN = "pending.com"
 
-# Role tags used in --alias-emails addresses: <admin local>+<name>_<role>@<admin domain>
+# Role tags used in --alias-emails addresses: <local>+<name>_<role>@<domain>
 ROLE_TAG_STAFF = "staff"
 ROLE_TAG_BOARD = "board"
 ROLE_TAG_RESIDENT = "resident"
@@ -154,10 +153,11 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--alias-emails",
-            action="store_true",
-            help="Use plus-aliases of USER_ADMIN_EMAIL for every seeded address "
-                 "(<admin local>+<first>.<last>_<role>@<admin domain>) so real emails "
-                 "all reach the admin's inbox.",
+            metavar="EMAIL",
+            default=None,
+            help="Use plus-aliases of EMAIL for every seeded address "
+                 "(<local>+<first>.<last>_<role>@<domain>) so real emails "
+                 "all reach that one inbox.",
         )
         parser.add_argument(
             "--clear",
@@ -193,14 +193,12 @@ class Command(BaseCommand):
         self.shared_image_key = None
         self.share_image = options["share_image"]
 
-        # (local, domain) of USER_ADMIN_EMAIL, or None if it's unset/invalid.
-        admin_email_parts = self._admin_email_parts()
-        if options["alias_emails"] and admin_email_parts is None:
-            raise CommandError(
-                "--alias-emails needs a valid USER_ADMIN_EMAIL in your .env "
-                "(see .env.example)."
-            )
-        self.alias_base = admin_email_parts if options["alias_emails"] else None
+        # (local, domain) of the --alias-emails address, or None when not aliasing.
+        self.alias_base = (
+            self._alias_parts(options["alias_emails"])
+            if options["alias_emails"] is not None
+            else None
+        )
 
         self.image_filename, self.image_bytes = self._load_image(Path(options["id_image"]).expanduser())
 
@@ -216,7 +214,7 @@ class Command(BaseCommand):
             if options["interactive"] and not self._confirm_clear():
                 raise CommandError("Cancelled; nothing was changed.")
         else:
-            self._refuse_if_already_seeded(admin_email_parts)
+            self._refuse_if_already_seeded()
         self.storage = get_file_storage()
 
         cleared, old_image_keys = {}, set()
@@ -264,15 +262,13 @@ class Command(BaseCommand):
         return path.name, data
 
     @staticmethod
-    def _admin_email_parts():
-        """Split USER_ADMIN_EMAIL into (local, domain), dropping any existing +tag."""
-        email = (config("USER_ADMIN_EMAIL", default="") or "").strip()
-        if not email:
-            return None
+    def _alias_parts(email):
+        """Split the --alias-emails address into (local, domain), dropping any existing +tag."""
+        email = (email or "").strip()
         try:
             validate_email_address(email)
         except ValidationError:
-            return None
+            raise CommandError(f"--alias-emails needs a valid email address, got {email!r}.")
         local, domain = email.rsplit("@", 1)
         return local.split("+", 1)[0], domain.lower()
 
@@ -285,19 +281,20 @@ class Command(BaseCommand):
         ))
         return input("Type 'yes' to continue: ").strip().lower() == "yes"
 
-    def _refuse_if_already_seeded(self, admin_email_parts):
-        # Checks both address styles, whichever this run uses, so a plain run after
-        # an aliased one (or the reverse) still doesn't duplicate everything.
+    def _refuse_if_already_seeded(self):
+        # Always checks the fake domains; when aliasing, also checks +aliases of the
+        # given email. (Aliases of a *different* email from an earlier run aren't
+        # detected; use --clear to start fresh.)
         q = Q()
         for domain in (STAFF_DOMAIN, RESIDENT_DOMAIN, PENDING_DOMAIN):
             q |= Q(email__iendswith=f"@{domain}")
-        if admin_email_parts:
-            local, domain = admin_email_parts
+        if self.alias_base:
+            local, domain = self.alias_base
             q |= Q(email__istartswith=f"{local}+", email__iendswith=f"@{domain}")
         if User.objects.filter(q).exists() or RegistrationApplication.objects.filter(q).exists():
             raise CommandError(
                 "Seed data already exists (accounts or applications on the seed email domains, "
-                "or +aliases of USER_ADMIN_EMAIL). "
+                "or +aliases of the --alias-emails address). "
                 "Remove it first so the run doesn't create duplicates."
             )
 
