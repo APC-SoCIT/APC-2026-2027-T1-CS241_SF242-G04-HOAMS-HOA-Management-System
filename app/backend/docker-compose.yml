@@ -65,6 +65,7 @@ services:
       - dev
       - -u
       - ${INNGEST_SERVE_URL:-http://host.docker.internal:8000/api/inngest}
+      - --no-poll
     ports:
       - "8288:8288"
     extra_hosts:
