@@ -11,20 +11,56 @@ export const NAV_LINKS = [
   { href: "#contact", label: "Contact Us" },
 ];
 
-export const ABOUT_CARDS = [
-  {
-    title: "Our Story",
-    text: "Learn more about the community and the people who make Magallanes Village a place to call home.",
+export const ABOUT_CONTENT = {
+  eyebrow: "About the Community",
+  heading: "Get to Know Magallanes Village",
+  intro:
+    "Magallanes Village is a 50-hectare premier residential community governed by an elected seven-member Board of Governors and supported by a dedicated 29-person regular staff across administration, maintenance, and sanitation.",
+  details: [
+    "Every lot owner automatically becomes a member of the Magallanes Village Association, upholding shared regulations for sanitation, security, and general welfare.",
+    "Protected by a strict Deed of Restrictions, properties are reserved exclusively for residential use—prohibiting commercial activity inside the village to preserve its peaceful, neighborhood character.",
+    "Home to a diverse, distinguished community—including public officials and a 25% expatriate population from the US, Nigeria, Israel, Iran, Taiwan, China, and South Korea.",
+  ],
+  highlights: [
+    { value: "50 ha", label: "Total Land Area" },
+    { value: "824", label: "Residential Lots" },
+    { value: "25%", label: "Expatriate Residents" },
+    { value: "7", label: "Elected Governors" },
+  ],
+  visionMission: {
+    title: "Our Vision & Mission",
+    vision: {
+      label: "Vision Statement",
+      text: "To be a premier, secure, and sustainable residential community that upholds property values, fosters a harmonious quality of life, and sets the standard for progressive neighborhood governance.",
+    },
+    mission: {
+      label: "Mission Statement",
+      lead: "The Magallanes Village Association is committed to:",
+      pillars: [
+        {
+          title: "Community Safety & Security",
+          text: "Ensuring a safe, peaceful, and well-guarded environment for all residents and guests through robust access control and proactive security protocols.",
+        },
+        {
+          title: "Infrastructure & Estate Preservation",
+          text: "Maintaining and upgrading village roads, drainage, utilities, and sports facilities to protect property values and enhance living standards.",
+        },
+        {
+          title: "Responsive & Transparent Governance",
+          text: "Delivering efficient administrative services, sound fiscal management, and open communication to serve the needs of the community.",
+        },
+        {
+          title: "Environmental Responsibility & Order",
+          text: "Promoting clean, green, and sustainable community practices while enforcing fair village rules and zoning guidelines.",
+        },
+        {
+          title: "Community Inclusivity & Harmony",
+          text: "Fostering a united, respectful, and vibrant neighborhood environment through community engagement and active resident participation.",
+        },
+      ],
+    },
   },
-  {
-    title: "Our Mission",
-    text: "To support an organized, responsive, and well-managed community through accessible services and information.",
-  },
-  {
-    title: "Our Vision",
-    text: "To build a connected community where residents can stay informed and participate in neighborhood affairs.",
-  },
-];
+};
 
 export const FACILITIES = [
   {

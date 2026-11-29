@@ -15,6 +15,7 @@ export default function Field({
   className = "",
   type = "text",
   disabled = false,
+  required = false,
   placeholder = "",
   error,
 }) {
@@ -35,6 +36,7 @@ export default function Field({
         type={type}
         value={value}
         disabled={disabled}
+        required={required}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         {...fieldErrorProps(errorId, error)}
