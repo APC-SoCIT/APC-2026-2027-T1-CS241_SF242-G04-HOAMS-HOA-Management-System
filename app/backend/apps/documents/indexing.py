@@ -52,6 +52,7 @@ MAX_FILE_BYTES = 50 * 1024 * 1024
 STUCK_AFTER = timedelta(minutes=12)
 BACKOFF_BASE_SECONDS = 30
 MAX_BACKOFF_SECONDS = 900
+STRUCTURE_BUDGET_SHARE = 0.4  # structure detection is optional, embedding is not: keep most of the budget for it
 
 
 class IndexingError(Exception):
@@ -243,7 +244,8 @@ def _index(document: Document, client) -> _Outcome:
     _check_budget(deadline, "reading")
     report = StructureReport()
     if settings.INDEXING_AI_STRUCTURE_ENABLED:
-        blocks, report = refine_structure(blocks, client)
+        structure_deadline = min(deadline, time.monotonic() + STRUCTURE_BUDGET_SHARE * settings.INDEXING_RUN_BUDGET_SECONDS)
+        blocks, report = refine_structure(blocks, client, deadline=structure_deadline)
         _check_budget(deadline, "structure")
     structure_done = time.monotonic()
 

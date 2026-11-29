@@ -39,6 +39,7 @@ MAX_LEVEL = 4
 MAX_TITLE_CHARS = 200
 CONTEXT_HEADINGS = 6  # headings from earlier windows shown to keep levels consistent
 ATTEMPTS = 3  # for temporary errors such as 503 or 429
+MAX_HINTED_WAIT = 60  # seconds; a 429 asking for more, or giving no hint, is a quota that will not recover during this run
 
 SYSTEM = (
     "You analyse the structure of rule documents for a homeowners association: handbooks, bylaws, "
@@ -123,18 +124,30 @@ class StructureReport:
 
 
 def refine_structure(
-    blocks: list[Block], client, *, window_blocks: int = WINDOW_BLOCKS, level_window: int = LEVEL_WINDOW
+    blocks: list[Block],
+    client,
+    *,
+    window_blocks: int = WINDOW_BLOCKS,
+    level_window: int = LEVEL_WINDOW,
+    deadline: float | None = None,
 ) -> tuple[list[Block], StructureReport]:
+    """`deadline` is a time.monotonic() value. Past it, the rest of the document keeps its typography headings."""
     report = StructureReport()
     selected: dict[int, tuple[int, str]] = {}  # block id -> (level, title)
     covered: set[int] = set()  # blocks in windows the model answered for
     context: list[tuple[int, str]] = []
 
     for start in range(0, len(blocks), window_blocks):
+        if deadline is not None and time.monotonic() >= deadline:
+            report.warnings.append(
+                f"Structure detection stopped before block {start} to stay within the time budget; "
+                "typography headings kept after it."
+            )
+            break
         end = min(start + window_blocks, len(blocks))
         report.windows += 1
         try:
-            answer = _ask(client, blocks, start, end, context)
+            answer = _ask(client, blocks, start, end, context, deadline)
             window = _validate(answer, start, end)
         except (AIError, ValueError) as exc:
             report.windows_failed += 1
@@ -154,30 +167,37 @@ def refine_structure(
     applied = _apply(blocks, selected, covered)
     # Windows choose which blocks are headings; levels are then settled over the whole document,
     # because a window that only sees its own part drifts (it files "6." under "5.1").
-    return _harmonize_numbering(_relevel(applied, client, report, window=level_window)), report
+    return _harmonize_numbering(_relevel(applied, client, report, window=level_window, deadline=deadline)), report
 
 
 # ----------------------------------------------------------------- the model call
 
 
-def _ask(client, blocks: list[Block], start: int, end: int, context: list[tuple[int, str]]) -> str:
+def _ask(
+    client, blocks: list[Block], start: int, end: int, context: list[tuple[int, str]], deadline: float | None = None
+) -> str:
     established = "\n".join(f"- level {level}: {title}" for level, title in context) or "(none yet)"
     lines = [_render(index, blocks[index]) for index in range(start, end)]
     prompt = f"Established headings (earlier in the document):\n{established}\n\nBlocks:\n" + "\n".join(lines)
 
-    return _generate(client, SYSTEM, prompt, SCHEMA)
+    return _generate(client, SYSTEM, prompt, SCHEMA, deadline)
 
 
-def _generate(client, system: str, prompt: str, schema: dict) -> str:
-    """One model call, retrying temporary errors (503, 429) with the service's own wait hint."""
+def _generate(client, system: str, prompt: str, schema: dict, deadline: float | None = None) -> str:
+    """One model call, retrying temporary errors (503, 504, 429), but never into a quota or past the deadline."""
     for attempt in range(1, ATTEMPTS + 1):
         try:
             return client.generate(system=system, prompt=prompt, response_schema=schema).text
         except AIError as exc:
             if not exc.retryable or attempt == ATTEMPTS:
                 raise
-            hinted = getattr(exc, "retry_after", None) or 0  # a 429 says how long to wait
-            time.sleep(max(min(5 * 2 ** (attempt - 1), 30), min(hinted + 1, 120)))
+            hinted = getattr(exc, "retry_after", None) or 0
+            if exc.code == "http_429" and not 0 < hinted <= MAX_HINTED_WAIT:
+                raise
+            wait = max(min(5 * 2 ** (attempt - 1), 30), hinted + 1)
+            if deadline is not None and time.monotonic() + wait >= deadline:
+                raise
+            time.sleep(wait)
     raise AssertionError("unreachable")
 
 
@@ -276,7 +296,9 @@ def _norm(text: str) -> str:
 # ----------------------------------------------------------------- levels, whole document
 
 
-def _relevel(blocks: list[Block], client, report: StructureReport, *, window: int = LEVEL_WINDOW) -> list[Block]:
+def _relevel(
+    blocks: list[Block], client, report: StructureReport, *, window: int = LEVEL_WINDOW, deadline: float | None = None
+) -> list[Block]:
     positions = [index for index, block in enumerate(blocks) if block.is_heading]
     if len(positions) < 3:
         return blocks
@@ -284,9 +306,14 @@ def _relevel(blocks: list[Block], client, report: StructureReport, *, window: in
     levels: dict[int, int] = {}  # heading number (not block index) -> level
     context: list[tuple[int, str]] = []
     for start in range(0, len(positions), window):
+        if deadline is not None and time.monotonic() >= deadline:
+            report.warnings.append("Heading levels were not fully checked: time budget reached; first-pass levels kept.")
+            break
         numbers = range(start, min(start + window, len(positions)))
         try:
-            answer = _generate(client, LEVEL_SYSTEM, _level_prompt(blocks, positions, numbers, context), LEVEL_SCHEMA)
+            answer = _generate(
+                client, LEVEL_SYSTEM, _level_prompt(blocks, positions, numbers, context), LEVEL_SCHEMA, deadline
+            )
             result = _validate_levels(answer, numbers)
         except (AIError, ValueError) as exc:
             code = getattr(exc, "code", "invalid_reply")
