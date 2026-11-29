@@ -65,6 +65,8 @@
 
 ## Running the web application in the future
 
+### Main Steps
+
 1. Open the `app/backend` directory and read `.env.local`. Compare it to your `.env` file and add any new environment variables from `.env.local`.
 2. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
 3. Open a new terminal with `app/backend` as the working directory. Run this command:
@@ -80,14 +82,21 @@
     ```
     Run the backend API
     ```
-    python manage.py runserver
+    python manage.py runserver 0.0.0.0:8000
     ```
 6. Open another new terminal with `app/frontend` as the working directory. Run this command:
     ```
     npm run dev
     ```
 
-## Resetting the database
+### Re-seeding the database
+
+This command clears the database before seeding it again (does not delete user administrator account)
+```
+python manage.py seed_data --clear
+```
+
+## Full database reset
 
 1. Open the `app/backend` directory and read `.env.local`. Compare it to your `.env` file and add any new environment variables from `.env.local`.
 2. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
@@ -128,4 +137,5 @@
 2. The user administrator account will have email `mva.useradmin@admin.com`
 3. All users use `Password123!` for their password, including the user administrator
 4. Login first using the user administrator account and just note down the emails for the different roles to test their accounts
-5. Make sure to `docker compose down` when you're done testing!
+5. Use this command to execute SQL queries directly to the database: `docker exec -it postgres_db psql -U postgres`
+6. Make sure to `docker compose down` when you're done testing!
