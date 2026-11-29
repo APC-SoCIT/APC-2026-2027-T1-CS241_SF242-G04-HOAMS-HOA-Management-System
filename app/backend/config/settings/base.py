@@ -311,7 +311,7 @@ EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
 ANYMAIL = {
     "RESEND_API_KEY": config("RESEND_API_KEY", default=""),
 }
-DEFAULT_FROM_EMAIL = "onboarding@resend.dev"
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="onboarding@resend.dev")
 
 
 # Announcement emails (Inngest + Resend) ---------------------------------------------
