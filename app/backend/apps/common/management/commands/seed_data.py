@@ -82,10 +82,15 @@ DEFAULT_ID_IMAGE_PATH = Path(__file__).resolve().parent / "seed_assets" / "sampl
 DEFAULT_PASSWORD = "Password123!"
 
 PROPERTY_COUNT = 200
+
 STAFF_COUNT = 20
 BOARD_MEMBER_COUNT = 20
-REGULAR_RESIDENT_COUNT = 60
+RESIDENT_COUNT = 60
 PENDING_COUNT = 20
+
+REDUCED_STAFF_COUNT = 5
+REDUCED_BOARD_MEMBER_COUNT = 5
+REDUCED_RESIDENT_COUNT = 10
 
 STAFF_DOMAIN = "staff.mva.com"
 RESIDENT_DOMAIN = "resident.com"
@@ -170,6 +175,13 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------ entry
 
     def handle(self, *args, **options):
+        global STAFF_COUNT, BOARD_MEMBER_COUNT, RESIDENT_COUNT
+
+        if options["alias_emails"]:
+            STAFF_COUNT = REDUCED_STAFF_COUNT
+            BOARD_MEMBER_COUNT = REDUCED_BOARD_MEMBER_COUNT
+            RESIDENT_COUNT = REDUCED_RESIDENT_COUNT
+
         seed = options["seed"]
         self.rng = random.Random(seed)
         if seed is not None:
@@ -322,7 +334,7 @@ class Command(BaseCommand):
         staff = self._create_staff()
 
         # Distinct vacant units: first 80 go to residents, last 20 to pending applicants.
-        total_residents = BOARD_MEMBER_COUNT + REGULAR_RESIDENT_COUNT
+        total_residents = BOARD_MEMBER_COUNT + RESIDENT_COUNT
         units = self.rng.sample(properties, total_residents + PENDING_COUNT)
         resident_units, pending_units = units[:total_residents], units[total_residents:]
 
