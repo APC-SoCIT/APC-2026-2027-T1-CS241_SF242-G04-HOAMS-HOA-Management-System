@@ -13,7 +13,8 @@ from django.conf import settings
 from django.template.loader import render_to_string
 
 from apps.announcements.models import EMAIL_PRIORITIES, Announcement
-from apps.users.models import User, UserStatus
+from apps.announcements.permissions import MANAGER_ROLES
+from apps.users.models import RESIDENT_ROLES, User, UserRoleAssignment, UserStatus
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +41,20 @@ class ResendRejected(Exception):
 
 
 def _subject(announcement: Announcement) -> str:
-    # One line: the title is user-entered, so collapse any line breaks.
-    return "HOA Announcement: " + " ".join(announcement.title.split())
+    return "Announcement: " + " ".join(announcement.title.split())
+
+
+def _announcements_url(roles: set) -> str:
+    """Where the button leads: the announcements page of the app this person uses."""
+    
+    base = settings.FRONTEND_URL.rstrip("/")
+    if not base:
+        return ""
+    if roles & MANAGER_ROLES:
+        return f"{base}/admin/announcement"
+    if roles & RESIDENT_ROLES:
+        return f"{base}/resident/announcement"
+    return base
 
 
 def build_emails(pairs: list[tuple[int, int]]) -> tuple[list[dict], list[int], int]:
@@ -54,12 +67,15 @@ def build_emails(pairs: list[tuple[int, int]]) -> tuple[list[dict], list[int], i
     Returns (emails, user_id of each email in the same order, number skipped).
     """
     announcements = Announcement.objects.in_bulk({announcement_id for announcement_id, _ in pairs})
+    user_ids = {user_id for _, user_id in pairs}
     users = {
         user.pk: user
-        for user in User.objects.filter(
-            pk__in={user_id for _, user_id in pairs}, status=UserStatus.ACTIVE
-        ).only("id", "email", "first_name")
+        for user in User.objects.filter(pk__in=user_ids, status=UserStatus.ACTIVE).only("id", "email")
     }
+
+    roles_by_user: dict[int, set] = {}
+    for user_id, role in UserRoleAssignment.objects.filter(user_id__in=user_ids).values_list("user_id", "role"):
+        roles_by_user.setdefault(user_id, set()).add(role)
 
     emails: list[dict] = []
     recipient_ids: list[int] = []
@@ -73,19 +89,23 @@ def build_emails(pairs: list[tuple[int, int]]) -> tuple[list[dict], list[int], i
             continue
 
         context = {
-            "first_name": user.first_name,
             "announcement": announcement,
             "category": announcement.get_category_display(),
-            "priority": announcement.get_priority_display(),
-            "app_url": settings.FRONTEND_URL,
+            "access_level": announcement.get_access_level_display(),
+            "logo_url": settings.EMAIL_LOGO_URL,
+            "announcement_url": _announcements_url(roles_by_user.get(user_id, set())),
         }
         emails.append(
             {
                 "from": settings.DEFAULT_FROM_EMAIL,
                 "to": [user.email],  # one address per email, so nobody sees anybody else's
                 "subject": _subject(announcement),
-                "html": render_to_string("notifications/announcement_email.html", context),
-                "text": render_to_string("notifications/announcement_email.txt", context),
+                # Everything the reader sees is in this one template. No "text" part is sent.
+                "html": render_to_string("notifications/email.html", context),
+                # Different for every email. Without it Gmail files emails with the same
+                # subject from the same sender into one conversation, shows only the newest
+                # expanded and trims text that repeats between them.
+                "headers": {"X-Entity-Ref-ID": f"announcement-{announcement_id}-user-{user_id}"},
             }
         )
         recipient_ids.append(user_id)

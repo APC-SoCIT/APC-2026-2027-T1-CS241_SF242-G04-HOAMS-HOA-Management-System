@@ -313,6 +313,13 @@ ANYMAIL = {
 }
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="onboarding@resend.dev")
 
+# Public address of this API, e.g. https://api.example.com. Email clients download the logo in
+# announcement emails from it (GET /api/notifications/logo.png), so it must be reachable from the
+# internet: localhost is not. In development use a tunnel (and add its host to ALLOWED_HOSTS)
+# or the deployed API. When empty the email header shows the association's name instead.
+BACKEND_PUBLIC_URL = config("BACKEND_PUBLIC_URL", default="").strip().rstrip("/")
+EMAIL_LOGO_URL = f"{BACKEND_PUBLIC_URL}/api/notifications/logo.png" if BACKEND_PUBLIC_URL else ""
+
 
 # Announcement emails (Inngest + Resend) ---------------------------------------------
 # Kill switch. When False no email announcements will be sent
