@@ -152,8 +152,14 @@ AI_MAX_ATTEMPTS = config("AI_MAX_ATTEMPTS", default=3, cast=int)
 # section. Improves labels for documents with unusual layouts; indexing works without it.
 INDEXING_AI_STRUCTURE_ENABLED = config("INDEXING_AI_STRUCTURE_ENABLED", default=True, cast=bool)
 
+# The longest one index run may work before it is stopped and retried later. It must stay below
+# STUCK_AFTER (12 minutes) in apps/documents/indexing.py, or a healthy run could be taken over.
+INDEXING_RUN_BUDGET_SECONDS = config("INDEXING_RUN_BUDGET_SECONDS", default=600, cast=int)
+
 if AI_TRIAGE_ENABLED and not GEMINI_API_KEY:
     raise ImproperlyConfigured("AI_TRIAGE_ENABLED=True requires GEMINI_API_KEY to be set.")
+if not 60 <= INDEXING_RUN_BUDGET_SECONDS <= 600:
+    raise ImproperlyConfigured("INDEXING_RUN_BUDGET_SECONDS must be between 60 and 600.")
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [

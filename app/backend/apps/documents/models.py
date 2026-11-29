@@ -104,7 +104,6 @@ class DocumentIndexRun(models.Model):
     )
     status = models.CharField(max_length=10, choices=IndexStatus.choices, default=IndexStatus.PENDING)
     attempts = models.PositiveSmallIntegerField(default=0)
-    # Earliest time the worker may pick this up. Pushed back after a failed attempt (backoff).
     run_after = models.DateTimeField(default=timezone.now)
     # Short stable code (e.g. "no_text", "unsupported_format", "http_429"). Never message text.
     error_code = models.CharField(max_length=40, blank=True, default="")

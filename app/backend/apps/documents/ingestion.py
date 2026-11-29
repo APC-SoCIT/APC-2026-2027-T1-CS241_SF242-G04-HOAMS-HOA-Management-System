@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import time
 from dataclasses import dataclass
 
 from django.db import transaction
-from tenacity import before_sleep_log, retry, retry_if_exception, stop_after_attempt
+from tenacity import Retrying, before_sleep_log, retry_if_exception, stop_after_attempt, stop_any
 
 from apps.ai.client import AIClient, DocumentText, get_client
 from apps.ai.exceptions import AIError
@@ -30,23 +31,38 @@ EMBED_BATCH_SIZE = 16  # chunks per request, so a retry repeats little work
 EMBED_ATTEMPTS = 6
 
 
+class TimeBudgetExceeded(Exception):
+    """Embedding ran past the deadline it was given. Nothing was stored."""
+
+
 @dataclass(frozen=True)
 class IngestResult:
     chunks: int
     embedding_model: str
 
 
-def ingest_chunks(document: Document, chunks: list[Chunk], *, client: AIClient | None = None) -> IngestResult:
+def ingest_chunks(
+    document: Document,
+    chunks: list[Chunk],
+    *,
+    client: AIClient | None = None,
+    deadline: float | None = None,
+) -> IngestResult:
+    """`deadline` is a time.monotonic() value. Past it, embedding stops with TimeBudgetExceeded."""
     if not chunks:
         raise ValueError("Nothing to index: no chunks were produced.")
     client = client or get_client()
 
     vectors: list[list[float]] = []
     for start in range(0, len(chunks), EMBED_BATCH_SIZE):
+        if deadline is not None and time.monotonic() > deadline:
+            raise TimeBudgetExceeded
         batch = chunks[start : start + EMBED_BATCH_SIZE]
         # The section reference goes in as the passage's title: it carries context that the
         # passage text alone may not (which article, which clause).
-        vectors.extend(_embed(client, [DocumentText(title=chunk.section_ref, text=chunk.content) for chunk in batch]))
+        vectors.extend(
+            _embed(client, [DocumentText(title=chunk.section_ref, text=chunk.content) for chunk in batch], deadline)
+        )
 
     rows = [
         DocumentChunk(
@@ -86,15 +102,20 @@ def _wait(retry_state) -> float:
     return max(backoff, min(hinted + 1, 120))
 
 
-@retry(
-    retry=retry_if_exception(_is_retryable),
-    stop=stop_after_attempt(EMBED_ATTEMPTS),
-    wait=_wait,
-    before_sleep=before_sleep_log(logger, logging.WARNING),
-    reraise=True,
-)
-def _embed(client: AIClient, items: list[DocumentText]) -> list[list[float]]:
-    return client.embed_documents(items)
+def _embed(client: AIClient, items: list[DocumentText], deadline: float | None = None) -> list[list[float]]:
+    def past_deadline(retry_state) -> bool:
+        return deadline is not None and time.monotonic() > deadline
+
+    # Without the deadline, 6 attempts of up to a minute each could hold one batch for minutes.
+    # Past it the last error is raised, and the run records it and is retried later.
+    retrying = Retrying(
+        retry=retry_if_exception(_is_retryable),
+        stop=stop_any(stop_after_attempt(EMBED_ATTEMPTS), past_deadline),
+        wait=_wait,
+        before_sleep=before_sleep_log(logger, logging.WARNING),
+        reraise=True,
+    )
+    return retrying(client.embed_documents, items)
 
 
 def _content_hash(chunk: Chunk) -> str:
