@@ -167,6 +167,20 @@ def reclaim_run(run_id: int, *, min_age: timedelta = RETRY_RECLAIM_MIN_AGE, now=
     return True
 
 
+def fail_run(run_id: int, code: str, now=None) -> bool:
+    """Mark an unfinished run failed, for a caller that has given up on it. False if it is finished or gone."""
+    with transaction.atomic():
+        run = (
+            DocumentIndexRun.objects.select_for_update()
+            .filter(pk=run_id, status__in=[IndexStatus.PENDING, IndexStatus.RUNNING])
+            .first()
+        )
+        if run is None:
+            return False
+        _finish_failed(run, code, now or timezone.now())
+    return True
+
+
 def _requeue_stuck(run: DocumentIndexRun, now) -> None:
     if run.attempts >= settings.AI_MAX_ATTEMPTS:
         _finish_failed(run, "stuck", now)

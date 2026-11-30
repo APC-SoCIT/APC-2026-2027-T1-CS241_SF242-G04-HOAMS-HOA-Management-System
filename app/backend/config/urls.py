@@ -44,4 +44,9 @@ if settings.INNGEST_ENABLED:
 
         inngest_functions += announcement_functions
 
+    if settings.DOCUMENT_INDEXING_ENABLED:
+        from apps.documents.functions import FUNCTIONS as document_functions
+
+        inngest_functions += document_functions
+
     urlpatterns.append(inngest.django.serve(inngest_client, inngest_functions))
