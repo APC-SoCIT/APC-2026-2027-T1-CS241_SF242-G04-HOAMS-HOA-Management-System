@@ -145,8 +145,8 @@ EMBEDDING_DIMENSIONS = 768
 
 # Retrieval: how many handbook passages to fetch, and the cosine similarity a passage must
 # reach to be passed to the model at all.
-RAG_TOP_K = config("RAG_TOP_K", default=6, cast=int)
-RAG_MIN_SIMILARITY = config("RAG_MIN_SIMILARITY", default=0.5, cast=float)
+RAG_TOP_K = config("RAG_TOP_K", default=15, cast=int)
+RAG_MIN_SIMILARITY = config("RAG_MIN_SIMILARITY", default=0.55, cast=float)
 # A passage must also be within this of the best one. Unrelated passages score close to relevant ones.
 RAG_SIMILARITY_MARGIN = config("RAG_SIMILARITY_MARGIN", default=0.1, cast=float)
 
