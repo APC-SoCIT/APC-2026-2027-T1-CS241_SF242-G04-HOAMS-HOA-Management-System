@@ -167,6 +167,25 @@ def reclaim_run(run_id: int, *, min_age: timedelta = RETRY_RECLAIM_MIN_AGE, now=
     return True
 
 
+SWEEP_GRACE = timedelta(minutes=5)
+
+
+def orphaned_run_ids(*, grace: timedelta = SWEEP_GRACE, limit: int = 50, now=None) -> list[int]:
+    """Queued runs that are due but have waited longer than `grace`: no function is working on them.
+
+    A run is normally claimed seconds after it is due. One that is not lost its event (Inngest
+    was unreachable, or the function gave up). Runs behind a running run of the same document
+    are left out, because they are waiting their turn.
+    """
+    now = now or timezone.now()
+    return list(
+        DocumentIndexRun.objects.filter(status=IndexStatus.PENDING, run_after__lte=now - grace)
+        .exclude(document__index_runs__status=IndexStatus.RUNNING)
+        .order_by("run_after", "id")
+        .values_list("pk", flat=True)[:limit]
+    )
+
+
 def fail_run(run_id: int, code: str, now=None) -> bool:
     """Mark an unfinished run failed, for a caller that has given up on it. False if it is finished or gone."""
     with transaction.atomic():

@@ -20,7 +20,15 @@ from django.utils import timezone
 from apps.notifications.client import inngest_client
 
 from .events import DOCUMENT_INDEX_REQUESTED
-from .indexing import STUCK_AFTER, claim_run, fail_run, process_run, reclaim_run
+from .indexing import (
+    STUCK_AFTER,
+    claim_run,
+    fail_run,
+    orphaned_run_ids,
+    process_run,
+    reclaim_run,
+    reclaim_stuck_runs,
+)
 from .models import DocumentIndexRun, IndexStatus
 
 # Nothing more to do for the run.
@@ -106,5 +114,45 @@ def index_document(ctx: inngest.ContextSync) -> dict:
     return {"state": "gave_up"}
 
 
+# ----------------------------------------------------------------------- sweep
+
+
+def _find_orphans() -> dict:
+    reclaim_stuck_runs()
+    now = timezone.now()
+    # The hour is part of the event id below. It is stored in the step so a replay of this
+    # function uses the same one.
+    return {"run_ids": orphaned_run_ids(now=now), "hour": now.strftime("%Y%m%d%H")}
+
+
+@inngest_client.create_function(
+    fn_id="document-index-sweep",
+    name="Document: restart indexing that was lost",
+    trigger=inngest.TriggerCron(cron="0 * * * *"),
+)
+def sweep_document_index(ctx: inngest.ContextSync) -> dict:
+    """A safety net, not the main path: sends the event again for runs nothing is working on.
+
+    Covers a lost event, an Inngest outage during an upload, a function that gave up, and a run
+    whose worker died (recovered here, then picked up by the next sweep).
+    """
+    found = ctx.step.run("find-orphans", _find_orphans)
+    if found["run_ids"]:
+        ctx.step.send_event(
+            "request-index",
+            [
+                inngest.Event(
+                    name=DOCUMENT_INDEX_REQUESTED,
+                    # The run's own event id would be ignored: Inngest remembers it for 24 hours.
+                    id=f"document-index-run-{run_id}-sweep-{found['hour']}",
+                    data={"run_id": run_id},
+                )
+                for run_id in found["run_ids"]
+            ],
+        )
+        ctx.logger.warning("document_index_sweep_requeued run_ids=%s", found["run_ids"])
+    return {"requeued": len(found["run_ids"])}
+
+
 # What config/urls.py registers with Inngest when document indexing is enabled.
-FUNCTIONS = [index_document]
+FUNCTIONS = [index_document, sweep_document_index]
