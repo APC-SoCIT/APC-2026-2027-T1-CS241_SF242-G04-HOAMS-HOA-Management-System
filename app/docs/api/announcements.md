@@ -318,7 +318,7 @@ The edit history of an announcement: every [version](#announcement-version) that
 
 | | |
 |---|---|
-| **Access** | Staff. Residents and signed-out visitors cannot read old versions |
+| **Access** | Public (filtered based on user role) |
 | **Required headers** | Auth |
 | **Path** | `id` (integer): announcement id |
 | **Pagination** | None. A plain array |
@@ -344,7 +344,7 @@ The edit history of an announcement: every [version](#announcement-version) that
 
 ---
 
-### `POST /api/announcements/{id}/toggle_react/`
+### `POST /api/announcements/{id}/react/`
 
 Set, switch, or remove the requesting user's reaction to an announcement.
 

@@ -145,15 +145,19 @@ class AnnouncementReactView(generics.GenericAPIView):
 class AnnouncementVersionListView(generics.ListAPIView):
     """
     GET /api/announcements/<id>/versions/  The saved versions of an announcement, newest edit
-                                           first, so the last one is the original. Staff only.
+                                           first, so the last one is the original. Open to
+                                           everyone whose role allows the announcement's
+                                           access level.
     """
 
-    permission_classes = [IsAnnouncementManager]
+    permission_classes = [permissions.AllowAny]
     serializer_class = AnnouncementVersionDetailSerializer
     # A plain array like the other short lists: an announcement has a handful of edits.
     pagination_class = None
 
     def get_queryset(self):
-        # 404 for an unknown id, the same as the other announcement endpoints.
-        announcement = get_object_or_404(list_announcements(), pk=self.kwargs["pk"])
+        announcement = get_object_or_404(
+            list_announcements(access_levels=visible_access_levels(self.request.user)),
+            pk=self.kwargs["pk"],
+        )
         return list_announcement_versions(announcement.pk)
