@@ -62,4 +62,6 @@ Gives staff and board members visibility into HOA operations.
 | Frontend | **React** | Builds the web application's UI (dashboards, forms for units/announcements/tickets/documents, etc.) |
 | Backend | **Django** | Serves the REST API, handles business logic, validation, and orchestrates calls to Postgres and the Generative AI service |
 | Database | **PostgreSQL** | Stores user accounts, property/unit records, announcements, concern tickets, document metadata, and audit/edit-history logs |
+| File Storage | **S3 via Supabase** | Stores registration ID documents, announcement images, concern ticket attachments, and HOA document files |
+| Event Bus / Job queue | Orchestrates email requests to Resend and executing document indexing for RAG |
 | AI | **Gemini** | Powers the Generative AI actor — analyzes and categorizes resident concern tickets and cross-references them with HOA bylaws |
