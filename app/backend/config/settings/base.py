@@ -147,6 +147,8 @@ EMBEDDING_DIMENSIONS = 768
 # reach to be passed to the model at all.
 RAG_TOP_K = config("RAG_TOP_K", default=6, cast=int)
 RAG_MIN_SIMILARITY = config("RAG_MIN_SIMILARITY", default=0.5, cast=float)
+# A passage must also be within this of the best one. Unrelated passages score close to relevant ones.
+RAG_SIMILARITY_MARGIN = config("RAG_SIMILARITY_MARGIN", default=0.1, cast=float)
 
 AI_REQUEST_TIMEOUT_SECONDS = config("AI_REQUEST_TIMEOUT_SECONDS", default=60, cast=int)
 AI_MAX_ATTEMPTS = config("AI_MAX_ATTEMPTS", default=3, cast=int)
@@ -161,6 +163,12 @@ INDEXING_RUN_BUDGET_SECONDS = config("INDEXING_RUN_BUDGET_SECONDS", default=600,
 
 if AI_TRIAGE_ENABLED and not GEMINI_API_KEY:
     raise ImproperlyConfigured("AI_TRIAGE_ENABLED=True requires GEMINI_API_KEY to be set.")
+if RAG_TOP_K < 1:
+    raise ImproperlyConfigured("RAG_TOP_K must be at least 1.")
+if not 0 <= RAG_MIN_SIMILARITY <= 1:
+    raise ImproperlyConfigured("RAG_MIN_SIMILARITY must be between 0 and 1.")
+if RAG_SIMILARITY_MARGIN < 0:
+    raise ImproperlyConfigured("RAG_SIMILARITY_MARGIN must not be negative.")
 if not 60 <= INDEXING_RUN_BUDGET_SECONDS <= 600:
     raise ImproperlyConfigured("INDEXING_RUN_BUDGET_SECONDS must be between 60 and 600.")
 
