@@ -1,12 +1,28 @@
 import logging
 
+from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
+from .events import request_index
 from .files import discard_files, store_file
+from .indexing import enqueue_index
 from .models import Document
 
 audit_logger = logging.getLogger("audit")
+
+
+def _queue_indexing(document: Document, user) -> None:
+    """Queue an index run for the document's current file. Call inside the transaction that saves it.
+
+    The run is saved with the document, so it can never refer to a file that was rolled back. The
+    event that starts it is sent only after the commit, because the worker looks the run up as soon
+    as it receives the event.
+    """
+    if not settings.DOCUMENT_INDEXING_ENABLED:
+        return
+    run = enqueue_index(document, requested_by=user)
+    transaction.on_commit(lambda: request_index(run.pk))
 
 
 def create_document(*, author, data) -> Document:
@@ -20,6 +36,7 @@ def create_document(*, author, data) -> Document:
     try:
         with transaction.atomic():
             document = Document.objects.create(uploaded_by=author, file_url=key, **fields)
+            _queue_indexing(document, author)
     except Exception:
         discard_files([key])
         raise
@@ -61,6 +78,7 @@ def update_document(*, document_id, editor, data) -> Document:
             document.save(update_fields=[*changed, "updated_at"])
 
             if new_key:
+                _queue_indexing(document, editor)
                 transaction.on_commit(lambda: discard_files([old_key]))
     except Exception:
         discard_files([new_key] if new_key else [])
