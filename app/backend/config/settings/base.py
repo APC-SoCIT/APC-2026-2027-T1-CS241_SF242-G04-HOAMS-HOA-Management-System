@@ -334,6 +334,13 @@ EMAIL_LOGO_URL = f"{BACKEND_PUBLIC_URL}/api/notifications/logo.png" if BACKEND_P
 # Kill switch. When False no email announcements will be sent
 ANNOUNCEMENT_EMAILS_ENABLED = config("ANNOUNCEMENT_EMAILS_ENABLED", default=False, cast=bool)
 
+# Kill switch. When False, uploaded documents are stored but never indexed: nothing is queued and
+# no event is sent. Requires GEMINI_API_KEY and Inngest.
+DOCUMENT_INDEXING_ENABLED = config("DOCUMENT_INDEXING_ENABLED", default=False, cast=bool)
+
+# Anything that runs as an Inngest function mounts /api/inngest and needs the Inngest keys in production.
+INNGEST_ENABLED = ANNOUNCEMENT_EMAILS_ENABLED or DOCUMENT_INDEXING_ENABLED
+
 INNGEST_APP_ID = config("INNGEST_APP_ID", default="hoams")
 # Same convention as the Inngest SDK: 1 (or true) runs against the local Inngest Dev Server on
 # its default port, a URL runs against the Dev Server at that address, empty means Inngest Cloud.
@@ -368,6 +375,8 @@ if RESEND_REQUESTS_PER_SECOND < 1:
     raise ImproperlyConfigured("RESEND_REQUESTS_PER_SECOND must be at least 1.")
 if ANNOUNCEMENT_EMAILS_ENABLED and not ANYMAIL["RESEND_API_KEY"]:
     raise ImproperlyConfigured("ANNOUNCEMENT_EMAILS_ENABLED=True requires RESEND_API_KEY to be set.")
+if DOCUMENT_INDEXING_ENABLED and not GEMINI_API_KEY:
+    raise ImproperlyConfigured("DOCUMENT_INDEXING_ENABLED=True requires GEMINI_API_KEY to be set.")
 
 LOGGING = {
     "version": 1,

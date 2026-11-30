@@ -30,12 +30,18 @@ urlpatterns = [
     path("api/notifications/", include("apps.notifications.urls")),
 ]
 
-if settings.ANNOUNCEMENT_EMAILS_ENABLED:
-    # Where Inngest calls back to run the announcement email functions: /api/inngest.
+if settings.INNGEST_ENABLED:
+    # Where Inngest calls back to run background functions: /api/inngest.
     # It is not a DRF view, so authentication is Inngest's own request signature check.
+    # Only the functions of an enabled feature are registered.
     import inngest.django
 
     from apps.notifications.client import inngest_client
-    from apps.notifications.functions import FUNCTIONS
 
-    urlpatterns.append(inngest.django.serve(inngest_client, FUNCTIONS))
+    inngest_functions = []
+    if settings.ANNOUNCEMENT_EMAILS_ENABLED:
+        from apps.notifications.functions import FUNCTIONS as announcement_functions
+
+        inngest_functions += announcement_functions
+
+    urlpatterns.append(inngest.django.serve(inngest_client, inngest_functions))
