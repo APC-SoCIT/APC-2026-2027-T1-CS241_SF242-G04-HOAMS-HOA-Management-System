@@ -7,9 +7,14 @@
  *   AnnouncementSummary  { id, title, contentSummary, categoryLabel, priorityLabel, imageUrls, accessLevel,
  *                          createdByName, viewCount, react, updatedAt }   (list items: no content, category, priority)
  *   AnnouncementReaction { viewCount, react }   (result of toggling a reaction)
+ *   AnnouncementVersion  { id, title, content, category, categoryLabel, priority, priorityLabel,
+ *                          imageUrls, editedById, editedByName, editedAt }   (staff only)
  *
  *   contentSummary  The first 300 characters of the content, ending in "..." if it was cut.
  *                   Only list items have it; the full `content` comes with get, create and update.
+ *   AnnouncementVersion  What the announcement looked like BEFORE an edit replaced it. `editedAt` and
+ *              `editedByName` describe that edit, not when or by whom the old text was written.
+ *              `editedById` is null when the editor's account no longer exists.
  *   viewCount  Distinct signed-in users who have opened the announcement.
  *   react      The signed-in user's own reaction, "like" | "love", or "" when they have not
  *              reacted or are signed out (the API leaves the field out then).
@@ -73,6 +78,21 @@ export const mapAnnouncement = (announcement) => ({
 export const mapAnnouncementReaction = (state) => ({
   viewCount: mapViewCount(state.view_count),
   react: mapReact(state.react),
+});
+
+// One saved version, from the edit history. Not versioned, so it has no accessLevel, viewCount or react.
+export const mapAnnouncementVersion = (version) => ({
+  id: version.id,
+  title: text(version.title),
+  content: text(version.content),
+  category: text(version.category).toLowerCase(),
+  categoryLabel: text(version.category_display),
+  priority: text(version.priority).toLowerCase(),
+  priorityLabel: text(version.priority_display),
+  imageUrls: uniqueList(version.image_urls),
+  editedById: version.edited_by ?? null,
+  editedByName: text(version.edited_by_name), // "Deleted User" if the editor is gone
+  editedAt: text(version.edited_at),
 });
 
 /* ---------- Request mappers (app -> wire) ---------- */

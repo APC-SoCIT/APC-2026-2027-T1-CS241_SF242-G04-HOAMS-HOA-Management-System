@@ -47,6 +47,8 @@ announcements  Announcement { id, title, content, category, categoryLabel, prior
                AnnouncementSummary  { id, title, contentSummary, categoryLabel, priorityLabel, imageUrls, accessLevel,
                               createdByName, viewCount, react, updatedAt }   (list items: no content, category, priority)
                AnnouncementReaction { viewCount, react }   (result of toggleAnnouncementReact)
+               AnnouncementVersion  { id, title, content, category, categoryLabel, priority, priorityLabel,
+                              imageUrls, editedById, editedByName, editedAt }   (staff only: listAnnouncementVersions)
 tickets        Ticket       { id, ticketCode, description, aiAnalysisSummary, category, categoryLabel,
                               priority, priorityLabel, status, statusLabel, resident, assignedStaffId,
                               assignedStaffName, attachments, updates, createdAt, updatedAt, resolvedAt }
@@ -63,7 +65,7 @@ Text is always a string (`""`, never `null`), lists are always arrays, `unit` is
 
 On a `Property` and on a `Unit`, `address` is the one string to show: the house number and street together (`12 Sampaguita St.`). `houseNumber` and `streetId` are only sent when creating or editing a property; the API never returns them. The streets to choose from come from `listStreets()`, a short fixed list.
 
-`accessLevel` is `""` unless the signed-in user manages announcements (administrative staff, board members): the API only sends it to them. `imageUrls` are short-lived signed URLs: render them, don't store them. `react` (`"like"` | `"love"`) is the signed-in user's own reaction and is `""` when they have none or are signed out; `viewCount` counts distinct signed-in viewers. `getAnnouncement` logs the signed-in user's first view, and `toggleAnnouncementReact(id, react)` sets, switches or removes their reaction.
+`accessLevel` is `""` unless the signed-in user manages announcements (administrative staff, board members): the API only sends it to them. `imageUrls` are short-lived signed URLs: render them, don't store them. `react` (`"like"` | `"love"`) is the signed-in user's own reaction and is `""` when they have none or are signed out; `viewCount` counts distinct signed-in viewers. `getAnnouncement` logs the signed-in user's first view, and `toggleAnnouncementReact(id, react)` sets, switches or removes their reaction. `listAnnouncementVersions(id)` (staff only) returns the edit history as a plain array, newest edit first, so the last item is the original. A version is the announcement as it was *before* an edit, so `editedAt` / `editedByName` describe that edit; the current text is not in the list (use `getAnnouncement`).
 
 On a ticket, `resident`, `assignedStaffId` and `aiAnalysisSummary` are only sent to staff and board members: for a resident they are `null`, `null` and `""`. `category` and `priority` are `""` until triage sets them, `resolvedAt` is `""` until the ticket is resolved, and attachment `url`s are short-lived signed URLs too. `ticketCode` is the Report ID to show people; `id` is for API calls.
 

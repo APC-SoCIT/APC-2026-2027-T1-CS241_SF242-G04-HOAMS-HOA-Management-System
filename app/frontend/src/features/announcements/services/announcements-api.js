@@ -1,9 +1,10 @@
 import { apiClient } from "#services/api-client";
-import { unwrapPage } from "#services/mappers";
+import { mapList, unwrapList, unwrapPage } from "#services/mappers";
 import {
   mapAnnouncement,
   mapAnnouncementReaction,
   mapAnnouncementSummary,
+  mapAnnouncementVersion,
   toAnnouncementRequest,
   toReactRequest,
 } from "./mappers.js";
@@ -72,6 +73,14 @@ export const updateAnnouncement = async (id, changes) =>
       ...toAnnouncementRequest(changes),
     })
   );
+
+// The edit history: every version an edit replaced, newest edit first, so the LAST item is the
+// original as first published. The current text is not in it (that is getAnnouncement). Empty
+// when the announcement was never edited. Not paginated.
+// -> AnnouncementVersion[]. Residents and user administrators get permission_denied (403);
+// an unknown id gets not_found (404).
+export const listAnnouncementVersions = async (id) =>
+  mapList(unwrapList(await apiClient(`${announcementPath(id)}versions/`)), mapAnnouncementVersion);
 
 // Permanent: also deletes the announcement's version history and image files.
 export const deleteAnnouncement = async (id) => {
