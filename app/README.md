@@ -67,7 +67,7 @@
 
 ### Main Steps
 
-1. Open the `app/backend` directory and read `.env.local`. Compare it to your `.env` file and add any new environment variables from `.env.local`.
+1. Open the `app/backend` directory and read `.env.local`. Compare it to your `.env` file and add any new variables from `.env.local`.
 2. Boot up Docker. Before moving forward, make sure that the Docker daemon is running.
 3. Open a new terminal with `app/backend` as the working directory. Run this command:
     ```
@@ -91,9 +91,21 @@
 
 ### Re-seeding the database
 
-This command clears the database before seeding it again (does not delete user administrator account)
+Run in `app/backend`: This command clears the database before seeding it again (does not delete user administrator account)
 ```
 python manage.py seed_data --clear
+```
+
+### For import errors
+
+Run this command in the `app/backend` directory:
+```
+pip install -r requirements/dev.txt
+```
+
+If the command fails, try this instead:
+```
+pip install django django-cors-headers django-storages djangorestframework boto3 Faker gunicorn pillow psycopg2-binary pgvector python-decouple pdfplumber google-genai django-anymail[resend] inngest
 ```
 
 ## Full database reset
