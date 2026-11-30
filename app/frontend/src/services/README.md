@@ -48,7 +48,7 @@ announcements  Announcement { id, title, content, category, categoryLabel, prior
                               createdByName, viewCount, react, updatedAt }   (list items: no content, category, priority)
                AnnouncementReaction { viewCount, react }   (result of toggleAnnouncementReact)
                AnnouncementVersion  { id, title, content, category, categoryLabel, priority, priorityLabel,
-                              imageUrls, editedById, editedByName, editedAt }   (staff only: listAnnouncementVersions)
+                              imageUrls, editedById, editedByName, editedAt }
 tickets        Ticket       { id, ticketCode, description, aiAnalysisSummary, category, categoryLabel,
                               priority, priorityLabel, status, statusLabel, resident, assignedStaffId,
                               assignedStaffName, attachments, updates, createdAt, updatedAt, resolvedAt }

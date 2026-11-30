@@ -18,6 +18,20 @@ export const formatDate = (value) => {
       });
 };
 
+// Date and time of day, for when an edit happened.
+export const formatDateTime = (value) => {
+  const d = new Date(value);
+  return value && !Number.isNaN(d.getTime())
+    ? d.toLocaleString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
+};
+
 // 1 … 4 5 6 … 12 style list for long page counts, all numbers when short.
 export function getPageList(total, current) {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);

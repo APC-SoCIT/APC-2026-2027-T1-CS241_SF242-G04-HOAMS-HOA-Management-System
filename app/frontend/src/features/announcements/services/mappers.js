@@ -8,7 +8,7 @@
  *                          createdByName, viewCount, react, updatedAt }   (list items: no content, category, priority)
  *   AnnouncementReaction { viewCount, react }   (result of toggling a reaction)
  *   AnnouncementVersion  { id, title, content, category, categoryLabel, priority, priorityLabel,
- *                          imageUrls, editedById, editedByName, editedAt }   (staff only)
+ *                          imageUrls, editedById, editedByName, editedAt }
  *
  *   contentSummary  The first 300 characters of the content, ending in "..." if it was cut.
  *                   Only list items have it; the full `content` comes with get, create and update.

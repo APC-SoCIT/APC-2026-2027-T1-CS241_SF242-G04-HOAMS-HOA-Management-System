@@ -77,8 +77,8 @@ export const updateAnnouncement = async (id, changes) =>
 // The edit history: every version an edit replaced, newest edit first, so the LAST item is the
 // original as first published. The current text is not in it (that is getAnnouncement). Empty
 // when the announcement was never edited. Not paginated.
-// -> AnnouncementVersion[]. Residents and user administrators get permission_denied (403);
-// an unknown id gets not_found (404).
+// -> AnnouncementVersion[]. One the viewer may not see gets not_found (404), the same as a
+// missing id.
 export const listAnnouncementVersions = async (id) =>
   mapList(unwrapList(await apiClient(`${announcementPath(id)}versions/`)), mapAnnouncementVersion);
 

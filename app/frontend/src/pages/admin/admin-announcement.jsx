@@ -10,6 +10,7 @@ import {
   NewAnnouncementButton,
   RowActions,
   useAnnouncementEditing,
+  useAnnouncementHistory,
   useAnnouncementList,
 } from "#features/announcements";
 import { usePageTitle } from "#hooks/use-page-title";
@@ -19,6 +20,7 @@ import { usePageTitle } from "#hooks/use-page-title";
 export default function AdminAnnouncement() {
   usePageTitle("Admin");
   const list = useAnnouncementList();
+  const history = useAnnouncementHistory();
 
   const editing = useAnnouncementEditing({
     // A new announcement is the newest, so show it from the first page.
@@ -44,6 +46,7 @@ export default function AdminAnnouncement() {
         renderActions={(a) => (
           <RowActions
             title={a.title}
+            onViewHistory={() => history.open(a)}
             onEdit={() => editing.startEdit(a.id)}
             onDelete={() => editing.requestDelete(a)}
           />
@@ -55,7 +58,7 @@ export default function AdminAnnouncement() {
         }
       />
 
-      <AnnouncementDialogs editing={editing} />
+      <AnnouncementDialogs editing={editing} history={history} />
     </DashboardShell>
   );
 }

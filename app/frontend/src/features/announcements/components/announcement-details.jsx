@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { FORM_STYLE } from "../constants.js";
 import { useAnnouncementDetail } from "../hooks/use-announcement-detail.js";
 import { useAnnouncementEditing } from "../hooks/use-announcement-editing.js";
+import { useAnnouncementHistory } from "../hooks/use-announcement-history.js";
 import AnnouncementArticle from "./announcement-article";
 import AnnouncementDialogs from "./announcement-dialogs";
 import AnnouncementEditor from "./announcement-editor";
@@ -29,8 +30,9 @@ const outlineBtn =
   "mt-4 rounded-full border border-gray-800 px-5 py-2 text-sm text-gray-800 transition-colors hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
 
 /* ---------------- Announcement details ----------------
- * The body of the announcement's own page (/announcements/:id): loads it, shows it, and for
- * staff adds Edit and Delete. It doesn't know about layouts or routes; the page around it
+ * The body of the announcement's own page (/announcements/:id): loads it, shows it, and adds
+ * the actions menu: edit history for everyone, plus Edit and Delete for staff. It doesn't
+ * know about layouts or routes; the page around it
  * decides those and passes what this needs.
  *
  *   id         the announcement to open
@@ -51,6 +53,7 @@ export default function AnnouncementDetails({
 }) {
   const { status, data, notFound, retry, replace, toggleReaction } = useAnnouncementDetail(id);
   const editing = useAnnouncementEditing({ onUpdated: replace, onDeleted });
+  const history = useAnnouncementHistory();
   const backRef = useRef(null);
 
   // Move focus into the page when it opens.
@@ -76,11 +79,12 @@ export default function AnnouncementDetails({
       <div className="flex items-center justify-between gap-3">
         {onBack ? <BackButton ref={backRef} onClick={onBack} /> : <span />}
 
-        {canManage && data && (
+        {data && (
           <RowActions
             title={data.title}
-            onEdit={() => editing.startEdit(data.id, data)}
-            onDelete={() => editing.requestDelete(data)}
+            onViewHistory={() => history.open(data)}
+            onEdit={canManage ? () => editing.startEdit(data.id, data) : undefined}
+            onDelete={canManage ? () => editing.requestDelete(data) : undefined}
           />
         )}
       </div>
@@ -122,7 +126,7 @@ export default function AnnouncementDetails({
         />
       )}
 
-      <AnnouncementDialogs editing={editing} />
+      <AnnouncementDialogs editing={editing} history={history} />
       <AnnouncementStyles />
     </article>
   );
