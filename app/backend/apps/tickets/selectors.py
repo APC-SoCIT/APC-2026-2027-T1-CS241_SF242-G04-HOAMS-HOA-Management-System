@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 
 from apps.residents.models import Resident
 
-from .models import ConcernTicket, ConcernTicketUpdate, TicketAttachments
+from .models import ConcernTicket, ConcernTicketUpdate, TicketAttachments, TicketCategory
 
 
 def get_resident_profile(*, user) -> Resident | None:
@@ -11,7 +11,7 @@ def get_resident_profile(*, user) -> Resident | None:
 
 
 def _tickets() -> QuerySet[ConcernTicket]:
-    return ConcernTicket.objects.select_related("resident__user", "assigned_staff")
+    return ConcernTicket.objects.select_related("resident__user", "assigned_staff", "category")
 
 
 def list_tickets(
@@ -22,7 +22,7 @@ def list_tickets(
     category: str | None = None,
 ) -> QuerySet[ConcernTicket]:
     """Newest first. `resident_user` limits the list to that user's own tickets;
-    leave it None to list every ticket."""
+    leave it None to list every ticket. `category` is a category slug."""
     qs = _tickets()
     if resident_user is not None:
         qs = qs.filter(resident__user=resident_user)
@@ -31,8 +31,16 @@ def list_tickets(
     if priority:
         qs = qs.filter(priority=priority)
     if category:
-        qs = qs.filter(category=category)
+        qs = qs.filter(category__slug=category)
     return qs.order_by("-created_at", "-id")
+
+
+def list_categories(*, active: bool | None = None) -> QuerySet[TicketCategory]:
+    """By name. `active` limits the list to active (True) or hidden (False) categories."""
+    qs = TicketCategory.objects.all()
+    if active is not None:
+        qs = qs.filter(is_active=active)
+    return qs
 
 
 def detail_tickets(*, resident_user=None) -> QuerySet[ConcernTicket]:

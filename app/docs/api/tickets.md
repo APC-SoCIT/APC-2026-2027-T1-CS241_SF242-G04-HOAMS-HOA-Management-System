@@ -11,6 +11,7 @@ Shared conventions (authentication, `Origin` requirement, error format, rate lim
 - [Ticket objects](#shared-objects) · [Enumerations](#enumerations) · [Visibility](#visibility) · [Attachments](#attachments)
 - [`GET /api/tickets/`](#get-apitickets) · [`POST /api/tickets/`](#post-apitickets)
 - [`GET /api/tickets/{id}/`](#get-apiticketsid) · [`PATCH /api/tickets/{id}/`](#patch-apiticketsid)
+- [Categories](#categories): [`GET`/`POST /api/tickets/categories/`](#get-apiticketscategories) · [`GET`/`PATCH /api/tickets/categories/{id}/`](#get-apiticketscategoriesid)
 - [Examples](#examples)
 
 ---
@@ -115,7 +116,7 @@ One entry in a ticket's timeline, created by a Staff [update](#patch-apiticketsi
 |---|---|
 | `status` | `new`, `pending`, `resolved`, `closed` |
 | `priority` | `low`, `medium`, `high` |
-| `category` | Not final yet: read the values and labels the API returns rather than hard-coding a list |
+| `category` | Defined by staff, not fixed: use the `slug` values from [Categories](#categories) rather than a hard-coded list |
 
 **Status lifecycle**
 
@@ -164,7 +165,7 @@ List tickets, newest first.
 |---|---|---|
 | `status` | `new`, `pending`, `resolved`, `closed` | Exact match. A value that matches nothing returns an empty page |
 | `priority` | `low`, `medium`, `high` | Exact match |
-| `category` | A category value | Exact match |
+| `category` | A category `slug` | Exact match, including a category that has since been deactivated |
 | `page` | integer ≥ 1 | An out-of-range page returns `404 not_found` |
 | `page_size` | integer | Default `50`, maximum `200` (larger values are capped) |
 
@@ -241,7 +242,7 @@ Update a ticket. Every field is optional, but at least one change is required. T
 |---|---|---|
 | `remarks` | string | Max 5000. A note for the timeline. **Required when `status` is `resolved`** |
 | `status` | string | `pending`, `resolved`, or `closed` |
-| `category` | string | A category value (a triage correction) |
+| `category` | string | The `slug` of an **active** category (a triage correction). Unknown or deactivated slugs are rejected |
 | `priority` | string | `low`, `medium`, or `high` (a triage correction) |
 | `attachments` | file[] | Up to 5 files for this update, e.g. photos of the fix; see [Attachments](#attachments) |
 
@@ -267,6 +268,54 @@ Behavior:
 | 404 | Unknown id |
 | 405 | `PUT` is not supported |
 | 415 | Body is not JSON, multipart, or form-encoded |
+
+---
+
+## Categories
+
+Categories are the kinds of concern a ticket can have. Staff define them, and they are also the only values the AI may suggest, reading each description to decide, so a clear description matters. A category is **deactivated, never deleted**: old tickets keep theirs, and it stops being offered for new tickets.
+
+The `slug` is the stable key. It is made from the name when the category is created and never changes, so renaming is safe. A ticket's `category` field is the slug, and `category_display` is the current name.
+
+These endpoints are for **Staff** only. They take JSON, and there is no `DELETE`.
+
+```json
+{
+  "id": 1,
+  "slug": "noise",
+  "name": "Noise",
+  "description": "Loud or disruptive sound: parties, videoke or karaoke, ...",
+  "is_active": true,
+  "created_at": "2026-11-30T08:00:00.000000Z",
+  "updated_at": "2026-11-30T08:00:00.000000Z"
+}
+```
+
+### `GET /api/tickets/categories/`
+
+Every category, ordered by name, not paginated. Optional query parameter `active=true` or `active=false` limits the list. Use `active=true` for a category dropdown.
+
+**Errors:** 401, 403.
+
+### `POST /api/tickets/categories/`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `name` | string | yes | Max 60. Must be unique, ignoring case |
+| `description` | string | no | Max 1000. What belongs in this category, for the AI |
+| `is_active` | boolean | no | Defaults to `true` |
+
+**201 Created:** the category. **Errors:** 400 `validation_error` (a name that is blank, too long, or already used), 401, 403, 415.
+
+### `GET /api/tickets/categories/{id}/`
+
+**200 OK:** the category. **Errors:** 401, 403, 404.
+
+### `PATCH /api/tickets/categories/{id}/`
+
+Any of `name`, `description` and `is_active`; at least one change is required. The slug cannot be changed. An edit that changes nothing writes nothing and returns the category.
+
+**200 OK:** the category. **Errors:** 400 (nothing to change, or a name already used by another category), 401, 403, 404, 405 (`PUT`, `DELETE`).
 
 ---
 

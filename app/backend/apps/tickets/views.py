@@ -5,14 +5,17 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from .permissions import CanViewTickets, IsTicketManager, IsTicketResident, is_ticket_manager
-from .selectors import detail_tickets, get_resident_profile, get_ticket_detail, list_tickets
+from .models import TicketCategory
+from .selectors import detail_tickets, get_resident_profile, get_ticket_detail, list_categories, list_tickets
 from .serializers import (
+    TicketCategorySerializer,
+    TicketCategoryWriteSerializer,
     TicketDetailSerializer,
     TicketListSerializer,
     TicketSubmitSerializer,
     TicketUpdateWriteSerializer,
 )
-from .services import create_ticket, update_ticket
+from .services import create_category, create_ticket, update_category, update_ticket
 
 
 class TicketPagination(PageNumberPagination):
@@ -80,6 +83,52 @@ class TicketListCreateView(TicketViewMixin, generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
         ticket = create_ticket(resident=resident, data=serializer.validated_data)
         return self.detail_response(ticket.pk, status_code=status.HTTP_201_CREATED)
+
+
+class CategoryListCreateView(generics.ListCreateAPIView):
+    """
+    GET  /api/tickets/categories/  Every category by name (administrative staff, board members).
+                                   Optional filter: active=true|false.
+    POST /api/tickets/categories/  Create one. Not paginated: the list is short.
+    """
+
+    permission_classes = [IsTicketManager]
+    serializer_class = TicketCategorySerializer
+    pagination_class = None
+    # JSON only: a form-encoded request cannot tell a missing is_active from False.
+    parser_classes = [JSONParser]
+
+    def get_queryset(self):
+        active = {"true": True, "false": False}.get(self.request.query_params.get("active", "").lower())
+        return list_categories(active=active)
+
+    def create(self, request, *args, **kwargs):
+        serializer = TicketCategoryWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        category = create_category(actor=request.user, data=serializer.validated_data)
+        return Response(TicketCategorySerializer(category).data, status=status.HTTP_201_CREATED)
+
+
+class CategoryDetailView(generics.RetrieveUpdateAPIView):
+    """
+    GET   /api/tickets/categories/<id>/  (administrative staff, board members)
+    PATCH /api/tickets/categories/<id>/  Rename, change the description, or (de)activate.
+    There is no DELETE: a category is deactivated, so old tickets keep theirs.
+    """
+
+    permission_classes = [IsTicketManager]
+    serializer_class = TicketCategorySerializer
+    queryset = TicketCategory.objects.all()
+    parser_classes = [JSONParser]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def partial_update(self, request, *args, **kwargs):
+        serializer = TicketCategoryWriteSerializer(
+            data=request.data, partial=True, context={"category_id": kwargs["pk"]}
+        )
+        serializer.is_valid(raise_exception=True)
+        category = update_category(category_id=kwargs["pk"], actor=request.user, data=serializer.validated_data)
+        return Response(TicketCategorySerializer(category).data)
 
 
 class TicketDetailView(TicketViewMixin, generics.RetrieveUpdateAPIView):

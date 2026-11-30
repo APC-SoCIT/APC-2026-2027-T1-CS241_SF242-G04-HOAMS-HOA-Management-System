@@ -4,9 +4,10 @@ import secrets
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.text import slugify
 
 from .attachments import discard_attachments, store_attachments
-from .models import ConcernTicket, ConcernTicketUpdate, Status, TicketAttachments
+from .models import ConcernTicket, ConcernTicketUpdate, Status, TicketAttachments, TicketCategory
 
 audit_logger = logging.getLogger("audit")
 
@@ -21,6 +22,49 @@ def generate_ticket_code() -> str:
     prefix = f"TKT-{timezone.localdate():%Y%m%d}-"
     suffix = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(TICKET_CODE_LENGTH - len(prefix)))
     return prefix + suffix
+
+
+SLUG_LENGTH = TicketCategory._meta.get_field("slug").max_length
+
+
+def _unique_slug(name: str) -> str:
+    # A name with no Latin letters or digits slugifies to "".
+    base = slugify(name)[:SLUG_LENGTH].strip("-") or "category"
+    slug, number = base, 2
+    while TicketCategory.objects.filter(slug=slug).exists():
+        suffix = f"-{number}"
+        slug = base[: SLUG_LENGTH - len(suffix)] + suffix
+        number += 1
+    return slug
+
+
+def create_category(*, actor, data) -> TicketCategory:
+    """`data` is the validated TicketCategoryWriteSerializer output."""
+    category = TicketCategory.objects.create(slug=_unique_slug(data["name"]), **data)
+    audit_logger.info(
+        "ticket_category_created staff_user_id=%s category_id=%s slug=%s", actor.pk, category.pk, category.slug
+    )
+    return category
+
+
+def update_category(*, category_id, actor, data) -> TicketCategory:
+    """Apply a partial edit. The slug never changes. An edit that changes nothing writes nothing."""
+    with transaction.atomic():
+        category = get_object_or_404(TicketCategory.objects.select_for_update(), pk=category_id)
+        changed = {name: value for name, value in data.items() if getattr(category, name) != value}
+        if not changed:
+            return category
+        for name, value in changed.items():
+            setattr(category, name, value)
+        category.save(update_fields=[*changed, "updated_at"])
+
+    audit_logger.info(
+        "ticket_category_updated staff_user_id=%s category_id=%s fields=%s",
+        actor.pk,
+        category.pk,
+        ",".join(sorted(changed)),
+    )
+    return category
 
 
 def create_ticket(*, resident, data) -> ConcernTicket:

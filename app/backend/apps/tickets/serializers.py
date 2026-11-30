@@ -3,7 +3,7 @@ from django.utils.text import Truncator
 from rest_framework import serializers
 
 from .attachments import ALLOWED_ATTACHMENT_EXTENSIONS, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS
-from .models import Category, ConcernTicket, ConcernTicketUpdate, Priority, Status, TicketAttachments
+from .models import ConcernTicket, ConcernTicketUpdate, Priority, Status, TicketAttachments, TicketCategory
 from .permissions import is_ticket_manager
 
 MAX_TEXT_LENGTH = 5000  # description and remarks
@@ -49,8 +49,17 @@ class TicketUpdateEntrySerializer(serializers.ModelSerializer):
         return display_name(obj.author)
 
 
+class TicketCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TicketCategory
+        fields = ["id", "slug", "name", "description", "is_active", "created_at", "updated_at"]
+        read_only_fields = fields
+
+
 class BaseTicketSerializer(serializers.ModelSerializer):
-    category_display = serializers.CharField(source="get_category_display", read_only=True)
+    # "" while no category is set, as before categories became editable.
+    category = serializers.SerializerMethodField()
+    category_display = serializers.SerializerMethodField()
     priority_display = serializers.CharField(source="get_priority_display", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     resident = serializers.SerializerMethodField()
@@ -66,6 +75,12 @@ class BaseTicketSerializer(serializers.ModelSerializer):
         if not (request and is_ticket_manager(request.user)):
             for name in self.MANAGER_ONLY_FIELDS:
                 self.fields.pop(name, None)
+
+    def get_category(self, obj):
+        return obj.category.slug if obj.category_id else ""
+
+    def get_category_display(self, obj):
+        return obj.category.name if obj.category_id else ""
 
     def get_resident(self, obj):
         resident = obj.resident
@@ -172,6 +187,31 @@ class TicketSubmitSerializer(AttachmentUploadsSerializer):
     description = serializers.CharField(max_length=MAX_TEXT_LENGTH)
 
 
+class TicketCategoryWriteSerializer(serializers.Serializer):
+    """Create (name required) or, with partial=True, edit. The slug cannot be set or changed.
+
+    description  Tells the AI what belongs in the category; the clearer, the better its suggestions.
+    is_active    False hides the category from new tickets and from the AI. Nothing is ever deleted.
+    """
+
+    name = serializers.CharField(max_length=TicketCategory._meta.get_field("name").max_length)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+    is_active = serializers.BooleanField(required=False)
+
+    def validate_name(self, value):
+        clash = TicketCategory.objects.filter(name__iexact=value)
+        if self.context.get("category_id"):
+            clash = clash.exclude(pk=self.context["category_id"])
+        if clash.exists():
+            raise serializers.ValidationError("A category with this name already exists.")
+        return value
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError("Provide at least one change.")
+        return attrs
+
+
 class TicketUpdateWriteSerializer(AttachmentUploadsSerializer):
     """Everything is optional, but an update must change something.
 
@@ -184,7 +224,12 @@ class TicketUpdateWriteSerializer(AttachmentUploadsSerializer):
 
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=MAX_TEXT_LENGTH)
     status = serializers.ChoiceField(choices=UPDATABLE_STATUSES, required=False)
-    category = serializers.ChoiceField(choices=Category.choices, required=False)
+    category = serializers.SlugRelatedField(
+        slug_field="slug",
+        queryset=TicketCategory.objects.filter(is_active=True),
+        required=False,
+        error_messages={"does_not_exist": "Unknown or inactive category."},
+    )
     priority = serializers.ChoiceField(choices=Priority.choices, required=False)
 
     def validate(self, attrs):

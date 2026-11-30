@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 from django.core.validators import MinLengthValidator
 from django.utils import timezone
 
@@ -6,18 +7,31 @@ from apps.common.validators import validate_number_only
 from apps.common.storage import get_file_storage, ticket_attachment_upload_to
 
 
-class Category(models.TextChoices):
-    # Starter set, meant to be edited to match the HOA's bylaws. Values are stored in the
-    # database and are also the only categories the AI may suggest, so renaming one later
-    # needs a data migration. Keep each value to 20 characters or fewer (the column size).
-    NOISE = "noise", "Noise"
-    PARKING = "parking", "Parking"
-    SANITATION = "sanitation", "Sanitation & Waste"
-    MAINTENANCE = "maintenance", "Maintenance & Facilities"
-    SECURITY = "security", "Safety & Security"
-    PETS = "pets", "Pets & Animals"
-    PROPERTY_VIOLATION = "property_violation", "Property & Construction Violation"
-    OTHER = "other", "Other"
+class TicketCategory(models.Model):
+    """A kind of concern, defined by staff. Tickets and AI suggestions point at one.
+
+    The AI may only suggest an active category and reads its description to decide, so a clear
+    description is what makes suggestions good. Categories are deactivated, never deleted, so an
+    old ticket keeps its category. The slug is the stable key in the API: it is made from the name
+    when the category is created and never changes, which makes renaming safe.
+    """
+
+    slug = models.SlugField(max_length=40, unique=True, editable=False)
+    name = models.CharField(max_length=60)
+    description = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ticket_categories"
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="ticket_category_unique_name"),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class Priority(models.TextChoices):
@@ -62,11 +76,16 @@ class ConcernTicket(models.Model):
         on_delete=models.SET_NULL
     )
     description = models.TextField(null=False, blank=False)
-    category = models.CharField(max_length=20, choices=Category.choices, blank=True, default="")
+    # Set by staff only. The AI's suggestions live in the ai_* fields and are never copied here.
+    category = models.ForeignKey(
+        "tickets.TicketCategory", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, default="")
 
     ai_analysis_summary = models.TextField(blank=True, default="")
-    ai_suggested_category = models.CharField(max_length=20, choices=Category.choices, blank=True, default="")
+    ai_suggested_category = models.ForeignKey(
+        "tickets.TicketCategory", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     ai_suggested_priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, default="")
     
     status = models.CharField(
@@ -169,7 +188,9 @@ class TicketAIAnalysis(models.Model):
     )
 
     # Result
-    suggested_category = models.CharField(max_length=20, choices=Category.choices, blank=True, default="")
+    suggested_category = models.ForeignKey(
+        "tickets.TicketCategory", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     suggested_priority = models.CharField(max_length=10, choices=Priority.choices, blank=True, default="")
     summary = models.TextField(blank=True, default="")
     confidence = models.CharField(max_length=10, choices=Confidence.choices, blank=True, default="")
