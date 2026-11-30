@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react";
 import { usePageTitle } from "#hooks/use-page-title";
 import { useFormErrors } from "#hooks/use-form-errors";
 import { useAuth } from "#contexts/AuthContext";
 import { login } from "#features/users";
 import FieldError, { FIELD_ERROR_INPUT_CLASS, fieldErrorProps, hasErrors } from "#components/ui/field-error";
-import { getDashboardPath } from "#utils/navigation";
+import { getPostLoginPath } from "#utils/navigation";
 import AuthShell from "#layouts/auth-shell";
 
 const LOGIN_FIELDS = ["email", "password"];
@@ -18,6 +18,7 @@ const INPUT_OK_CLASS = "border-[#2E3192]/20 focus:border-[#2E3192] focus:ring-[#
 export default function LoginPage() {
   usePageTitle("Login");
   const navigate = useNavigate();
+  const location = useLocation();
   const { setUser } = useAuth();
 
   const [remember, setRemember] = useState(false);
@@ -37,7 +38,8 @@ export default function LoginPage() {
     try {
       const res = await login(form);
       setUser(res.user);
-      navigate(getDashboardPath(res.user));
+      // Their dashboard, or the shared page (an announcement link) that sent them here.
+      navigate(getPostLoginPath(res.user, location.state?.from));
     } catch (err) {
       // "Invalid email or password." arrives as a toast; per-field problems
       // (e.g. a missing value) appear under the field.

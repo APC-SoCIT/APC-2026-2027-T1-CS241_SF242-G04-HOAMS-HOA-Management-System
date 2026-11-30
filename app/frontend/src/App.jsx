@@ -12,6 +12,7 @@ import RegisterFlow from "#pages/public/register";
 import RegistrationStatus from "#pages/public/registration-status";
 import UnauthorizedPage from "#pages/public/unauthorized-page";
 import NotFoundPage from "#pages/public/not-found";
+import AnnouncementDetailsPage from "#pages/public/announcement-details";
 
 import ResidentDashboard from "#pages/resident/resident-dashboard";
 import ResidentAnnouncement from "#pages/resident/resident-announcement";
@@ -36,6 +37,10 @@ export default function App() {
             {/* ================= PUBLIC ROUTES ================= */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+            {/* One announcement. Every role (and signed-out visitors) share this address, so
+                emails can link straight to it. The page decides what the viewer sees. */}
+            <Route path="/announcements/:id" element={<AnnouncementDetailsPage />} />
 
             {/* ================= GUEST ONLY ROUTES ================= */}
             <Route element={<GuestRoute />}>

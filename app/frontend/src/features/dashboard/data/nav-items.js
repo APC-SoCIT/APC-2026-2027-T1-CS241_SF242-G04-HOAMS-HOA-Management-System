@@ -13,6 +13,7 @@ import {
 export const PATHS = {
   residentDashboard: "/resident/dashboard",
   residentAnnouncement: "/resident/announcement",
+  announcementDetails: "/announcements",
   residentSubmitTicket: "/resident/concern",
   residentOngoingTickets: "/resident/tickets",
   adminDashboard: "/admin/dashboard",
@@ -31,7 +32,13 @@ export const PATHS = {
 export const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutGrid, path: PATHS.adminDashboard },
   { id: "concerns", label: "Concerns", icon: MessageSquareWarning, path: PATHS.adminConcerns },
-  { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.adminAnnouncement },
+  {
+    id: "announcement",
+    label: "Announcements",
+    icon: IdCard,
+    path: PATHS.adminAnnouncement,
+    matchPaths: [PATHS.adminAnnouncement, PATHS.announcementDetails],
+  },
   { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
   { id: "property", label: "Property Management", icon: Building2, path: PATHS.propertyList },
 ];
@@ -45,7 +52,13 @@ export const RESIDENT_NAV = [
     path: PATHS.residentSubmitTicket,
     matchPaths: [PATHS.residentSubmitTicket, PATHS.residentOngoingTickets],
   },
-  { id: "announcement", label: "Announcements", icon: IdCard, path: PATHS.residentAnnouncement },
+  {
+    id: "announcement",
+    label: "Announcements",
+    icon: IdCard,
+    path: PATHS.residentAnnouncement,
+    matchPaths: [PATHS.residentAnnouncement, PATHS.announcementDetails],
+  },
   { id: "units", label: "My Units", icon: Home, path: "#" },
 ];
 
