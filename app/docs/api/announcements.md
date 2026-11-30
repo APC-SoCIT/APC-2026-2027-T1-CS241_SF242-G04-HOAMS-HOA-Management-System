@@ -11,6 +11,7 @@ Reading is open to everyone, but what a person can read depends on who they are 
 - [Announcement objects](#shared-objects) · [Enumerations](#enumerations) · [Visibility](#visibility) · [Views and reactions](#views-and-reactions) · [Email notifications](#email-notifications) · [Images](#images)
 - [`GET /api/announcements/`](#get-apiannouncements) · [`POST /api/announcements/`](#post-apiannouncements)
 - [`GET /api/announcements/{id}/`](#get-apiannouncementsid) · [`PATCH /api/announcements/{id}/`](#patch-apiannouncementsid) · [`DELETE /api/announcements/{id}/`](#delete-apiannouncementsid)
+- [`GET /api/announcements/{id}/versions/`](#get-apiannouncementsidversions)
 - [`POST /api/announcements/{id}/toggle_react/`](#post-apiannouncementsidtoggle_react)
 - [Examples](#examples)
 
@@ -76,6 +77,36 @@ A trimmed version of the detail object, returned by `GET /api/announcements/`. I
 ```
 
 `access_level` is returned to Staff only, as in the detail object.
+
+### Announcement version
+
+Returned by `GET /api/announcements/{id}/versions/`. A version is what the announcement looked like **before** an edit replaced it. `edited_at` and `edited_by` describe that edit, not when or by whom the old text was written.
+
+```json
+{
+  "id": 2,
+  "title": "Water interruption on Sunday",
+  "content": "Water will be shut off from 8:00 AM to 12:00 NN for pipe repairs.",
+  "category": "info",
+  "category_display": "Info",
+  "priority": "medium",
+  "priority_display": "Medium",
+  "image_urls": [],
+  "edited_by": 4,
+  "edited_by_name": "Juan Dela Cruz",
+  "edited_at": "2026-11-14T05:42:10.000000Z"
+}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `title`, `content`, `category`, `priority`, `image_urls` | | The values before the edit, in the same format as the [detail object](#announcement-detail). `image_urls` are short-lived signed URLs |
+| `category_display`, `priority_display` | string | Human-readable labels |
+| `edited_by` | integer \| null | Id of the user who made the edit. `null` if that account no longer exists |
+| `edited_by_name` | string | `"<first_name> <last_name>"`, or `"Deleted User"` if the account no longer exists |
+| `edited_at` | string | When the edit happened |
+
+A version has no `access_level`, `view_count` or `react`: those are not versioned.
 
 ### Enumerations
 
@@ -245,7 +276,7 @@ Edit an announcement. Edits are partial: omitted fields are unchanged. There is 
 
 Behavior:
 
-- **Version history:** when `title`, `content`, `category`, `priority`, or the images change, the previous values are saved as a version in the same transaction as the edit, recording who edited and when. A change to `access_level` alone does not create a version (it is only audit-logged). Versions are stored but not yet exposed by any endpoint.
+- **Version history:** when `title`, `content`, `category`, `priority`, or the images change, the previous values are saved as a version in the same transaction as the edit, recording who edited and when. A change to `access_level` alone does not create a version (it is only audit-logged). Versions are listed by [`GET /api/announcements/{id}/versions/`](#get-apiannouncementsidversions).
 - **No-op edits:** if nothing actually changes, nothing is written and the current announcement is returned with `200`.
 - **Concurrent edits:** simultaneous edits to the same announcement are applied one after another, so each saved version is the true predecessor of the data that replaced it.
 - Edits are audit-logged with the names of the changed fields.
@@ -278,6 +309,38 @@ Permanently delete an announcement. This also deletes its version history and vi
 **204 No Content.** **Errors:** 401, 403, 404.
 
 The deletion is audit-logged with the announcement id and title.
+
+---
+
+### `GET /api/announcements/{id}/versions/`
+
+The edit history of an announcement: every [version](#announcement-version) that an edit replaced, **newest edit first**. The last item is therefore the original, as first published. The current text is not included: it is the announcement itself (`GET /api/announcements/{id}/`).
+
+| | |
+|---|---|
+| **Access** | Staff. Residents and signed-out visitors cannot read old versions |
+| **Required headers** | Auth |
+| **Path** | `id` (integer): announcement id |
+| **Pagination** | None. A plain array |
+
+**Ordering:** `edited_at` descending, with `id` descending as the tie-breaker.
+
+**200 OK:** an array of [Announcement version](#announcement-version) objects. It is `[]` for an announcement that was never edited, or only had its `access_level` changed (that creates no version).
+
+```json
+[
+  { "id": 7, "title": "Water interruption on Saturday (draft)", "edited_at": "2026-11-14T09:00:00.000000Z", "...": "..." },
+  { "id": 2, "title": "Water interruption on Sunday", "edited_at": "2026-11-14T05:42:10.000000Z", "...": "..." }
+]
+```
+
+**Errors**
+
+| Status | Cause |
+|---|---|
+| 401 | No or invalid credentials |
+| 403 | Not Staff (including a `user_administrator`) |
+| 404 | Unknown id |
 
 ---
 
