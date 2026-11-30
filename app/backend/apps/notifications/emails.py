@@ -44,17 +44,14 @@ def _subject(announcement: Announcement) -> str:
     return "Announcement: " + " ".join(announcement.title.split())
 
 
-def _announcements_url(roles: set) -> str:
+def _announcements_url(announcement_id: int) -> str:
     """Where the button leads: the announcements page of the app this person uses."""
     
     base = settings.FRONTEND_URL.rstrip("/")
     if not base:
         return ""
-    if roles & MANAGER_ROLES:
-        return f"{base}/admin/announcement"
-    if roles & RESIDENT_ROLES:
-        return f"{base}/resident/announcement"
-    return base
+    
+    return f"{base}/announcements/{announcement_id}"
 
 
 def build_emails(pairs: list[tuple[int, int]]) -> tuple[list[dict], list[int], int]:
@@ -93,7 +90,7 @@ def build_emails(pairs: list[tuple[int, int]]) -> tuple[list[dict], list[int], i
             "category": announcement.get_category_display(),
             "access_level": announcement.get_access_level_display(),
             "logo_url": settings.EMAIL_LOGO_URL,
-            "announcement_url": _announcements_url(roles_by_user.get(user_id, set())),
+            "announcement_url": _announcements_url(announcement_id),
         }
         emails.append(
             {
