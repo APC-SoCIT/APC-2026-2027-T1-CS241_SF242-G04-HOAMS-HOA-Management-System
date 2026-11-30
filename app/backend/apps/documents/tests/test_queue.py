@@ -150,7 +150,7 @@ class ProcessRunTests(TestCase):
         self.assertEqual((run.status, run.error_code), (IndexStatus.FAILED, "no_text"))
 
     def test_an_unexpected_error_is_recorded_not_raised(self):
-        with mock.patch(INDEX, side_effect=RuntimeError("boom")):
+        with mock.patch(INDEX, side_effect=RuntimeError("boom")), self.assertLogs("apps.documents.indexing", "ERROR"):
             run = process_run(self.claimed())
         self.assertEqual((run.status, run.error_code), (IndexStatus.FAILED, "internal_error"))
 
