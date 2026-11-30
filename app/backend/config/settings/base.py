@@ -132,6 +132,9 @@ AI_TRIAGE_ENABLED = config("AI_TRIAGE_ENABLED", default=False, cast=bool)
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 
 GEMINI_GENERATION_MODEL = config("GEMINI_GENERATION_MODEL", default="gemini-3.5-flash")
+# Tried in order when the generation model hits a quota, a timeout or a server error. Generation
+# only: embeddings never fall back.
+GEMINI_FALLBACK_MODELS = config("GEMINI_FALLBACK_MODELS", default="", cast=Csv())
 GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="gemini-embedding-2")
 # How much the generation model reasons before answering: minimal, low, medium or high.
 GEMINI_THINKING_LEVEL = config("GEMINI_THINKING_LEVEL", default="low")
