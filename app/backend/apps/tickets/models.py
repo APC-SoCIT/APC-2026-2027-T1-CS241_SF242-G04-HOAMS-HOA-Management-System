@@ -203,6 +203,7 @@ class TicketAIAnalysis(models.Model):
     prompt_version = models.CharField(max_length=20, blank=True, default="")
     generation_model = models.CharField(max_length=100, blank=True, default="")
     embedding_model = models.CharField(max_length=100, blank=True, default="")
+    categories_offered = models.JSONField(default=list, blank=True)
     prompt_tokens = models.PositiveIntegerField(null=True, blank=True)
     completion_tokens = models.PositiveIntegerField(null=True, blank=True)
     latency_ms = models.PositiveIntegerField(null=True, blank=True)
