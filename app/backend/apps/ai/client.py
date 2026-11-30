@@ -204,7 +204,8 @@ class GeminiClient:
             except AITransientError as exc:
                 self._cooldowns[name] = now + _cooldown_for(exc)
                 first_error = first_error or exc
-                logger.warning("Generation model %s failed (%s); trying the next one if any.", name, exc.code)
+                if name != (available or models)[-1]:
+                    logger.warning("Generation model %s failed (%s); trying the next one.", name, exc.code)
             except AIError as exc:
                 if name == self.generation_model:
                     raise
