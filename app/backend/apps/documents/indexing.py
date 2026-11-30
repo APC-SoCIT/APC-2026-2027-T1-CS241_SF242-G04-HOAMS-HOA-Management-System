@@ -40,7 +40,7 @@ from apps.common.storage import get_file_storage
 
 from .chunking import chunk_blocks
 from .ingestion import TimeBudgetExceeded, ingest_chunks
-from .models import Document, DocumentIndexRun, IndexStatus
+from .models import INDEXED_CATEGORIES, Document, DocumentIndexRun, IndexStatus
 from .pdf_blocks import NoTextError, PdfStats, extract_blocks
 from .structure import StructureReport, refine_structure
 
@@ -260,6 +260,8 @@ def _process(run: DocumentIndexRun, client) -> DocumentIndexRun:
 
 
 def _index(document: Document, client) -> _Outcome:
+    if document.category not in INDEXED_CATEGORIES:
+        raise IndexingError("not_indexed", "Documents of this category are not indexed.")
     client = client or get_client()
     started = time.monotonic()
     deadline = started + settings.INDEXING_RUN_BUDGET_SECONDS

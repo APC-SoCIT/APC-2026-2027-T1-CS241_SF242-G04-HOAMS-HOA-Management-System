@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404
 from .events import request_index
 from .files import discard_files, store_file
 from .indexing import enqueue_index
-from .models import Document
+from .models import INDEXED_CATEGORIES, Document, DocumentChunk, DocumentIndexRun, IndexStatus
 
 audit_logger = logging.getLogger("audit")
 
@@ -19,10 +19,16 @@ def _queue_indexing(document: Document, user) -> None:
     event that starts it is sent only after the commit, because the worker looks the run up as soon
     as it receives the event.
     """
-    if not settings.DOCUMENT_INDEXING_ENABLED:
+    if not settings.DOCUMENT_INDEXING_ENABLED or document.category not in INDEXED_CATEGORIES:
         return
     run = enqueue_index(document, requested_by=user)
     transaction.on_commit(lambda: request_index(run.pk))
+
+
+def _unindex(document: Document) -> None:
+    """A document moved to a category that is not searched: drop its passages and waiting runs."""
+    DocumentChunk.objects.filter(source_document=document).delete()
+    DocumentIndexRun.objects.filter(document=document, status=IndexStatus.PENDING).delete()
 
 
 def create_document(*, author, data) -> Document:
@@ -73,12 +79,17 @@ def update_document(*, document_id, editor, data) -> Document:
                 return document
 
             old_key = document.file_url
+            was_indexed = document.category in INDEXED_CATEGORIES
             for name, value in changed.items():
                 setattr(document, name, value)
             document.save(update_fields=[*changed, "updated_at"])
 
-            if new_key:
+            is_indexed = document.category in INDEXED_CATEGORIES
+            if was_indexed and not is_indexed:
+                _unindex(document)
+            elif new_key or (is_indexed and not was_indexed):
                 _queue_indexing(document, editor)
+            if new_key:
                 transaction.on_commit(lambda: discard_files([old_key]))
     except Exception:
         discard_files([new_key] if new_key else [])

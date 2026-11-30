@@ -9,6 +9,10 @@ class Category(models.TextChoices):
     PROCESS = "process", "Process"
 
 
+# Only these are searched by the AI. Process guides are stored and shown, but never indexed.
+INDEXED_CATEGORIES = frozenset({Category.RULES_AND_REGULATIONS, Category.HANDBOOK})
+
+
 class Document(models.Model):
     title = models.TextField(null=False, blank=False)
     description = models.TextField()
