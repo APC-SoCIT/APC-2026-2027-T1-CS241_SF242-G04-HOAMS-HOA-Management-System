@@ -13,6 +13,20 @@ def list_announcements(access_levels: List[str] | None = None)-> QuerySet[Announ
     return Announcement.objects.filter(access_level__in=access_levels).order_by("-created_at", "-id")
 
 
+def list_announcement_versions(announcement_id: int) -> QuerySet[AnnouncementVersion]:
+    """The saved versions of one announcement, newest edit first (so the last one is the original).
+
+    A version row holds what the announcement looked like *before* an edit replaced it, so
+    `edited_at` and `edited_by` describe that edit, not when or by whom the text was written.
+    The current text is not a version: it is the announcement itself.
+    """
+    return (
+        AnnouncementVersion.objects.filter(announcement_id=announcement_id)
+        .select_related("edited_by")  # edited_by_name reads the user's name for every row
+        .order_by("-edited_at", "-id")  # `id` breaks ties between edits in the same instant
+    )
+
+
 def annotate_engagement(queryset: QuerySet[Announcement], user) -> QuerySet[Announcement]:
     queryset = queryset.annotate(view_count=Count("announcementview"))
 

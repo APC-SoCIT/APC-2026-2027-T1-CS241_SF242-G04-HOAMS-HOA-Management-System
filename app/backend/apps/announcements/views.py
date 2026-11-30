@@ -5,11 +5,12 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from .permissions import IsAnnouncementManager, visible_access_levels
-from .selectors import annotate_engagement, list_announcements
+from .selectors import annotate_engagement, list_announcement_versions, list_announcements
 from .serializers import (
     AnnouncementDetailSerializer,
     AnnouncementListSerializer,
     AnnouncementReactSerializer,
+    AnnouncementVersionDetailSerializer,
     AnnouncementWriteSerializer,
 )
 from .services import (
@@ -139,3 +140,20 @@ class AnnouncementReactView(generics.GenericAPIView):
         if state["react"]:
             data["react"] = state["react"]
         return Response(data)
+
+
+class AnnouncementVersionListView(generics.ListAPIView):
+    """
+    GET /api/announcements/<id>/versions/  The saved versions of an announcement, newest edit
+                                           first, so the last one is the original. Staff only.
+    """
+
+    permission_classes = [IsAnnouncementManager]
+    serializer_class = AnnouncementVersionDetailSerializer
+    # A plain array like the other short lists: an announcement has a handful of edits.
+    pagination_class = None
+
+    def get_queryset(self):
+        # 404 for an unknown id, the same as the other announcement endpoints.
+        announcement = get_object_or_404(list_announcements(), pk=self.kwargs["pk"])
+        return list_announcement_versions(announcement.pk)

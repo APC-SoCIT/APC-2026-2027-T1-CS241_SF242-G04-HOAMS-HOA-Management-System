@@ -177,7 +177,10 @@ class AnnouncementWriteSerializer(serializers.ModelSerializer):
 
 
 # -------------------------------------------------------------- versions
-# Not used by any endpoint yet; fixed so they work when a history endpoint is added.
+# Served by GET /api/announcements/<id>/versions/ (AnnouncementVersionDetailSerializer).
+# A version is the announcement as it was *before* an edit, so edited_at / edited_by_name
+# describe the edit that replaced it. AnnouncementVersionListSerializer (no content) is
+# not used by an endpoint yet.
 
 
 class BaseAnnouncementVersionSerializer(SignedImageUrlsMixin, serializers.ModelSerializer):
