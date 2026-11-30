@@ -127,7 +127,8 @@ ID_DOCUMENT_URL_TTL_SECONDS = 300
 
 # AI ticket analysis (Gemini) --------------------------------------------------
 # Kill switch: when False, tickets are accepted as usual and go straight to manual
-# handling. The Gemini key is only required when this is True
+# handling. The Gemini key is only required when this is True. Runs as Inngest functions, so
+# it also mounts /api/inngest (see INNGEST_ENABLED below).
 AI_TRIAGE_ENABLED = config("AI_TRIAGE_ENABLED", default=False, cast=bool)
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 
@@ -347,7 +348,7 @@ ANNOUNCEMENT_EMAILS_ENABLED = config("ANNOUNCEMENT_EMAILS_ENABLED", default=Fals
 DOCUMENT_INDEXING_ENABLED = config("DOCUMENT_INDEXING_ENABLED", default=False, cast=bool)
 
 # Anything that runs as an Inngest function mounts /api/inngest and needs the Inngest keys in production.
-INNGEST_ENABLED = ANNOUNCEMENT_EMAILS_ENABLED or DOCUMENT_INDEXING_ENABLED
+INNGEST_ENABLED = ANNOUNCEMENT_EMAILS_ENABLED or DOCUMENT_INDEXING_ENABLED or AI_TRIAGE_ENABLED
 
 INNGEST_APP_ID = config("INNGEST_APP_ID", default="hoams")
 # Same convention as the Inngest SDK: 1 (or true) runs against the local Inngest Dev Server on

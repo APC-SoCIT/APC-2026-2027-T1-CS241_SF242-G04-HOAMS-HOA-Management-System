@@ -49,4 +49,9 @@ if settings.INNGEST_ENABLED:
 
         inngest_functions += document_functions
 
+    if settings.AI_TRIAGE_ENABLED:
+        from apps.tickets.functions import FUNCTIONS as ticket_functions
+
+        inngest_functions += ticket_functions
+
     urlpatterns.append(inngest.django.serve(inngest_client, inngest_functions))

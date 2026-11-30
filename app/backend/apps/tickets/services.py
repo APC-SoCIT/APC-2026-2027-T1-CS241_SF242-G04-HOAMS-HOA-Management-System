@@ -8,6 +8,7 @@ from django.utils.text import slugify
 
 from .attachments import discard_attachments, store_attachments
 from .models import ConcernTicket, ConcernTicketUpdate, Status, TicketAttachments, TicketCategory
+from .triage_queue import queue_triage
 
 audit_logger = logging.getLogger("audit")
 
@@ -71,6 +72,8 @@ def create_ticket(*, resident, data) -> ConcernTicket:
     """`data` is the validated TicketSubmitSerializer output.
 
     The ticket starts as "new", with no category or priority: those come from triage.
+    AI analysis is queued, or recorded as skipped, in the same transaction, and can never make the
+    submission fail.
     """
     # Upload before touching the database, so no transaction waits on the network.
     keys = store_attachments(data.get("attachments", []))
@@ -86,6 +89,7 @@ def create_ticket(*, resident, data) -> ConcernTicket:
             TicketAttachments.objects.bulk_create(
                 [TicketAttachments(ticket=ticket, file_url=key) for key in keys]
             )
+            queue_triage(ticket)
     except Exception:
         discard_attachments(keys)
         raise
