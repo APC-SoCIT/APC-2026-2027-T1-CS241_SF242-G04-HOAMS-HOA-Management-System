@@ -285,7 +285,7 @@ def _index(document: Document, client) -> _Outcome:
     structure_done = time.monotonic()
 
     # Text before the first heading is labelled with the document's own title.
-    chunks, garbled = _drop_garbled(chunk_blocks(blocks, preamble_title=document.title[:100]))
+    chunks, garbled = _drop_garbled(chunk_blocks(blocks))
     if not chunks:
         raise IndexingError("no_chunks", "No searchable text was found in the document.")
 
