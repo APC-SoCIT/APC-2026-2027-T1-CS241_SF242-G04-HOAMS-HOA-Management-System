@@ -8,7 +8,7 @@ const MARGIN = 8;
 const itemBase =
   "flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm transition-colors focus:outline-none";
 
-/* ---------------- Row actions ----------------
+/* ---------------- Announcement ellipsis menu ----------------
  * An ellipsis button that opens a dropdown menu. Each entry shows only when its handler is
  * passed, so the caller decides who sees what:
  *
@@ -16,7 +16,7 @@ const itemBase =
  *   onEdit          Edit    (staff)
  *   onDelete        Delete  (staff)
  */
-export default function RowActions({ title, onViewHistory, onEdit, onDelete }) {
+export default function AnnouncementEllipsisMenu({ title, onViewHistory, onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null); // { top, right }
   const triggerRef = useRef(null);

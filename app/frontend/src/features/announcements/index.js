@@ -22,7 +22,7 @@ export { default as AnnouncementDialogs } from "./components/announcement-dialog
 export { default as AnnouncementEditor } from "./components/announcement-editor";
 export { default as AnnouncementHistoryDialog } from "./components/announcement-history-dialog";
 export { default as NewAnnouncementButton } from "./components/new-announcement-button";
-export { default as RowActions } from "./components/row-actions";
+export { default as AnnouncementEllipsisMenu } from "./components/announcement-ellipsis-menu";
 
 export { FORM_STYLE } from "./constants";
 export { announcementPath } from "./utils";

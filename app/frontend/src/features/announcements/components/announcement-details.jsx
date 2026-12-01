@@ -6,9 +6,9 @@ import { useAnnouncementHistory } from "../hooks/use-announcement-history.js";
 import AnnouncementArticle from "./announcement-article";
 import AnnouncementDialogs from "./announcement-dialogs";
 import AnnouncementEditor from "./announcement-editor";
+import AnnouncementEllipsisMenu from "./announcement-ellipsis-menu";
 import AnnouncementStyles from "./announcement-styles";
 import BackButton from "./back-button";
-import RowActions from "./row-actions";
 
 function DetailSkeleton() {
   return (
@@ -80,7 +80,7 @@ export default function AnnouncementDetails({
         {onBack ? <BackButton ref={backRef} onClick={onBack} /> : <span />}
 
         {data && (
-          <RowActions
+          <AnnouncementEllipsisMenu
             title={data.title}
             onViewHistory={() => history.open(data)}
             onEdit={canManage ? () => editing.startEdit(data.id, data) : undefined}

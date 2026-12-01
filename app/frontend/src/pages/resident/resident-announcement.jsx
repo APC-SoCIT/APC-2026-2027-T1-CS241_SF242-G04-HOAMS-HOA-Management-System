@@ -4,8 +4,8 @@ import DashboardShell from "#layouts/dashboard-shell";
 import { RESIDENT_NAV } from "#features/dashboard";
 import {
   AnnouncementBoard,
+  AnnouncementEllipsisMenu,
   AnnouncementHistoryDialog,
-  RowActions,
   useAnnouncementHistory,
   useAnnouncementList,
 } from "#features/announcements";
@@ -28,7 +28,7 @@ export default function ResidentAnnouncement() {
         list={list}
         emptyText="There are no announcements right now."
         renderActions={(a) => (
-          <RowActions title={a.title} onViewHistory={() => history.open(a)} />
+          <AnnouncementEllipsisMenu title={a.title} onViewHistory={() => history.open(a)} />
         )}
       />
 

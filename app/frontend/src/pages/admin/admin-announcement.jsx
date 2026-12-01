@@ -6,9 +6,9 @@ import {
   AnnouncementBoard,
   AnnouncementDialogs,
   AnnouncementEditor,
+  AnnouncementEllipsisMenu,
   FORM_STYLE,
   NewAnnouncementButton,
-  RowActions,
   useAnnouncementEditing,
   useAnnouncementHistory,
   useAnnouncementList,
@@ -44,7 +44,7 @@ export default function AdminAnnouncement() {
         emptyText="There are no announcements yet. Create the first one."
         headerAction={<NewAnnouncementButton onClick={editing.startCreate} />}
         renderActions={(a) => (
-          <RowActions
+          <AnnouncementEllipsisMenu
             title={a.title}
             onViewHistory={() => history.open(a)}
             onEdit={() => editing.startEdit(a.id)}
