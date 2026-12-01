@@ -4,7 +4,7 @@ import DashboardShell from "#layouts/dashboard-shell"
 import {
   AnnouncementsCard,
   ActivityCard,
-  MyUnitsCard,
+  // MyUnitsCard,
   ConcernsCard,
   RESIDENT_NAV
 } from "#features/dashboard"
@@ -29,14 +29,14 @@ export default function ResidentDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="min-w-0">
+      <div className="grid grid-cols-1 gap-4">
+        {/* <div className="min-w-0">
           <MyUnitsCard />
-        </div>
+        </div> */}
 
-        <div className="min-w-0 lg:col-span-2">
+        {/* <div className="min-w-0 lg:col-span-2"> */}
           <ConcernsCard />
-        </div>
+        {/* </div> */}
       </div>
     </DashboardShell>
   );
