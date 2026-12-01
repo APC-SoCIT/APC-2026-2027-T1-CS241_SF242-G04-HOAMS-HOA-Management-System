@@ -25,7 +25,9 @@ export default function AnnouncementArticle({ announcement: a, onToggleReaction 
       {/* Body */}
       <div className="mx-auto mt-8 max-w-3xl space-y-5 leading-relaxed text-gray-700">
         {a.content.split(/\n{2,}/).map((para, i) => (
-          <p key={i}>{para}</p>
+          <p key={i} className="whitespace-pre-line">
+            {para}
+          </p>
         ))}
       </div>
 

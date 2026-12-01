@@ -50,7 +50,7 @@ export default function AnnouncementCard({ announcement: a, actions }) {
       )}
 
       {/* Text */}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 flex flex-col">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <AnnouncementMeta announcement={a} />
@@ -69,7 +69,7 @@ export default function AnnouncementCard({ announcement: a, actions }) {
           </Link>
         </h3>
 
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-700">
+        <p className="h-full mt-1 line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-gray-700">
           {a.contentSummary}
         </p>
 
