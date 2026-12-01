@@ -24,7 +24,6 @@ import AdminConcernDetailsPage from "#pages/admin/admin-concern-details";
 import ResidentsListPage from "#pages/admin/admin-list";
 import CreateAdminPage from "#pages/users/create-admin";
 import UserAdminListPage from "#pages/users/users-list";
-import AdminAnnouncement from "#pages/admin/admin-announcement";
 
 import PropertyListPage from "#pages/property/property-list";
 
