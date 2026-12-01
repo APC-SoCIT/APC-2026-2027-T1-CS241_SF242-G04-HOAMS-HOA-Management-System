@@ -14,6 +14,17 @@ if not SECRET_KEY or SECRET_KEY.startswith("django-insecure"):  # noqa: F405
 if not ALLOWED_HOSTS:  # noqa: F405
     raise ImproperlyConfigured("ALLOWED_HOSTS must not be empty in production.")
 
+if INNGEST_ENABLED:  # noqa: F405
+    # Inngest dev mode turns off the signature check on /api/inngest, which would let anyone
+    # on the internet run the background functions.
+    if INNGEST_DEV:  # noqa: F405
+        raise ImproperlyConfigured("INNGEST_DEV must not be set in production.")
+    if not (INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY):  # noqa: F405
+        raise ImproperlyConfigured(
+            "ANNOUNCEMENT_EMAILS_ENABLED or DOCUMENT_INDEXING_ENABLED requires "
+            "INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY in production."
+        )
+
 # TLS is terminated by the proxy (Render), which sets X-Forwarded-Proto.
 # This makes request.is_secure() correct and SECURE_SSL_REDIRECT loop-free.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

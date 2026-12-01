@@ -53,6 +53,24 @@ services:
         /usr/bin/rc alias set local http://s3_local:9000 "$$RUSTFS_ACCESS_KEY" "$$RUSTFS_SECRET_KEY" >/dev/null
         /usr/bin/rc ls local/$$RUSTFS_BUCKET_NAME >/dev/null 2>&1 || /usr/bin/rc mb local/$$RUSTFS_BUCKET_NAME
 
+  inngest:
+    # Inngest Dev Server: the local stand-in for Inngest Cloud.
+    # Needs, in the app's env: INNGEST_DEV=1 and ALLOWED_HOSTS containing host.docker.internal.
+    # And the app listening on all interfaces: python manage.py runserver 0.0.0.0:8000
+    image: inngest/inngest:latest
+    container_name: inngest_dev
+    restart: always
+    command:
+      - inngest
+      - dev
+      - -u
+      - ${INNGEST_SERVE_URL:-http://host.docker.internal:8000/api/inngest}
+      - --no-poll
+    ports:
+      - "8288:8288"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   hoams_pgdata:
     name: hoams_pgdata

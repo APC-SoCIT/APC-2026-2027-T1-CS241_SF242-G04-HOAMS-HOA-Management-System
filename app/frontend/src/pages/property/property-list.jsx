@@ -50,16 +50,6 @@ function PropertiesPanel() {
 
   return (
     <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
-      {/* HEADER */}
-      <div className="mb-5">
-        <h2 className="text-lg font-bold text-[#1A1A2E]">
-          Properties
-        </h2>
-
-        <p className="mt-1 text-xs text-gray-500">
-          Manage registered properties, property owners, and occupancy records.
-        </p>
-      </div>
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -173,7 +163,7 @@ export default function PropertyListPage() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={ADMIN_NAV} />}>
-      <DashboardHeader name={user.firstName} />
+      <DashboardHeader title="Properties" subtitle="Manage registered properties, property owners, and occupancy records"/>
       <PropertiesPanel />
     </DashboardShell>
   );

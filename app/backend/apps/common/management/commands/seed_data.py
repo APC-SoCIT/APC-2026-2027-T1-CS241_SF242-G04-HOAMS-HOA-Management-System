@@ -6,6 +6,9 @@ Usage:
     python manage.py seed_data --id-image /path/to/sample_id.jpg
     python manage.py seed_data --seed 42            # reproducible output
     python manage.py seed_data --share-image        # upload the ID image once, reuse the key
+    python manage.py seed_data --alias-emails you@gmail.com   # every address is a +alias of you@gmail.com
+    python manage.py seed_data --clear              # wipe the seeded tables first (asks to confirm)
+    python manage.py seed_data --clear --no-input   # ...without the prompt
 
 What it creates
 ---------------
@@ -23,6 +26,25 @@ Pending applicants get distinct, still-unowned units.
 
 All seeded accounts share one password (printed at the end; --password to change
 it). It is hashed once, so seeding 100 users doesn't spend minutes in PBKDF2.
+
+--alias-emails (for testing real email delivery, e.g. announcement notifications)
+----------------------------------------------------------------------------------
+Instead of the fake domains above, every seeded address becomes a plus-address of
+the email you pass, so all mail lands in that one inbox:
+
+    <local>+<first>.<last>_<role>@<domain>
+    e.g. --alias-emails you@gmail.com  ->  you+juan.delacruz_staff@gmail.com
+
+where <role> is staff, board, resident or pending. Any +tag already on the
+given email is dropped first. The mail provider must support plus
+addressing (Gmail, Outlook and most others do).
+
+--clear
+-------
+Before seeding, deletes every row in the tables this command fills.
+User Administrators and superusers are kept so you can still log in. The clear and
+the new seed run in one transaction, so a failed seed leaves the old data in place.
+Old ID image files are removed from storage only after the whole run succeeds.
 """
 
 import re
@@ -37,13 +59,13 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from faker import Faker
 
 from apps.common.storage import get_file_storage, id_document_upload_to
-from apps.common.validators import validate_person_name
+from apps.common.validators import validate_email_address, validate_person_name
 from apps.properties.models import OccupancyStatus, Property, Street
 from apps.registrations.models import ApplicationStatus, RegistrationApplication
 from apps.residents.models import Resident
@@ -59,14 +81,25 @@ DEFAULT_ID_IMAGE_PATH = Path(__file__).resolve().parent / "seed_assets" / "sampl
 DEFAULT_PASSWORD = "Password123!"
 
 PROPERTY_COUNT = 200
+
 STAFF_COUNT = 20
 BOARD_MEMBER_COUNT = 20
-REGULAR_RESIDENT_COUNT = 60
+RESIDENT_COUNT = 60
 PENDING_COUNT = 20
+
+REDUCED_STAFF_COUNT = 5
+REDUCED_BOARD_MEMBER_COUNT = 5
+REDUCED_RESIDENT_COUNT = 10
 
 STAFF_DOMAIN = "staff.mva.com"
 RESIDENT_DOMAIN = "resident.com"
 PENDING_DOMAIN = "pending.com"
+
+# Role tags used in --alias-emails addresses: <local>+<name>_<role>@<domain>
+ROLE_TAG_STAFF = "staff"
+ROLE_TAG_BOARD = "board"
+ROLE_TAG_RESIDENT = "resident"
+ROLE_TAG_PENDING = "pending"
 
 # Chance that an optional field is filled in (a clear majority).
 PROB_MIDDLE_INITIAL = 0.90
@@ -118,10 +151,37 @@ class Command(BaseCommand):
             help="Upload the ID image once and point every row at that one object "
                  "(faster, less storage) instead of uploading one copy per application.",
         )
+        parser.add_argument(
+            "--alias-emails",
+            metavar="EMAIL",
+            default=None,
+            help="Use plus-aliases of EMAIL for every seeded address "
+                 "(<local>+<first>.<last>_<role>@<domain>) so real emails "
+                 "all reach that one inbox.",
+        )
+        parser.add_argument(
+            "--clear",
+            action="store_true",
+            help="Delete all rows in the seeded tables (applications, residents, properties, "
+                 "streets, users except User Administrators/superusers) before seeding.",
+        )
+        parser.add_argument(
+            "--no-input", "--noinput",
+            action="store_false",
+            dest="interactive",
+            help="Don't ask for confirmation before --clear.",
+        )
 
     # ------------------------------------------------------------------ entry
 
     def handle(self, *args, **options):
+        global STAFF_COUNT, BOARD_MEMBER_COUNT, RESIDENT_COUNT
+
+        if options["alias_emails"]:
+            STAFF_COUNT = REDUCED_STAFF_COUNT
+            BOARD_MEMBER_COUNT = REDUCED_BOARD_MEMBER_COUNT
+            RESIDENT_COUNT = REDUCED_RESIDENT_COUNT
+
         seed = options["seed"]
         self.rng = random.Random(seed)
         if seed is not None:
@@ -133,6 +193,13 @@ class Command(BaseCommand):
         self.shared_image_key = None
         self.share_image = options["share_image"]
 
+        # (local, domain) of the --alias-emails address, or None when not aliasing.
+        self.alias_base = (
+            self._alias_parts(options["alias_emails"])
+            if options["alias_emails"] is not None
+            else None
+        )
+
         self.image_filename, self.image_bytes = self._load_image(Path(options["id_image"]).expanduser())
 
         password = options["password"]
@@ -142,20 +209,41 @@ class Command(BaseCommand):
             raise CommandError("--password does not satisfy the password policy: " + " ".join(exc.messages))
         self.password_hash = make_password(password)  # hashed once, reused everywhere
 
-        self._refuse_if_already_seeded()
+        clear = options["clear"]
+        if clear:
+            if options["interactive"] and not self._confirm_clear():
+                raise CommandError("Cancelled; nothing was changed.")
+        else:
+            self._refuse_if_already_seeded()
         self.storage = get_file_storage()
 
+        cleared, old_image_keys = {}, set()
         try:
             with transaction.atomic():
+                if clear:
+                    cleared, old_image_keys = self._clear()
                 summary = self._seed()
         except Exception:
             self._discard_uploads()
             raise
 
+        if cleared:
+            self.stdout.write(self.style.WARNING("Cleared existing data:"))
+            for label, count in cleared.items():
+                self.stdout.write(f"  {label}: {count}")
+            # Only now that the new data is committed: drop the old rows' ID images.
+            self._delete_files(old_image_keys - set(self.uploaded))
+
         self.stdout.write(self.style.SUCCESS("Seeding complete."))
         for label, count in summary.items():
             self.stdout.write(f"  {label}: {count}")
         self.stdout.write(f"  ID image objects uploaded: {len(self.uploaded)}")
+        if self.alias_base:
+            local, domain = self.alias_base
+            self.stdout.write(
+                f"Emails are aliases of {local}@{domain}: "
+                f"{local}+<first>.<last>_<role>@{domain}"
+            )
         self.stdout.write(f"All seeded accounts use the password: {password}")
 
     # --------------------------------------------------------------- guards
@@ -173,15 +261,68 @@ class Command(BaseCommand):
             raise CommandError("The ID image must be 5 MB or smaller.")
         return path.name, data
 
+    @staticmethod
+    def _alias_parts(email):
+        """Split the --alias-emails address into (local, domain), dropping any existing +tag."""
+        email = (email or "").strip()
+        try:
+            validate_email_address(email)
+        except ValidationError:
+            raise CommandError(f"--alias-emails needs a valid email address, got {email!r}.")
+        local, domain = email.rsplit("@", 1)
+        return local.split("+", 1)[0], domain.lower()
+
+    def _confirm_clear(self):
+        db = connection.settings_dict
+        self.stdout.write(self.style.WARNING(
+            f"--clear will DELETE all registration applications, residents, properties, streets "
+            f"and users (except User Administrators/superusers) in database "
+            f"'{db.get('NAME')}' on {db.get('HOST') or 'localhost'}."
+        ))
+        return input("Type 'yes' to continue: ").strip().lower() == "yes"
+
     def _refuse_if_already_seeded(self):
+        # Always checks the fake domains; when aliasing, also checks +aliases of the
+        # given email. (Aliases of a *different* email from an earlier run aren't
+        # detected; use --clear to start fresh.)
         q = Q()
         for domain in (STAFF_DOMAIN, RESIDENT_DOMAIN, PENDING_DOMAIN):
             q |= Q(email__iendswith=f"@{domain}")
+        if self.alias_base:
+            local, domain = self.alias_base
+            q |= Q(email__istartswith=f"{local}+", email__iendswith=f"@{domain}")
         if User.objects.filter(q).exists() or RegistrationApplication.objects.filter(q).exists():
             raise CommandError(
-                "Seed data already exists (accounts or applications on the seed email domains). "
+                "Seed data already exists (accounts or applications on the seed email domains, "
+                "or +aliases of the --alias-emails address). "
                 "Remove it first so the run doesn't create duplicates."
             )
+
+    # ---------------------------------------------------------------- clear
+
+    def _clear(self):
+        """Delete the seeded tables' rows (keeping admins). Returns (counts, ID image keys to delete later)."""
+        image_keys = set()
+        for model in (RegistrationApplication, Resident):
+            image_keys.update(k for k in model.objects.values_list("id_document", flat=True) if k)
+
+        kept_users = Q(role_assignments__role=UserRole.USER_ADMINISTRATOR) | Q(is_superuser=True)
+        users = User.objects.exclude(pk__in=User.objects.filter(kept_users).values("pk"))
+
+        # Order matters: Property -> Street is PROTECT, so properties go before streets.
+        counts = {
+            "Registration applications": RegistrationApplication.objects.all().delete()[0],
+            "Residents": Resident.objects.all().delete()[0],
+            "Properties": Property.objects.all().delete()[0],
+            "Streets": Street.objects.all().delete()[0],
+        }
+        user_count = users.count()
+        users.delete()  # cascades to role assignments, auth tokens, announcement views
+        counts["Users (admins kept)"] = user_count
+
+        # Admins' unique emails are still taken; make sure the new seed can't collide with them.
+        self.used_emails.update(e.lower() for e in User.objects.values_list("email", flat=True))
+        return counts, image_keys
 
     # ----------------------------------------------------------------- main
 
@@ -190,7 +331,7 @@ class Command(BaseCommand):
         staff = self._create_staff()
 
         # Distinct vacant units: first 80 go to residents, last 20 to pending applicants.
-        total_residents = BOARD_MEMBER_COUNT + REGULAR_RESIDENT_COUNT
+        total_residents = BOARD_MEMBER_COUNT + RESIDENT_COUNT
         units = self.rng.sample(properties, total_residents + PENDING_COUNT)
         resident_units, pending_units = units[:total_residents], units[total_residents:]
 
@@ -238,7 +379,7 @@ class Command(BaseCommand):
         for _ in range(STAFF_COUNT):
             person = self._person()
             users.append(User(
-                email=self._email(STAFF_DOMAIN, person),
+                email=self._email(STAFF_DOMAIN, person, ROLE_TAG_STAFF),
                 password=self.password_hash,
                 **person,
             ))
@@ -258,8 +399,9 @@ class Command(BaseCommand):
         board_indexes = set(self.rng.sample(range(total), BOARD_MEMBER_COUNT))
 
         persons, applications, submitted, reviewed, image_keys = [], [], [], [], []
-        for unit in units:
+        for index, unit in enumerate(units):
             person = self._person()
+            role_tag = ROLE_TAG_BOARD if index in board_indexes else ROLE_TAG_RESIDENT
             submitted_at = self._days_ago(30, 360)
             reviewed_at = submitted_at + timedelta(hours=self.rng.uniform(2, 96))
             image_key = self._store_id_image()
@@ -270,7 +412,7 @@ class Command(BaseCommand):
             image_keys.append(image_key)
             applications.append(RegistrationApplication(
                 reference_no=self._reference_no(submitted_at),
-                email=self._email(RESIDENT_DOMAIN, person),
+                email=self._email(RESIDENT_DOMAIN, person, role_tag),
                 # Same as approve_application: the hash moves to the user, the
                 # application keeps an unusable password.
                 password=make_password(None),
@@ -333,7 +475,7 @@ class Command(BaseCommand):
             submitted.append(submitted_at)
             applications.append(RegistrationApplication(
                 reference_no=self._reference_no(submitted_at),
-                email=self._email(PENDING_DOMAIN, person),
+                email=self._email(PENDING_DOMAIN, person, ROLE_TAG_PENDING),
                 password=self.password_hash,  # the password the applicant chose
                 unit=unit,
                 id_document=self._store_id_image(),
@@ -395,8 +537,10 @@ class Command(BaseCommand):
         ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
         return re.sub(r"[^a-z0-9]", "", ascii_text.lower())
 
-    def _email(self, domain, person):
+    def _email(self, domain, person, role_tag):
         first, last = self._slug(person["first_name"]), self._slug(person["last_name"])
+        if self.alias_base:
+            return self._alias_email(first, last, role_tag)
         patterns = [
             lambda: f"{first}.{last}",
             lambda: f"{first}{last}",
@@ -411,6 +555,18 @@ class Command(BaseCommand):
         while email in self.used_emails:
             email = f"{local}{self.rng.randint(1, 9999)}@{domain}"
         self.used_emails.add(email)
+        return email
+
+    def _alias_email(self, first, last, role_tag):
+        """<admin local>+<first>.<last>_<role>@<admin domain>; a number is added to the name on a clash."""
+        local, domain = self.alias_base
+        name = ".".join(part for part in (first, last) if part) or "user"
+        email = f"{local}+{name}_{role_tag}@{domain}"
+        n = 2
+        while email.lower() in self.used_emails:
+            email = f"{local}+{name}{n}_{role_tag}@{domain}"
+            n += 1
+        self.used_emails.add(email.lower())
         return email
 
     def _reference_no(self, submitted_at):
@@ -434,8 +590,11 @@ class Command(BaseCommand):
 
     def _discard_uploads(self):
         """The DB transaction rolled back, so don't leave orphaned files in the bucket."""
-        for key in self.uploaded:
+        self._delete_files(self.uploaded)
+
+    def _delete_files(self, keys):
+        for key in keys:
             try:
                 self.storage.delete(key)
             except Exception as exc:  # best effort
-                self.stderr.write(f"Could not delete uploaded file {key}: {exc}")
+                self.stderr.write(f"Could not delete stored file {key}: {exc}")

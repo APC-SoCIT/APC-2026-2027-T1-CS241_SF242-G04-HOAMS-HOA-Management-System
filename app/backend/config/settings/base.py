@@ -85,6 +85,7 @@ INSTALLED_APPS = [
 
     'corsheaders',
     'rest_framework',
+    'anymail',
     'apps.common',
     'apps.users',
     'apps.properties',
@@ -94,6 +95,7 @@ INSTALLED_APPS = [
     'apps.documents',
     'apps.tickets',
     'apps.ai',
+    'apps.notifications',
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -101,8 +103,6 @@ AUTH_USER_MODEL = "users.User"
 # Lifetime of login tokens (also used as the auth cookie's max_age). Default: 7 days.
 AUTH_TOKEN_TTL_SECONDS = config("AUTH_TOKEN_TTL_SECONDS", default=60 * 60 * 24 * 7, cast=int)
 
-# "auth_token" cookie attributes. Login and logout both go through
-# apps.users.views.set_auth_cookie / clear_auth_cookie so they always match.
 # SameSite: "Lax" (default), "Strict" or "None". "None" is only needed when the
 # frontend and API are on different registrable domains, and requires Secure.
 AUTH_COOKIE_SAMESITE = config("AUTH_COOKIE_SAMESITE", default="Lax").strip().capitalize()
@@ -113,9 +113,6 @@ AUTH_COOKIE_SECURE = config("AUTH_COOKIE_SECURE", default=not DEBUG, cast=bool)
 # SECURITY: when True, login also returns {"token": <raw key>} in the JSON body,
 # for browsers that block third-party cookies (Safari). This weakens the HttpOnly
 # protection: the token becomes readable by JavaScript, so an XSS bug can steal it.
-# The better fix is to host the API on a subdomain of the frontend's registrable
-# domain (e.g. app.example.com + api.example.com, then AUTH_COOKIE_SAMESITE=Lax and
-# AUTH_COOKIE_DOMAIN=.example.com) or to proxy /api through the frontend domain.
 AUTH_RETURN_TOKEN_IN_BODY = config("AUTH_RETURN_TOKEN_IN_BODY", default=False, cast=bool)
 
 validate_auth_cookie_settings(AUTH_COOKIE_SAMESITE, AUTH_COOKIE_SECURE)
@@ -130,19 +127,16 @@ ID_DOCUMENT_URL_TTL_SECONDS = 300
 
 # AI ticket analysis (Gemini) --------------------------------------------------
 # Kill switch: when False, tickets are accepted as usual and go straight to manual
-# handling. The Gemini key is only required when this is True (or when running
-# `manage.py ai_check`, which tests the key on its own).
+# handling. The Gemini key is only required when this is True
 AI_TRIAGE_ENABLED = config("AI_TRIAGE_ENABLED", default=False, cast=bool)
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 
-# Model names change often and old ones are shut down on a schedule. Check
-# https://ai.google.dev/gemini-api/docs/deprecations before changing or trusting these.
-# gemini-3.5-flash is a stable (GA) release. gemini-3.8-flash returned 503/504 "high demand"
-# errors when tested in November 2026, so it is not the default.
 GEMINI_GENERATION_MODEL = config("GEMINI_GENERATION_MODEL", default="gemini-3.5-flash")
+# Tried in order when the generation model hits a quota, a timeout or a server error. Generation
+# only: embeddings never fall back.
+GEMINI_FALLBACK_MODELS = config("GEMINI_FALLBACK_MODELS", default="", cast=Csv())
 GEMINI_EMBEDDING_MODEL = config("GEMINI_EMBEDDING_MODEL", default="gemini-embedding-2")
 # How much the generation model reasons before answering: minimal, low, medium or high.
-# Gemini 3.x thinks by default, which is slow for a classification task. Empty = model default.
 GEMINI_THINKING_LEVEL = config("GEMINI_THINKING_LEVEL", default="low")
 
 # Must equal the dimensions of apps.documents.models.DocumentChunk.embedding. Not an env var on
@@ -150,8 +144,7 @@ GEMINI_THINKING_LEVEL = config("GEMINI_THINKING_LEVEL", default="low")
 EMBEDDING_DIMENSIONS = 768
 
 # Retrieval: how many handbook passages to fetch, and the cosine similarity a passage must
-# reach to be passed to the model at all. The similarity floor is a starting guess; it is
-# tuned against real tickets once retrieval exists.
+# reach to be passed to the model at all.
 RAG_TOP_K = config("RAG_TOP_K", default=6, cast=int)
 RAG_MIN_SIMILARITY = config("RAG_MIN_SIMILARITY", default=0.5, cast=float)
 
@@ -162,8 +155,14 @@ AI_MAX_ATTEMPTS = config("AI_MAX_ATTEMPTS", default=3, cast=int)
 # section. Improves labels for documents with unusual layouts; indexing works without it.
 INDEXING_AI_STRUCTURE_ENABLED = config("INDEXING_AI_STRUCTURE_ENABLED", default=True, cast=bool)
 
+# The longest one index run may work before it is stopped and retried later. It must stay below
+# STUCK_AFTER (12 minutes) in apps/documents/indexing.py, or a healthy run could be taken over.
+INDEXING_RUN_BUDGET_SECONDS = config("INDEXING_RUN_BUDGET_SECONDS", default=600, cast=int)
+
 if AI_TRIAGE_ENABLED and not GEMINI_API_KEY:
     raise ImproperlyConfigured("AI_TRIAGE_ENABLED=True requires GEMINI_API_KEY to be set.")
+if not 60 <= INDEXING_RUN_BUDGET_SECONDS <= 600:
+    raise ImproperlyConfigured("INDEXING_RUN_BUDGET_SECONDS must be between 60 and 600.")
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -215,7 +214,6 @@ CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-csrftoken',
 ]
 
-# Django admin only uses sessions (same-site), so Lax is enough.
 SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SAMESITE = 'Lax'
@@ -276,13 +274,6 @@ CACHES = {
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
-# Policy: 8-64 characters, at least one uppercase letter, one lowercase letter
-# and one number, plus Django's similarity, common and numeric checks. The list
-# is the one place the policy lives. The API's PasswordField calls
-# validate_password(value) without a user, so UserAttributeSimilarityValidator
-# does nothing there; it only takes effect on the admin add/password-change
-# forms and the createsuperuser/changepassword commands, which pass the user.
-# The other validators apply on every path.
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -309,7 +300,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Asia/Manila'
 
 USE_I18N = True
 
@@ -325,11 +316,67 @@ STATIC_URL = 'static/'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
+ANYMAIL = {
+    "RESEND_API_KEY": config("RESEND_API_KEY", default=""),
 }
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="onboarding@resend.dev")
+
+# Public address of this API, e.g. https://api.example.com. Email clients download the logo in
+# announcement emails from it (GET /api/notifications/logo.png), so it must be reachable from the
+# internet: localhost is not. In development use a tunnel (and add its host to ALLOWED_HOSTS)
+# or the deployed API. When empty the email header shows the association's name instead.
+BACKEND_PUBLIC_URL = config("BACKEND_PUBLIC_URL", default="").strip().rstrip("/")
+EMAIL_LOGO_URL = f"{BACKEND_PUBLIC_URL}/api/notifications/logo.png" if BACKEND_PUBLIC_URL else ""
+
+
+# Announcement emails (Inngest + Resend) ---------------------------------------------
+# Kill switch. When False no email announcements will be sent
+ANNOUNCEMENT_EMAILS_ENABLED = config("ANNOUNCEMENT_EMAILS_ENABLED", default=False, cast=bool)
+
+# Kill switch. When False, uploaded documents are stored but never indexed: nothing is queued and
+# no event is sent. Requires GEMINI_API_KEY and Inngest.
+DOCUMENT_INDEXING_ENABLED = config("DOCUMENT_INDEXING_ENABLED", default=False, cast=bool)
+
+# Anything that runs as an Inngest function mounts /api/inngest and needs the Inngest keys in production.
+INNGEST_ENABLED = ANNOUNCEMENT_EMAILS_ENABLED or DOCUMENT_INDEXING_ENABLED
+
+INNGEST_APP_ID = config("INNGEST_APP_ID", default="hoams")
+# Same convention as the Inngest SDK: 1 (or true) runs against the local Inngest Dev Server on
+# its default port, a URL runs against the Dev Server at that address, empty means Inngest Cloud.
+# Dev mode skips the keys AND the request signature check, so prod.py refuses to start with it.
+_inngest_dev = config("INNGEST_DEV", default="").strip()
+INNGEST_DEV = _inngest_dev.lower() not in ("", "0", "false")
+INNGEST_DEV_SERVER_URL = (
+    _inngest_dev.rstrip("/") if _inngest_dev.startswith("http") else "http://127.0.0.1:8288"
+)
+INNGEST_EVENT_KEY = config("INNGEST_EVENT_KEY", default="")
+INNGEST_SIGNING_KEY = config("INNGEST_SIGNING_KEY", default="")
+
+# Resend: 2 requests per second per team by default, and at most 100 emails per batch request.
+RESEND_REQUESTS_PER_SECOND = config("RESEND_REQUESTS_PER_SECOND", default=2, cast=int)
+RESEND_TIMEOUT_SECONDS = config("RESEND_TIMEOUT_SECONDS", default=15, cast=int)
+
+# Recipients fetched, and queued as events, per step of the fan-out.
+ANNOUNCEMENT_EMAIL_PAGE_SIZE = config("ANNOUNCEMENT_EMAIL_PAGE_SIZE", default=500, cast=int)
+# Emails per Resend call = queued events per Inngest batch. At most 100 (both Resend and Inngest).
+# Inngest's free plan limits batches to 25, so that is the default; raise it on a paid plan.
+ANNOUNCEMENT_EMAIL_BATCH_SIZE = config("ANNOUNCEMENT_EMAIL_BATCH_SIZE", default=25, cast=int)
+# A batch is sent after this many seconds even if it is not full (Inngest allows 1 to 60).
+ANNOUNCEMENT_EMAIL_BATCH_TIMEOUT_SECONDS = config(
+    "ANNOUNCEMENT_EMAIL_BATCH_TIMEOUT_SECONDS", default=5, cast=int
+)
+
+if not 1 <= ANNOUNCEMENT_EMAIL_BATCH_SIZE <= 100:
+    raise ImproperlyConfigured("ANNOUNCEMENT_EMAIL_BATCH_SIZE must be between 1 and 100.")
+if not 1 <= ANNOUNCEMENT_EMAIL_BATCH_TIMEOUT_SECONDS <= 60:
+    raise ImproperlyConfigured("ANNOUNCEMENT_EMAIL_BATCH_TIMEOUT_SECONDS must be between 1 and 60.")
+if RESEND_REQUESTS_PER_SECOND < 1:
+    raise ImproperlyConfigured("RESEND_REQUESTS_PER_SECOND must be at least 1.")
+if ANNOUNCEMENT_EMAILS_ENABLED and not ANYMAIL["RESEND_API_KEY"]:
+    raise ImproperlyConfigured("ANNOUNCEMENT_EMAILS_ENABLED=True requires RESEND_API_KEY to be set.")
+if DOCUMENT_INDEXING_ENABLED and not GEMINI_API_KEY:
+    raise ImproperlyConfigured("DOCUMENT_INDEXING_ENABLED=True requires GEMINI_API_KEY to be set.")
 
 LOGGING = {
     "version": 1,

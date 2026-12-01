@@ -22,8 +22,10 @@ Gemini details that shape this file (from Google's docs, checked October 2026):
 
 from __future__ import annotations
 
+import logging
 import math
 import re
+import time
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -39,7 +41,13 @@ from .exceptions import (
     AITransientError,
 )
 
+logger = logging.getLogger(__name__)
+
 EMBED_BATCH_SIZE = 32  # texts per embedding request
+# How long a generation model is skipped after it fails. A 429 with no hint is most likely a quota
+# (per minute or per day) that will not clear within a run; a 5xx or timeout is usually brief.
+QUOTA_COOLDOWN_SECONDS = 300
+TRANSIENT_COOLDOWN_SECONDS = 30
 # Google's 429 responses say when to come back: "Please retry in 41.3s" and a RetryInfo "retryDelay".
 RETRY_HINT_RE = re.compile(r"retry in ([0-9.]+)s|retryDelay'?\"?:\s*'?\"?([0-9.]+)s", re.IGNORECASE)
 
@@ -102,6 +110,7 @@ class GeminiClient:
         dimensions: int,
         timeout_seconds: int,
         thinking_level: str = "",
+        fallback_models: Sequence[str] = (),
     ):
         # Imported here so that importing apps.ai never needs the SDK (tests use the fake).
         from google import genai
@@ -112,6 +121,8 @@ class GeminiClient:
         self.thinking_level = thinking_level.strip()
         self.timeout_seconds = timeout_seconds
         self.generation_model = generation_model
+        self.fallback_models = tuple(name for name in fallback_models if name and name != generation_model)
+        self._cooldowns: dict[str, float] = {}  # model -> time.monotonic() until which it is skipped
         self.embedding_model = embedding_model
         # HttpOptions.timeout is in milliseconds.
         self._client = genai.Client(
@@ -178,6 +189,34 @@ class GeminiClient:
         images: Sequence[ImageInput] = (),
         response_schema: dict | None = None,
     ) -> GenerationResult:
+        """Tries the main model, then each fallback, moving on only for temporary errors (429, 5xx, timeout).
+
+        Fallbacks are for generation only: embeddings from two models cannot be compared.
+        """
+        now = time.monotonic()
+        models = [self.generation_model, *self.fallback_models]
+        available = [name for name in models if self._cooldowns.get(name, 0) <= now]
+        first_error: AIError | None = None
+
+        for name in available or models:  # everything cooling down: still try, rather than fail unasked
+            try:
+                return self._generate_with(name, system, prompt, images, response_schema)
+            except AITransientError as exc:
+                self._cooldowns[name] = now + _cooldown_for(exc)
+                first_error = first_error or exc
+                if name != (available or models)[-1]:
+                    logger.warning("Generation model %s failed (%s); trying the next one.", name, exc.code)
+            except AIError as exc:
+                if name == self.generation_model:
+                    raise
+                # A fallback that rejects the request (say, an unsupported thinking level) must not
+                # hide why the main model failed.
+                logger.warning("Fallback model %s rejected the request (%s); skipping it.", name, exc.code)
+        raise first_error  # type: ignore[misc]  # the loop ran at least once, and only an error leaves it
+
+    def _generate_with(
+        self, model: str, system: str, prompt: str, images: Sequence[ImageInput], response_schema: dict | None
+    ) -> GenerationResult:
         types = self._types
         contents: list = [types.Part.from_bytes(data=image.data, mime_type=image.mime_type) for image in images]
         contents.append(prompt)
@@ -191,12 +230,10 @@ class GeminiClient:
             config.update(self._structured_output_args(response_schema))
 
         try:
-            response = self._client.models.generate_content(
-                model=self.generation_model, contents=contents, config=config
-            )
+            response = self._client.models.generate_content(model=model, contents=contents, config=config)
         except Exception as exc:
             raise _translate(exc) from exc
-        return self._to_result(response)
+        return self._to_result(response, model)
 
     def _structured_output_args(self, schema: dict) -> dict:
         """Config fields that make Gemini reply with JSON matching `schema`.
@@ -224,7 +261,7 @@ class GeminiClient:
                 names.append((getattr(model, "name", "") or "").removeprefix("models/"))
         return sorted(name for name in names if name)
 
-    def _to_result(self, response) -> GenerationResult:
+    def _to_result(self, response, model: str) -> GenerationResult:
         feedback = getattr(response, "prompt_feedback", None)
         if feedback is not None and getattr(feedback, "block_reason", None):
             raise AIBlockedError(f"Prompt blocked: {feedback.block_reason}")
@@ -243,7 +280,7 @@ class GeminiClient:
         usage = getattr(response, "usage_metadata", None)
         return GenerationResult(
             text=text,
-            model=self.generation_model,
+            model=model,
             prompt_tokens=getattr(usage, "prompt_token_count", None),
             completion_tokens=getattr(usage, "candidates_token_count", None),
         )
@@ -263,6 +300,12 @@ def _translate(exc: Exception) -> AIError:
     if isinstance(exc, (TimeoutError, ConnectionError)) or _looks_like_network_error(exc):
         return AITransientError(f"Network problem talking to Gemini: {exc}", code="network")
     return AIError(f"Unexpected error calling Gemini: {exc!r}", code="client_error")
+
+
+def _cooldown_for(exc: AIError) -> float:
+    if exc.code == "http_429":
+        return min(exc.retry_after + 1, QUOTA_COOLDOWN_SECONDS) if exc.retry_after else QUOTA_COOLDOWN_SECONDS
+    return TRANSIENT_COOLDOWN_SECONDS
 
 
 def _retry_hint(exc: Exception) -> float | None:
@@ -292,6 +335,7 @@ def build_client(*, generation_model: str | None = None, thinking_level: str | N
         dimensions=settings.EMBEDDING_DIMENSIONS,
         timeout_seconds=settings.AI_REQUEST_TIMEOUT_SECONDS,
         thinking_level=settings.GEMINI_THINKING_LEVEL if thinking_level is None else thinking_level,
+        fallback_models=() if generation_model else settings.GEMINI_FALLBACK_MODELS,
     )
 
 

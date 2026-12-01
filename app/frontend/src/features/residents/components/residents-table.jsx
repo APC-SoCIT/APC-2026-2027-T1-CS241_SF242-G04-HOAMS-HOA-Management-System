@@ -9,7 +9,6 @@ import { getFullName } from "#utils/person";
 const COLUMNS = [
   "RESIDENT NAME",
   "EMAIL ADDRESS",
-  "UNIT NO.",
   "ADDRESS",
   "DATE REGISTERED",
   "PHONE",
@@ -50,7 +49,7 @@ export default function ResidentsTable({
         </thead>
 
         {loading ? (
-          <TableSkeleton columnsCount={9} rowsCount={5} />
+          <TableSkeleton columnsCount={8} rowsCount={5} />
         ) : (
           <tbody>
             {rows.length === 0 && (
@@ -99,10 +98,6 @@ export default function ResidentsTable({
                   </td>
 
                   <td className="px-3 py-3.5 text-gray-500">
-                    {resident.unit?.blockAndLot}
-                  </td>
-
-                  <td className="px-3 py-3.5 text-gray-500">
                     <div className="max-w-[220px] break-words">
                       {resident.unit?.address}
                     </div>
@@ -142,20 +137,19 @@ export default function ResidentsTable({
                       <div className="flex items-center gap-3 text-gray-400">
                         <button
                           type="button"
-                          aria-label="Delete"
-                          onClick={() => onDelete(resident)}
-                          className="transition-colors hover:text-rose-600"
-                        >
-                          <Trash2 size={16} strokeWidth={1.75} />
-                        </button>
-
-                        <button
-                          type="button"
                           aria-label="Edit"
                           onClick={() => onEdit(resident)}
                           className="transition-colors hover:text-[#2E3192]"
                         >
                           <Pencil size={16} strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete"
+                          onClick={() => onDelete(resident)}
+                          className="transition-colors hover:text-rose-600"
+                        >
+                          <Trash2 size={16} strokeWidth={1.75} />
                         </button>
                       </div>
                     )}

@@ -19,7 +19,7 @@ function SearchDropdownField({ label, displayValue, onSelectUnit, options, class
 
   // Filter options based on the block & lot query
   const filteredOptions = options.filter((unit) =>
-    (unit.blockAndLot || "").toLowerCase().includes((displayValue || "").toLowerCase())
+    (unit.address || "").toLowerCase().includes((displayValue || "").toLowerCase())
   );
   const hasList = isOpen && filteredOptions.length > 0;
 
@@ -134,7 +134,7 @@ function SearchDropdownField({ label, displayValue, onSelectUnit, options, class
                 i === activeIndex ? "bg-[#2E3192]/10" : ""
               }`}
             >
-              {unit.blockAndLot}
+              {unit.address}
             </li>
           ))}
         </ul>
@@ -178,7 +178,7 @@ export default function BasicInfoStep({ data, setData, errors = {}, onNext, onGo
     setData({
       ...data,
       unitId: selectedUnit.id,
-      blockLot: selectedUnit.blockAndLot,
+      address: selectedUnit.address,
     });
   };
 
@@ -223,8 +223,8 @@ export default function BasicInfoStep({ data, setData, errors = {}, onNext, onGo
             />
             <SearchDropdownField
               className="min-w-0 flex-1"
-              label="Block & Lot No."
-              displayValue={data.blockLot}
+              label="Street Address"
+              displayValue={data.address}
               placeholder="Select your property unit"
               error={errors.unitId}
               onSelectUnit={handleUnitSelect}

@@ -1,100 +1,29 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-  AlertCircle,
-  Ban,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CircleDot,
-  Clock,
-  Loader2,
-  MessageSquare,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, MessageSquare } from "lucide-react";
 
 import { useToast } from "#contexts/ToastContext";
-import { listTickets } from "./services/tickets-api";
-import TicketDetailsModal from "./ticket-details-modal";
+import { ONGOING_STATUSES, fetchAllTickets, formatSubmitted } from "./ticket-meta";
+import { PriorityBadge, StatusBadge } from "./ticket-status";
 
-// A ticket is ongoing while it is not resolved or closed. The tickets API has no
-// server-side "ongoing" filter, so every page is fetched and filtered here.
-const ONGOING_STATUSES = ["new", "pending"];
 const PAGE_SIZE = 10;
-const SERVER_PAGE_SIZE = 200; // the API maximum
 
-const STATUS_LABELS = {
-  new: "New",
-  pending: "Pending",
-  resolved: "Resolved",
-  closed: "Closed",
-};
-
-// Large decorative icon in the bottom-right corner of each card (see wireframe).
-const STATUS_ICONS = {
-  new: CircleDot,
-  pending: Clock,
-  resolved: Check,
-  closed: Ban,
-};
-
-// Priorities that get the "!" marker on the left of the card. The API has
-// low / medium / high; priority is empty until staff triage the ticket.
-const FLAGGED_PRIORITIES = ["high"];
-
-function formatDate(value) {
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function TicketCard({ ticket, onViewDetails }) {
-  const StatusIcon = STATUS_ICONS[ticket.status] || Clock;
-  const statusLabel = STATUS_LABELS[ticket.status] || ticket.status;
-  const flagged = FLAGGED_PRIORITIES.includes(ticket.priority);
-
+function TicketRow({ ticket }) {
   return (
-    <div className="relative overflow-hidden rounded-xl bg-gray-200 px-4 py-3">
-      {/* Date | Current Status */}
-      <div className="absolute right-4 top-3 text-[11px] text-gray-600">
-        {formatDate(ticket.createdAt)} | {statusLabel}
-      </div>
-
-      <div className="flex items-start gap-2">
-        {/* "!" marker for high priority tickets */}
-        {flagged && (
-          <span
-            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-500 text-sm font-bold text-white"
-            title={`${ticket.priority} priority`}
-            aria-label={`${ticket.priority} priority`}
-          >
-            !
-          </span>
-        )}
-
-        <div className="min-w-0 max-w-[75%]">
-          <h3 className="text-lg font-medium text-gray-900">
-            {ticket.title || ticket.ticketCode}
-          </h3>
-          <p className="line-clamp-2 text-sm text-gray-900">{ticket.descriptionPreview}</p>
-          <button
-            type="button"
-            onClick={() => onViewDetails(ticket)}
-            className="mt-2 rounded bg-white px-2 py-1 text-xs text-gray-900 transition hover:bg-gray-50"
-          >
-            View Full Details
-          </button>
-        </div>
-      </div>
-
-      {/* Status icon, cropped by the card edge like the wireframe */}
-      {/* <StatusIcon
-        aria-hidden="true"
-        size={64}
-        strokeWidth={3}
-        className="pointer-events-none absolute -bottom-2 -right-1 text-gray-500"
-      /> */}
-    </div>
+    <tr>
+      <td className="px-4 py-3">
+        <div className="font-mono text-sm text-[#2E3192]">{ticket.ticketCode}</div>
+        <div className="text-sm text-gray-500 line-clamp-1 mt-0.5">{ticket.descriptionPreview}</div>
+      </td>
+      <td className="px-4 py-3">
+        <StatusBadge status={ticket.status} />
+      </td>
+      <td className="px-4 py-3">
+        <PriorityBadge priority={ticket.priority} />
+      </td>
+      <td className="px-4 py-3 text-sm text-gray-600">
+        {formatSubmitted(ticket.createdAt)}
+      </td>
+    </tr>
   );
 }
 
@@ -116,18 +45,6 @@ function LoadingState() {
   );
 }
 
-// Fetch every page (residents only see their own tickets) so we can filter locally.
-async function fetchAllTickets() {
-  const items = [];
-  let page = 1;
-  for (;;) {
-    const data = await listTickets({ page, pageSize: SERVER_PAGE_SIZE });
-    items.push(...data.items);
-    if (!data.hasNext) return items;
-    page += 1;
-  }
-}
-
 export default function OngoingConcerns() {
   const toast = useToast();
 
@@ -136,13 +53,6 @@ export default function OngoingConcerns() {
   const [error, setError] = useState(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState(null); // { id, ticketCode } of the open ticket
-
-  const openDetails = useCallback(
-    (ticket) => setSelected({ id: ticket.id, ticketCode: ticket.ticketCode }),
-    []
-  );
-  const closeDetails = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -178,67 +88,80 @@ export default function OngoingConcerns() {
     setPage(newPage);
   };
 
-  if (loading) return <LoadingState />;
-
-  if (error) {
-    return (
-      <div className="p-6 text-center text-red-600">
-        <AlertCircle size={24} className="mx-auto mb-2" />
-        <p>{error}</p>
-        <button
-          onClick={() => setReloadToken((token) => token + 1)}
-          className="mt-3 text-sm text-[#2E3192] hover:underline"
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
-
-  if (tickets.length === 0) return <EmptyState />;
-
   return (
-    <div>
-      <div className="space-y-4">
-        {visibleTickets.map((ticket) => (
-          <TicketCard key={ticket.id} ticket={ticket} onViewDetails={openDetails} />
-        ))}
-      </div>
-
-      {tickets.length > PAGE_SIZE && (
-        <div className="mt-4 flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            Showing {(currentPage - 1) * PAGE_SIZE + 1} to{" "}
-            {Math.min(currentPage * PAGE_SIZE, tickets.length)} of {tickets.length} tickets
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage <= 1}
-              className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-            >
-              <ChevronLeft size={16} className="inline" />
-            </button>
-            <span className="px-3 py-1.5 text-sm font-medium text-gray-700">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage >= totalPages}
-              className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-            >
-              <ChevronRight size={16} className="inline" />
-            </button>
-          </div>
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      {loading ? (
+        <LoadingState />
+      ) : error ? (
+        <div className="p-6 text-center text-red-600">
+          <AlertCircle size={24} className="mx-auto mb-2" />
+          <p>{error}</p>
+          <button
+            onClick={() => setReloadToken((token) => token + 1)}
+            className="mt-3 text-sm text-[#2E3192] hover:underline"
+          >
+            Try again
+          </button>
         </div>
-      )}
+      ) : tickets.length === 0 ? (
+        <EmptyState />
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Ticket
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Priority
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Submitted
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {visibleTickets.map((ticket) => (
+                  <TicketRow key={ticket.id} ticket={ticket} />
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      {selected && (
-        <TicketDetailsModal
-          ticketId={selected.id}
-          ticketCode={selected.ticketCode}
-          onClose={closeDetails}
-        />
+          {tickets.length > PAGE_SIZE && (
+            <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
+              <div className="text-sm text-gray-600">
+                Showing {((currentPage - 1) * PAGE_SIZE) + 1} to{" "}
+                {Math.min(currentPage * PAGE_SIZE, tickets.length)} of{" "}
+                {tickets.length} tickets
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage <= 1}
+                  className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  <ChevronLeft size={16} className="inline" />
+                </button>
+                <span className="px-3 py-1.5 text-sm font-medium text-gray-700">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage >= totalPages}
+                  className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  <ChevronRight size={16} className="inline" />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

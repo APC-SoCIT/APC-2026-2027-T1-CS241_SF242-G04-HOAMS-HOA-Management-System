@@ -18,12 +18,15 @@ Two properties worth knowing:
 * The old chunks stay searchable until the new ones are ready, then are swapped in one
   transaction (see ingestion.py), so replacing a file never leaves the document unsearchable.
 * If a run fails, the document keeps whatever chunks it had. The run records why.
+* A run has a time budget (INDEXING_RUN_BUDGET_SECONDS). Going over it fails the run as retryable,
+  so one slow run cannot hold a worker, or a web request, for ever.
 """
 
 from __future__ import annotations
 
 import logging
 import statistics
+import time
 from dataclasses import dataclass, replace
 from datetime import timedelta
 
@@ -36,17 +39,20 @@ from apps.ai.exceptions import AIError
 from apps.common.storage import get_file_storage
 
 from .chunking import chunk_blocks
-from .ingestion import ingest_chunks
-from .models import Document, DocumentIndexRun, IndexStatus
+from .ingestion import TimeBudgetExceeded, ingest_chunks
+from .models import INDEXED_CATEGORIES, Document, DocumentIndexRun, IndexStatus
 from .pdf_blocks import NoTextError, PdfStats, extract_blocks
 from .structure import StructureReport, refine_structure
 
 logger = logging.getLogger(__name__)
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
-STUCK_AFTER = timedelta(minutes=20)  # a run "running" for longer has lost its worker
+# A run "running" for longer has lost its worker. Keep this above the largest allowed
+# INDEXING_RUN_BUDGET_SECONDS (10 minutes), so a slow but healthy run is never taken over.
+STUCK_AFTER = timedelta(minutes=12)
 BACKOFF_BASE_SECONDS = 30
 MAX_BACKOFF_SECONDS = 900
+STRUCTURE_BUDGET_SHARE = 0.4  # structure detection is optional, embedding is not: keep most of the budget for it
 
 
 class IndexingError(Exception):
@@ -91,17 +97,31 @@ def enqueue_index(document: Document, *, requested_by=None) -> DocumentIndexRun:
 
 def claim_next_run(now=None) -> DocumentIndexRun | None:
     """Take the oldest due run for the worker, or None. Safe with several workers running."""
+    return _claim(now)
+
+
+def claim_run(run_id: int, now=None) -> DocumentIndexRun | None:
+    """Take one specific run, under the same rules, or None if it cannot be taken now.
+
+    None means it is already running or finished, not yet due, waiting behind a running run of
+    the same document, or gone because its document was deleted.
+    """
+    return _claim(now, run_id=run_id)
+
+
+def _claim(now, run_id: int | None = None) -> DocumentIndexRun | None:
     now = now or timezone.now()
     with transaction.atomic():
-        run = (
+        candidates = (
             DocumentIndexRun.objects.select_for_update(skip_locked=True, of=("self",))
             .select_related("document")
             .filter(status=IndexStatus.PENDING, run_after__lte=now)
             # Never index one document twice at once: a newer run waits for the running one.
             .exclude(document__index_runs__status=IndexStatus.RUNNING)
-            .order_by("run_after", "id")
-            .first()
         )
+        if run_id is not None:
+            candidates = candidates.filter(pk=run_id)
+        run = candidates.order_by("run_after", "id").first()
         if run is None:
             return None
         run.status = IndexStatus.RUNNING
@@ -119,24 +139,100 @@ def reclaim_stuck_runs(now=None) -> int:
     touched = 0
     for run in DocumentIndexRun.objects.filter(status=IndexStatus.RUNNING, started_at__lt=now - STUCK_AFTER):
         touched += 1
-        if run.attempts >= settings.AI_MAX_ATTEMPTS:
-            _finish_failed(run, "stuck", now)
-            continue
-        run.status = IndexStatus.PENDING
-        run.run_after = now
-        try:
-            with transaction.atomic():
-                run.save()
-        except IntegrityError:
-            _finish_failed(run, "superseded", now)  # a newer run is already waiting for this document
+        _requeue_stuck(run, now)
     return touched
+
+
+RETRY_RECLAIM_MIN_AGE = timedelta(seconds=60)
+
+
+def reclaim_run(run_id: int, *, min_age: timedelta = RETRY_RECLAIM_MIN_AGE, now=None) -> bool:
+    """Take back one run that is marked running but whose worker is known to be gone.
+
+    For a caller that is retrying after its own earlier attempt died (a deploy or restart), so it
+    does not have to wait for STUCK_AFTER. `min_age` guards against taking a run that has only
+    just started. Returns True if the run was put back in the queue (or failed, if it is out of
+    attempts).
+    """
+    now = now or timezone.now()
+    with transaction.atomic():
+        run = (
+            DocumentIndexRun.objects.select_for_update(skip_locked=True)
+            .filter(pk=run_id, status=IndexStatus.RUNNING, started_at__lt=now - min_age)
+            .first()
+        )
+        if run is None:
+            return False
+        _requeue_stuck(run, now)
+    return True
+
+
+SWEEP_GRACE = timedelta(minutes=5)
+
+
+def orphaned_run_ids(*, grace: timedelta = SWEEP_GRACE, limit: int = 50, now=None) -> list[int]:
+    """Queued runs that are due but have waited longer than `grace`: no function is working on them.
+
+    A run is normally claimed seconds after it is due. One that is not lost its event (Inngest
+    was unreachable, or the function gave up). Runs behind a running run of the same document
+    are left out, because they are waiting their turn.
+    """
+    now = now or timezone.now()
+    return list(
+        DocumentIndexRun.objects.filter(status=IndexStatus.PENDING, run_after__lte=now - grace)
+        .exclude(document__index_runs__status=IndexStatus.RUNNING)
+        .order_by("run_after", "id")
+        .values_list("pk", flat=True)[:limit]
+    )
+
+
+def fail_run(run_id: int, code: str, now=None) -> bool:
+    """Mark an unfinished run failed, for a caller that has given up on it. False if it is finished or gone."""
+    with transaction.atomic():
+        run = (
+            DocumentIndexRun.objects.select_for_update()
+            .filter(pk=run_id, status__in=[IndexStatus.PENDING, IndexStatus.RUNNING])
+            .first()
+        )
+        if run is None:
+            return False
+        _finish_failed(run, code, now or timezone.now())
+    return True
+
+
+def _requeue_stuck(run: DocumentIndexRun, now) -> None:
+    if run.attempts >= settings.AI_MAX_ATTEMPTS:
+        _finish_failed(run, "stuck", now)
+        return
+    run.status = IndexStatus.PENDING
+    run.run_after = now
+    try:
+        with transaction.atomic():
+            run.save()
+    except IntegrityError:
+        _finish_failed(run, "superseded", now)  # a newer run is already waiting for this document
 
 
 # ------------------------------------------------------------------ one run
 
 
 def process_run(run: DocumentIndexRun, *, client=None) -> DocumentIndexRun:
-    """Do the work for a claimed run and record the outcome. Failures are recorded, not raised."""
+    """Do the work for a claimed run and record the outcome. Failures are recorded, not raised.
+
+    If the document is deleted while this runs, its runs are deleted with it. Nothing is
+    recorded then, and the run is returned as it was.
+    """
+    try:
+        return _process(run, client)
+    except IntegrityError:
+        # Saving the outcome of a run whose row went with its document.
+        if _document_gone(run):
+            logger.info("Index run %s abandoned: document %s was deleted", run.pk, run.document_id)
+            return run
+        raise
+
+
+def _process(run: DocumentIndexRun, client) -> DocumentIndexRun:
     try:
         outcome = _index(run.document, client)
     except IndexingError as exc:
@@ -164,7 +260,11 @@ def process_run(run: DocumentIndexRun, *, client=None) -> DocumentIndexRun:
 
 
 def _index(document: Document, client) -> _Outcome:
+    if document.category not in INDEXED_CATEGORIES:
+        raise IndexingError("not_indexed", "Documents of this category are not indexed.")
     client = client or get_client()
+    started = time.monotonic()
+    deadline = started + settings.INDEXING_RUN_BUDGET_SECONDS
     data = _read_file(document)
 
     try:
@@ -175,16 +275,26 @@ def _index(document: Document, client) -> _Outcome:
         logger.warning("Could not read the PDF for document %s", document.pk, exc_info=True)
         raise IndexingError("unreadable_pdf", "The file could not be read as a PDF.") from exc
 
+    read_done = time.monotonic()
+    _check_budget(deadline, "reading")
     report = StructureReport()
     if settings.INDEXING_AI_STRUCTURE_ENABLED:
-        blocks, report = refine_structure(blocks, client)
+        structure_deadline = min(deadline, time.monotonic() + STRUCTURE_BUDGET_SHARE * settings.INDEXING_RUN_BUDGET_SECONDS)
+        blocks, report = refine_structure(blocks, client, deadline=structure_deadline)
+        _check_budget(deadline, "structure")
+    structure_done = time.monotonic()
 
     # Text before the first heading is labelled with the document's own title.
     chunks, garbled = _drop_garbled(chunk_blocks(blocks, preamble_title=document.title[:100]))
     if not chunks:
         raise IndexingError("no_chunks", "No searchable text was found in the document.")
 
-    result = ingest_chunks(document, chunks, client=client)
+    try:
+        result = ingest_chunks(document, chunks, client=client, deadline=deadline)
+    except TimeBudgetExceeded:
+        _over_budget(deadline, "embedding")
+    except Document.DoesNotExist as exc:
+        raise IndexingError("document_deleted", "The document was deleted while it was being indexed.") from exc
 
     headings = sum(1 for block in blocks if block.is_heading)
     return _Outcome(
@@ -202,10 +312,27 @@ def _index(document: Document, client) -> _Outcome:
             "structure_windows": report.windows,
             "structure_windows_failed": report.windows_failed,
             "ai_headings": report.ai_headings,
+            "levels_checked": report.leveled,
             "garbled_passages_skipped": garbled,
+            "seconds": {
+                "read": round(read_done - started, 1),
+                "structure": round(structure_done - read_done, 1),
+                "embed_and_store": round(time.monotonic() - structure_done, 1),
+            },
         },
         warnings=_quality_warnings(pdf_stats, report, headings, chunks, garbled),
     )
+
+
+def _check_budget(deadline: float, stage: str) -> None:
+    if time.monotonic() > deadline:
+        _over_budget(deadline, stage)
+
+
+def _over_budget(deadline: float, stage: str) -> None:
+    budget = settings.INDEXING_RUN_BUDGET_SECONDS
+    logger.warning("Index run over its %ss budget during %s (%.0fs elapsed)", budget, stage, budget + time.monotonic() - deadline)
+    raise IndexingError("time_budget", "Indexing took longer than its time budget.", retryable=True)
 
 
 def _read_file(document: Document) -> bytes:
@@ -271,7 +398,14 @@ def _looks_garbled(text: str) -> bool:
 # ----------------------------------------------------------------- failures
 
 
+def _document_gone(run: DocumentIndexRun) -> bool:
+    return not Document.objects.filter(pk=run.document_id).exists()
+
+
 def _fail(run: DocumentIndexRun, code: str, *, retry: bool) -> DocumentIndexRun:
+    if _document_gone(run):
+        logger.info("Index run %s abandoned (%s): document %s was deleted", run.pk, code, run.document_id)
+        return run
     now = timezone.now()
     if retry and run.attempts < settings.AI_MAX_ATTEMPTS:
         delay = min(BACKOFF_BASE_SECONDS * 2 ** (run.attempts - 1), MAX_BACKOFF_SECONDS)

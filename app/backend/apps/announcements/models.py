@@ -14,6 +14,8 @@ class Priority(models.TextChoices):
     MEDIUM = "medium", "Medium"
     HIGH = "high", "High"
 
+# Announcements at these priorities are also emailed to everyone who can read them.
+EMAIL_PRIORITIES = frozenset({Priority.MEDIUM.value, Priority.HIGH.value})
 
 class AccessLevel(models.TextChoices):
     INTERNAL = "internal", "Staff & Board"

@@ -5,8 +5,10 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.notifications.events import request_announcement_email
+
 from .images import MAX_IMAGES, discard_images, store_images
-from .models import Announcement, AnnouncementVersion, AnnouncementView
+from .models import EMAIL_PRIORITIES, Announcement, AnnouncementVersion, AnnouncementView
 
 audit_logger = logging.getLogger("audit")
 
@@ -35,6 +37,13 @@ def create_announcement(*, author, data) -> Announcement:
         announcement.pk,
         announcement.access_level,
     )
+
+    # Medium and high priority announcements are also emailed. This only sends the one
+    # trigger event; Inngest does the rest in the background.
+    if announcement.priority in EMAIL_PRIORITIES:
+        announcement_id = announcement.pk
+        transaction.on_commit(lambda: request_announcement_email(announcement_id))
+
     return announcement
 
 

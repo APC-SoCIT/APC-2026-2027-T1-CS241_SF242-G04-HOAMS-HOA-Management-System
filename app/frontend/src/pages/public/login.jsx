@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, Lock, Loader2 } from "lucide-react";
+import { Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react";
 import { usePageTitle } from "#hooks/use-page-title";
 import { useFormErrors } from "#hooks/use-form-errors";
 import { useAuth } from "#contexts/AuthContext";
@@ -21,6 +21,7 @@ export default function LoginPage() {
   const { setUser } = useAuth();
 
   const [remember, setRemember] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { errors, clearError, clearErrors, handleError } = useFormErrors(LOGIN_FIELDS);
   const [form, setForm] = useState({
@@ -118,7 +119,7 @@ export default function LoginPage() {
 
               <input
                 id="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 disabled={loading}
                 value={form.password}
@@ -127,9 +128,19 @@ export default function LoginPage() {
                   setForm({ ...form, password: e.target.value });
                 }}
                 {...fieldErrorProps("password-error", errors.password)}
-                className={`${INPUT_BASE_CLASS} ${hasErrors(errors.password) ? FIELD_ERROR_INPUT_CLASS : INPUT_OK_CLASS}`}
+                className={`${INPUT_BASE_CLASS} pr-11 ${hasErrors(errors.password) ? FIELD_ERROR_INPUT_CLASS : INPUT_OK_CLASS}`}
                 placeholder="••••••••"
               />
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#2E3192]/40 transition-colors hover:text-[#2E3192] disabled:opacity-50"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
             <FieldError id="password-error" errors={errors.password} />

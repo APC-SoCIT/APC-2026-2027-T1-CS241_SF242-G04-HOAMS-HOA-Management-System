@@ -16,6 +16,8 @@ ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv(
 
 DEV_FRONTEND_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
+DEFAULT_FROM_EMAIL = "onboarding@resend.dev"
+
 CORS_ALLOWED_ORIGINS = load_origins(  # noqa: F405
     "CORS_ALLOWED_ORIGINS", default=DEV_FRONTEND_ORIGINS
 )

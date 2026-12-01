@@ -9,6 +9,10 @@ class Category(models.TextChoices):
     PROCESS = "process", "Process"
 
 
+# Only these are searched by the AI. Process guides are stored and shown, but never indexed.
+INDEXED_CATEGORIES = frozenset({Category.RULES_AND_REGULATIONS, Category.HANDBOOK})
+
+
 class Document(models.Model):
     title = models.TextField(null=False, blank=False)
     description = models.TextField()
@@ -45,9 +49,7 @@ class DocumentChunk(models.Model):
     chunk_index = models.PositiveIntegerField()
     # SHA-256 of the text that was embedded, to tell whether a passage changed.
     content_hash = models.CharField(max_length=64)
-    # Vectors from different embedding models cannot be compared: this records which one made it.
     embedding_model = models.CharField(max_length=100)
-    # Dimensions must match settings.EMBEDDING_DIMENSIONS.
     embedding = VectorField(dimensions=768)
     source_document = models.ForeignKey(
         "documents.Document",
@@ -106,7 +108,6 @@ class DocumentIndexRun(models.Model):
     )
     status = models.CharField(max_length=10, choices=IndexStatus.choices, default=IndexStatus.PENDING)
     attempts = models.PositiveSmallIntegerField(default=0)
-    # Earliest time the worker may pick this up. Pushed back after a failed attempt (backoff).
     run_after = models.DateTimeField(default=timezone.now)
     # Short stable code (e.g. "no_text", "unsupported_format", "http_429"). Never message text.
     error_code = models.CharField(max_length=40, blank=True, default="")

@@ -34,6 +34,22 @@ def visible_access_levels(user) -> list[str]:
     return [AccessLevel.PUBLIC]
 
 
+def roles_for_access_level(access_level) -> frozenset | None:
+    """The roles that may read `access_level`, or None when every account may.
+
+    The inverse of visible_access_levels, kept next to it so the two cannot drift apart.
+    Raises on an unknown level rather than guessing: a wrong guess here would mean
+    emailing an announcement to the wrong audience.
+    """
+    if access_level == AccessLevel.INTERNAL:
+        return MANAGER_ROLES
+    if access_level == AccessLevel.COMMUNITY:
+        return COMMUNITY_ROLES
+    if access_level == AccessLevel.PUBLIC:
+        return None  # also accounts with no role, such as a User Administrator
+    raise ValueError(f"Unknown access level: {access_level!r}")
+
+
 class IsAnnouncementManager(BasePermission):
     """Allows administrative staff and board members."""
 
