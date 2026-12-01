@@ -351,13 +351,7 @@ TICKETS = [
                 "status": TicketStatus.PENDING,
                 "remarks": "The guard on duty visited the house and asked the household to lower the volume. "
                            "They complied.",
-            },
-            {
-                "hours_after": 20,
-                "status": TicketStatus.RESOLVED,
-                "remarks": "We sent the household a written reminder of the village quiet hours (10:00 PM to "
-                           "6:00 AM). Please file a new ticket if it happens again.",
-            },
+            }
         ],
     },
     {
@@ -380,13 +374,7 @@ TICKETS = [
                 "status": TicketStatus.PENDING,
                 "remarks": "We've reported the missed collection to the garbage contractor and asked them to "
                            "send a truck as soon as possible.",
-            },
-            {
-                "hours_after": 30,
-                "status": TicketStatus.RESOLVED,
-                "remarks": "The contractor collected the garbage this morning and confirmed your street is back "
-                           "on the regular Tuesday and Friday schedule.",
-            },
+            }
         ],
     },
     {
