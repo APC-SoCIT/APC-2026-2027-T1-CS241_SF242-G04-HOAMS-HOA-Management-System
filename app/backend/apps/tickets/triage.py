@@ -37,7 +37,7 @@ from .models import (
     TicketCategory,
 )
 
-logger = logging.getLogger(__name__)
+audit_logger = logging.getLogger("audit")
 
 MAX_SUMMARY_CHARS = 1000
 
@@ -248,10 +248,11 @@ def store_outcome(analysis: TicketAIAnalysis, outcome: TriageOutcome) -> TicketA
             ai_suggested_priority=outcome.priority,
         )
 
-    logger.info(
-        "ticket_triaged ticket_id=%s analysis_id=%s category=%s priority=%s cited=%d retrieved=%d",
+    audit_logger.info(
+        "ai_analysis_succeeded ticket_id=%s analysis_id=%s prompt_version=%s category=%s priority=%s cited=%d retrieved=%d",
         analysis.ticket_id,
         analysis.pk,
+        prompts.PROMPT_VERSION,
         outcome.category.slug if outcome.category else "-",
         outcome.priority,
         len(outcome.cited_chunk_ids),

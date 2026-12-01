@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.ai.exceptions import AIBlockedError, AITransientError
 from apps.ai.fake import FakeAIClient
+from apps.tickets import prompts
 from apps.tickets.models import AnalysisStatus, ConcernTicket, TicketAIAnalysis, TicketCategory
 from apps.tickets.triage_queue import (
     claim_analysis,
@@ -20,7 +21,7 @@ from apps.tickets.triage_queue import (
     stuck_after,
 )
 
-from .helpers import make_ticket, reply
+from .helpers import CONCERN, make_ticket, reply
 
 REQUEST = "apps.tickets.triage_queue.request_triage"
 NO_SECTION = reply(cited_passages=[], no_relevant_section=True)
@@ -186,6 +187,49 @@ class ProcessAnalysisTests(TestCase):
 
         self.assertEqual(result.status, AnalysisStatus.RUNNING)
         self.assertEqual(TicketAIAnalysis.objects.count(), 0)
+
+
+class AuditLogTests(TestCase):
+    def claimed(self):
+        return claim_analysis(enqueue_analysis(make_ticket()).pk)
+
+    def test_a_claim_is_logged_without_the_ticket_text(self):
+        analysis = enqueue_analysis(make_ticket())
+
+        with self.assertLogs("audit", "INFO") as logs:
+            claim_analysis(analysis.pk)
+
+        line = logs.output[0]
+        self.assertIn("ai_analysis_started", line)
+        self.assertIn(f"analysis_id={analysis.pk}", line)
+        self.assertIn("attempt=1", line)
+        self.assertNotIn(CONCERN, line)
+
+    def test_a_success_is_logged_with_the_prompt_version(self):
+        analysis = self.claimed()
+
+        with self.assertLogs("audit", "INFO") as logs:
+            process_analysis(analysis, client=FakeAIClient(responses=[NO_SECTION]))
+
+        line = next(line for line in logs.output if "ai_analysis_succeeded" in line)
+        self.assertIn(f"prompt_version={prompts.PROMPT_VERSION}", line)
+        self.assertNotIn(CONCERN, line)
+
+    def test_a_final_failure_is_logged_with_its_code(self):
+        analysis = self.claimed()
+
+        with self.assertLogs("audit", "WARNING") as logs:
+            process_analysis(analysis, client=FakeAIClient(responses=[AIBlockedError("declined")]))
+
+        line = logs.output[0]
+        self.assertIn("ai_analysis_failed", line)
+        self.assertIn("code=blocked", line)
+
+    def test_a_failure_that_will_be_retried_is_not_logged_as_final(self):
+        analysis = self.claimed()
+
+        with self.assertNoLogs("audit", "WARNING"):
+            process_analysis(analysis, client=FakeAIClient(responses=[AITransientError("quota", code="http_429")]))
 
 
 class QueueTriageTests(TestCase):

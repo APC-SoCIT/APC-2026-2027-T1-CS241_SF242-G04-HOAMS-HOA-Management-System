@@ -24,11 +24,12 @@ from django.utils import timezone
 
 from apps.ai.exceptions import AIError
 
-from . import triage
+from . import prompts, triage
 from .events import request_triage
 from .models import AnalysisStatus, ConcernTicket, TicketAIAnalysis
 
 logger = logging.getLogger(__name__)
+audit_logger = logging.getLogger("audit")
 
 BACKOFF_BASE_SECONDS = 30
 MAX_BACKOFF_SECONDS = 900
@@ -111,7 +112,15 @@ def claim_analysis(analysis_id: int, now=None) -> TicketAIAnalysis | None:
         analysis.finished_at = None
         analysis.error_code = ""
         analysis.save(update_fields=["status", "attempts", "started_at", "finished_at", "error_code", "updated_at"])
-        return analysis
+
+    audit_logger.info(
+        "ai_analysis_started ticket_id=%s analysis_id=%s attempt=%d requested_by=%s",
+        analysis.ticket_id,
+        analysis.pk,
+        analysis.attempts,
+        analysis.requested_by_id or "-",
+    )
+    return analysis
 
 
 def reclaim_stuck_analyses(now=None) -> int:
@@ -220,5 +229,12 @@ def _finish_failed(analysis: TicketAIAnalysis, code: str, now) -> TicketAIAnalys
     analysis.error_code = code
     analysis.finished_at = now
     analysis.save(update_fields=["status", "error_code", "finished_at", "updated_at"])
-    logger.warning("Ticket analysis %s failed: ticket=%s code=%s", analysis.pk, analysis.ticket_id, code)
+    audit_logger.warning(
+        "ai_analysis_failed ticket_id=%s analysis_id=%s attempts=%d code=%s prompt_version=%s",
+        analysis.ticket_id,
+        analysis.pk,
+        analysis.attempts,
+        code,
+        prompts.PROMPT_VERSION,
+    )
     return analysis
