@@ -14,7 +14,7 @@ function TicketRow({ ticket, onView, actionLabel, showResident }) {
       </td>
       {/* resident name only for staff lists; em dash when empty */}
       {showResident && <td className="px-4 py-3 text-sm text-gray-600">{ticket.resident?.name || "—"}</td>}
-      <td className="px-4 py-3 text-sm text-gray-600">{ticket.categoryLabel || "—"}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600">{ticket.categoryLabel || "—"}</td>
       <td className="px-4 py-3">
         <StatusBadge status={ticket.status} label={ticket.statusLabel} />
       </td>
@@ -25,7 +25,7 @@ function TicketRow({ ticket, onView, actionLabel, showResident }) {
           <span className="text-sm text-gray-400">Not set</span>
         )}
       </td>
-      <td className="px-4 py-3 text-sm text-gray-600">
+      <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600">
         {formatSubmitted(ticket.createdAt)}
       </td>
       <td className="px-4 py-3 text-right">
@@ -35,7 +35,7 @@ function TicketRow({ ticket, onView, actionLabel, showResident }) {
             e.stopPropagation();
             onView(ticket.id);
           }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2E3192] bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+          className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#2E3192] bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
           aria-label={`${actionLabel} for ${ticket.ticketCode}`}
         >
           {actionLabel}
