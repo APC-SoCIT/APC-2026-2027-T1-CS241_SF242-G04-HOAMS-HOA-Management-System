@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     'apps.announcements',
     'apps.documents',
     'apps.tickets',
+    'apps.dashboards',
     'apps.ai',
     'apps.notifications',
 ]
