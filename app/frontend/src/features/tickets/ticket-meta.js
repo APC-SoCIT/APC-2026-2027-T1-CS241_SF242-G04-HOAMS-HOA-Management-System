@@ -1,10 +1,7 @@
-import { Ban, Check, CircleDot, Clock } from "lucide-react";
-
 import { listTickets } from "./services/tickets-api";
 
 /* Shared ticket labels, options and helpers.
- * Used by the resident ongoing list and the admin Resident Concerns screens.
- * Keep resident rendering unchanged when reusing these. */
+ * Shared by the resident and admin concern-ticket screens. */
 
 export const STATUS_STYLES = {
   new: "bg-gray-100 text-gray-700",
@@ -24,15 +21,12 @@ export const PRIORITY_LABELS = {
   low: "Low",
   medium: "Medium",
   high: "High",
-  // The API never returns this; kept so any stray value still renders.
-  urgent: "Urgent",
 };
 
 export const PRIORITY_STYLES = {
   low: "bg-gray-100 text-gray-700",
   medium: "bg-yellow-100 text-yellow-800",
   high: "bg-orange-100 text-orange-800",
-  urgent: "bg-red-100 text-red-800",
 };
 
 // Statuses staff can set (never "new"). Values match the API.
@@ -56,24 +50,10 @@ export const CATEGORY_OPTIONS = [
 // A ticket is ongoing while it is not resolved or closed.
 export const ONGOING_STATUSES = ["new", "pending"];
 
-// Large status icons for cards (lucide). new -> CircleDot, pending -> Clock,
-// resolved -> Check, closed -> Ban.
-export const STATUS_ICONS = {
-  new: CircleDot,
-  pending: Clock,
-  resolved: Check,
-  closed: Ban,
-};
-
 export function categoryLabel(value, label) {
   if (label) return label;
   const match = CATEGORY_OPTIONS.find((option) => option.value === value);
   return match ? match.label : "";
-}
-
-// The admin list has no "title"; use category label or "Awaiting review".
-export function ticketTitle(ticket) {
-  return ticket.categoryLabel || categoryLabel(ticket.category) || "Awaiting review";
 }
 
 export function formatDate(value) {

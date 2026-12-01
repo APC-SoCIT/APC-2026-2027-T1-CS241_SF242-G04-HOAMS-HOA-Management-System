@@ -5,7 +5,8 @@ export {
   updateTicket,
 } from "./services/tickets-api";
 
-export { default as SubmitTicketForm } from "./submit-ticket";
-export { default as OngoingConcerns } from "./ongoing-concerns";
-export { default as AdminTicketList } from "./admin-ticket-list";
-export { default as AdminTicketDetails } from "./admin-ticket-details";
+export { default as SubmitTicketForm } from "./components/submit-ticket";
+export { default as OngoingConcerns } from "./components/ongoing-concerns";
+export { default as AdminTicketList } from "./components/admin-ticket-list";
+export { default as AdminTicketDetails } from "./components/admin-ticket-details";
+export { default as ResidentTicketDetails } from "./components/resident-ticket-details";

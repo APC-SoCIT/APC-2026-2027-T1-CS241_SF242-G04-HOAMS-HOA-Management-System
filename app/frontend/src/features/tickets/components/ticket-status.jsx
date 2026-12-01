@@ -1,14 +1,6 @@
-import { CircleDot } from "lucide-react";
+import { PRIORITY_LABELS, PRIORITY_STYLES, STATUS_LABELS, STATUS_STYLES } from "../ticket-meta";
 
-import {
-  PRIORITY_LABELS,
-  PRIORITY_STYLES,
-  STATUS_ICONS,
-  STATUS_LABELS,
-  STATUS_STYLES,
-} from "./ticket-meta";
-
-/* Presentational ticket badges/icons, shared by resident + admin screens. */
+/* Presentational ticket badges, shared by resident + admin screens. */
 
 export function StatusBadge({ status, label }) {
   const style = STATUS_STYLES[status] || STATUS_STYLES.new;
@@ -28,11 +20,6 @@ export function PriorityBadge({ priority }) {
       {label}
     </span>
   );
-}
-
-export function StatusIcon({ status, size = 64, className = "" }) {
-  const Icon = STATUS_ICONS[status] || CircleDot;
-  return <Icon size={size} strokeWidth={2} className={className} aria-hidden="true" />;
 }
 
 // Small filled grey circle with a white "!"; only for high priority.
