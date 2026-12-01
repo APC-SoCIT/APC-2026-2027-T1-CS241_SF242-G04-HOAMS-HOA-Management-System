@@ -21,7 +21,7 @@ if INNGEST_ENABLED:  # noqa: F405
         raise ImproperlyConfigured("INNGEST_DEV must not be set in production.")
     if not (INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY):  # noqa: F405
         raise ImproperlyConfigured(
-            "ANNOUNCEMENT_EMAILS_ENABLED, DOCUMENT_INDEXING_ENABLED or AI_TRIAGE_ENABLED requires "
+            "EMAILS_ENABLED, DOCUMENT_INDEXING_ENABLED or AI_TRIAGE_ENABLED requires "
             "INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY in production."
         )
 

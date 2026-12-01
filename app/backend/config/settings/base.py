@@ -340,16 +340,18 @@ BACKEND_PUBLIC_URL = config("BACKEND_PUBLIC_URL", default="").strip().rstrip("/"
 EMAIL_LOGO_URL = f"{BACKEND_PUBLIC_URL}/api/notifications/logo.png" if BACKEND_PUBLIC_URL else ""
 
 
-# Announcement emails (Inngest + Resend) ---------------------------------------------
-# Kill switch. When False no email announcements will be sent
-ANNOUNCEMENT_EMAILS_ENABLED = config("ANNOUNCEMENT_EMAILS_ENABLED", default=False, cast=bool)
+# Emails (Inngest + Resend) ---------------------------------------------------------
+# Kill switch for every email the app sends: announcements, and the account emails (staff
+# account password, registration reference number, registration decision). When False nothing
+# is sent and no event is queued.
+EMAILS_ENABLED = config("EMAILS_ENABLED", default=False, cast=bool)
 
 # Kill switch. When False, uploaded documents are stored but never indexed: nothing is queued and
 # no event is sent. Requires GEMINI_API_KEY and Inngest.
 DOCUMENT_INDEXING_ENABLED = config("DOCUMENT_INDEXING_ENABLED", default=False, cast=bool)
 
 # Anything that runs as an Inngest function mounts /api/inngest and needs the Inngest keys in production.
-INNGEST_ENABLED = ANNOUNCEMENT_EMAILS_ENABLED or DOCUMENT_INDEXING_ENABLED or AI_TRIAGE_ENABLED
+INNGEST_ENABLED = EMAILS_ENABLED or DOCUMENT_INDEXING_ENABLED or AI_TRIAGE_ENABLED
 
 INNGEST_APP_ID = config("INNGEST_APP_ID", default="hoams")
 # Same convention as the Inngest SDK: 1 (or true) runs against the local Inngest Dev Server on
@@ -383,8 +385,8 @@ if not 1 <= ANNOUNCEMENT_EMAIL_BATCH_TIMEOUT_SECONDS <= 60:
     raise ImproperlyConfigured("ANNOUNCEMENT_EMAIL_BATCH_TIMEOUT_SECONDS must be between 1 and 60.")
 if RESEND_REQUESTS_PER_SECOND < 1:
     raise ImproperlyConfigured("RESEND_REQUESTS_PER_SECOND must be at least 1.")
-if ANNOUNCEMENT_EMAILS_ENABLED and not ANYMAIL["RESEND_API_KEY"]:
-    raise ImproperlyConfigured("ANNOUNCEMENT_EMAILS_ENABLED=True requires RESEND_API_KEY to be set.")
+if EMAILS_ENABLED and not ANYMAIL["RESEND_API_KEY"]:
+    raise ImproperlyConfigured("EMAILS_ENABLED=True requires RESEND_API_KEY to be set.")
 if DOCUMENT_INDEXING_ENABLED and not GEMINI_API_KEY:
     raise ImproperlyConfigured("DOCUMENT_INDEXING_ENABLED=True requires GEMINI_API_KEY to be set.")
 
