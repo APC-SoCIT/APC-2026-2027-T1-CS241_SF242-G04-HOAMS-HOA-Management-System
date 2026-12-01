@@ -129,11 +129,12 @@ MARK_OWNED_UNITS_OCCUPIED = True
 HOUSE_NUMBER_RANGE = range(1, 41)  # House numbers 1-40 on each street
 
 STREETS = [
-    "Narra St.", "Mahogany St.", "Acacia St.", "Molave St.", "Yakal St.",
-    "Ipil St.", "Kamagong St.", "Tindalo St.", "Apitong St.", "Lauan St.",
-    "Dao St.", "Banaba St.", "Balete St.", "Bayabas St.", "Kamuning St.",
-    "Santol St.", "Mabolo St.", "Atis St.", "Sampaguita St.", "Jasmine St.",
-    "Orchid St.", "Rosal St.", "Gumamela St.", "Ilang-Ilang St.", "Waling-Waling St.",
+    "Begonia St.", "Encarnacion St.", "Homonhon St.", "Humabon St.",
+    "Lapu-Lapu St.", "Limasawa St.", "Mactan St.", "Magdalena St.",
+    "Margarita St.", "Rosario St.", "San Antonio St.", "San Carlos St.",
+    "San Felipe St.", "San Geronimo St.", "San Gregorio St.", "San Martin St.",
+    "San Pablo St.", "Sta. Ana St.", "Sta. Rosa St.", "Trinidad St.",
+    "Victoria St."
 ]
 
 # Globe / Smart / DITO style mobile prefixes, all of the form 09XX.
