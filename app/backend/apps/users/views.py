@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from django.db.models import prefetch_related_objects
 
 from apps.common.throttling import LoginEmailThrottle, LoginIPThrottle
+from apps.notifications.events import request_staff_account_email
 from apps.users.authentication import TrustedOriginForUnsafeMethods
 from apps.users.models import UserRole
 from apps.users.permissions import (
@@ -84,6 +85,7 @@ class StaffAccountCreateView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        request_staff_account_email(user.pk, user.email, serializer.validated_data["password"])
         # No token: the account belongs to the new staff member, not the caller.
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 

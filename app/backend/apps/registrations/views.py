@@ -9,6 +9,10 @@ from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from apps.common.throttling import ReferenceLookupThrottle, RegistrationSubmitThrottle
+from apps.notifications.events import (
+    request_registration_decision_email,
+    request_registration_reference_email,
+)
 from apps.registrations.models import RegistrationApplication
 from apps.registrations.selectors import get_application, list_applications, list_claimable_properties
 from apps.registrations.serializers import (
@@ -64,6 +68,7 @@ class ApplicationSubmitView(APIView):
         serializer = ApplicationSubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         application = submit_application(**serializer.validated_data)
+        request_registration_reference_email(application.pk, application.email, application.reference_no)
         return Response(
             ApplicationReceiptSerializer(application).data, status=status.HTTP_201_CREATED
         )
@@ -114,6 +119,7 @@ class ApplicationApproveView(APIView):
 
     def post(self, request, pk):
         application = approve_application(application_id=pk, reviewer=request.user)
+        request_registration_decision_email(application.pk, application.email, approved=True)
         return Response(ApplicationSerializer(application, context={"request": request}).data)
 
 
@@ -127,5 +133,11 @@ class ApplicationRejectView(APIView):
             application_id=pk,
             reviewer=request.user,
             reason=serializer.validated_data["reason"],
+        )
+        request_registration_decision_email(
+            application.pk,
+            application.email,
+            approved=False,
+            rejection_reason=application.rejection_reason,
         )
         return Response(ApplicationSerializer(application, context={"request": request}).data)
