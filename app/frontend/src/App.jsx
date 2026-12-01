@@ -24,6 +24,7 @@ import AdminConcernDetailsPage from "#pages/admin/admin-concern-details";
 import ResidentsListPage from "#pages/admin/admin-list";
 import CreateAdminPage from "#pages/users/create-admin";
 import UserAdminListPage from "#pages/users/users-list";
+import AdminAnnouncement from "#pages/admin/admin-announcement";
 
 import PropertyListPage from "#pages/property/property-list";
 
@@ -61,8 +62,11 @@ export default function App() {
             <Route path="/admin" element={ <ProtectedRoute allowedRoles={['administrative_staff', 'board_member']} />}>
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="announcement" element={<AdminAnnouncement />} />
+<<<<<<< HEAD
+=======
               <Route path="concerns" element={<AdminConcernsPage />} />
               <Route path="concerns/:id" element={<AdminConcernDetailsPage />} />
+>>>>>>> 791df3c58bad7e8892ad5d397e2fcaa5834f0d62
               <Route path="list" element={<ResidentsListPage />} />
             </Route>
 
