@@ -75,10 +75,10 @@ REGISTRATION_REFERENCE_EMAIL_REQUESTED = "registrations/reference-email.requeste
 REGISTRATION_DECISION_EMAIL_REQUESTED = "registrations/decision-email.requested"
 
 
-def _send_account_email_event(name: str, event_id: str, data: dict) -> bool:
+def _send_email_event(name: str, event_id: str, data: dict) -> bool:
     """Never raises, like request_announcement_email: an unreachable Inngest must not turn a
-    finished sign-up or approval into an error. Never logs `data`, which holds an email address
-    and, for staff accounts, a password.
+    finished sign-up, approval or ticket update into an error. Never logs `data`, which can hold
+    an email address and, for staff accounts, a password.
     """
     from django.conf import settings
 
@@ -93,10 +93,10 @@ def _send_account_email_event(name: str, event_id: str, data: dict) -> bool:
         # A repeated send of the same id is ignored by Inngest (for 24 hours).
         inngest_client.send_sync(inngest.Event(name=name, id=event_id, data=data))
     except Exception:
-        logger.exception("account_email_not_requested event=%s id=%s", name, event_id)
+        logger.exception("email_not_requested event=%s id=%s", name, event_id)
         return False
 
-    logger.info("account_email_requested event=%s id=%s", name, event_id)
+    logger.info("email_requested event=%s id=%s", name, event_id)
     return True
 
 
@@ -105,7 +105,7 @@ def request_staff_account_email(user_id: int, email: str, password: str) -> bool
     request was sent; when it was not, nobody has been told the password."""
     from .crypto import encrypt
 
-    return _send_account_email_event(
+    return _send_email_event(
         STAFF_ACCOUNT_EMAIL_REQUESTED,
         f"staff-account-{user_id}-email-requested",
         {"user_id": user_id, "email": email, "password": encrypt(password)},
@@ -113,7 +113,7 @@ def request_staff_account_email(user_id: int, email: str, password: str) -> bool
 
 
 def request_registration_reference_email(registration_id: int, email: str, reference_number: str) -> bool:
-    return _send_account_email_event(
+    return _send_email_event(
         REGISTRATION_REFERENCE_EMAIL_REQUESTED,
         f"registration-{registration_id}-reference-email-requested",
         {"registration_id": registration_id, "email": email, "reference_number": reference_number},
@@ -124,7 +124,7 @@ def request_registration_decision_email(
     registration_id: int, email: str, *, approved: bool, rejection_reason: str = ""
 ) -> bool:
     outcome = "approved" if approved else "rejected"
-    return _send_account_email_event(
+    return _send_email_event(
         REGISTRATION_DECISION_EMAIL_REQUESTED,
         f"registration-{registration_id}-{outcome}-email-requested",
         {
@@ -133,4 +133,20 @@ def request_registration_decision_email(
             "approved": approved,
             "rejection_reason": rejection_reason,
         },
+    )
+
+
+# ------------------------------------------------------------------ ticket email
+
+# data: {"update_id": int}  The timeline entry written when the ticket was resolved. The function
+# reads the ticket, the resident and the remarks from the database, so the event holds no text.
+TICKET_RESOLVED_EMAIL_REQUESTED = "tickets/resolved-email.requested"
+
+
+def request_ticket_resolved_email(update_id: int) -> bool:
+    """Tell the resident their ticket was resolved. Call it after the transaction commits."""
+    return _send_email_event(
+        TICKET_RESOLVED_EMAIL_REQUESTED,
+        f"ticket-update-{update_id}-resolved-email-requested",
+        {"update_id": update_id},
     )

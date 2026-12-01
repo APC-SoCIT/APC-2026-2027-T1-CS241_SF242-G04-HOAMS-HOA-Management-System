@@ -31,9 +31,15 @@ def _landing_url() -> str:
     return f"{base}/" if base else ""
 
 
-def _send(kind: str, to_email: str, subject: str, context: dict) -> None:
+def send_templated_email(
+    kind: str,
+    to_email: str,
+    subject: str,
+    context: dict,
+    template: str = "notifications/account_email.html",
+) -> None:
     html = render_to_string(
-        "notifications/account_email.html",
+        template,
         {**context, "logo_url": settings.EMAIL_LOGO_URL, "landing_url": _landing_url()},
     )
     ref = hashlib.sha256(f"{to_email}\n{html}".encode("utf-8")).hexdigest()[:16]
@@ -51,13 +57,13 @@ def _send(kind: str, to_email: str, subject: str, context: dict) -> None:
     if errors:
         raise ResendRejected(f"Resend rejected the {kind} email: {errors[0].get('message')}")
 
-    # Not the address or the content: the email holds a password or a reference number.
-    logger.info("account_email_sent kind=%s", kind)
+    # Not the address or the content: an email can hold a password or a reference number.
+    logger.info("email_sent kind=%s", kind)
 
 
 def send_staff_account_email(to_email: str, password: str) -> None:
     heading = "Your administrative staff account has been created"
-    _send(
+    send_templated_email(
         "staff-account",
         to_email,
         heading,
@@ -72,7 +78,7 @@ def send_staff_account_email(to_email: str, password: str) -> None:
 
 def send_registration_reference_email(to_email: str, reference_number: str) -> None:
     heading = "MVA Registration Reference Number"
-    _send(
+    send_templated_email(
         "registration-reference",
         to_email,
         heading,
@@ -92,7 +98,7 @@ def send_registration_decision_email(
         raise ValueError("A rejection email needs the rejection reason.")
 
     heading = f"Registration {'Approved' if approved else 'Rejected'}"
-    _send(
+    send_templated_email(
         "registration-decision",
         to_email,
         heading,

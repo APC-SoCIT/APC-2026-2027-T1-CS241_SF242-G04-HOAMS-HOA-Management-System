@@ -28,7 +28,7 @@ from .events import (
 
 
 @contextlib.contextmanager
-def _retry_rules():
+def retry_rules():
     """Translates what the send raises into Inngest's retry decisions."""
     try:
         yield
@@ -43,17 +43,17 @@ def _retry_rules():
 
 def _send_staff_account(to_email: str, encrypted_password: str) -> None:
     # Decrypted here, not in the function body, so the plain password never leaves this step.
-    with _retry_rules():
+    with retry_rules():
         send_staff_account_email(to_email, decrypt(encrypted_password))
 
 
 def _send_registration_reference(to_email: str, reference_number: str) -> None:
-    with _retry_rules():
+    with retry_rules():
         send_registration_reference_email(to_email, reference_number)
 
 
 def _send_registration_decision(to_email: str, approved: bool, rejection_reason: str) -> None:
-    with _retry_rules():
+    with retry_rules():
         send_registration_decision_email(to_email, approved=approved, rejection_reason=rejection_reason)
 
 

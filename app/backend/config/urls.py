@@ -41,9 +41,10 @@ if settings.INNGEST_ENABLED:
     inngest_functions = []
     if settings.EMAILS_ENABLED:
         from apps.notifications.account_functions import FUNCTIONS as account_functions
-        from app.backend.apps.notifications.announcement_functions import FUNCTIONS as announcement_functions
+        from apps.notifications.announcement_functions import FUNCTIONS as announcement_functions
+        from apps.notifications.ticket_functions import FUNCTIONS as ticket_email_functions
 
-        inngest_functions += announcement_functions + account_functions
+        inngest_functions += announcement_functions + account_functions + ticket_email_functions
 
     if settings.DOCUMENT_INDEXING_ENABLED:
         from apps.documents.functions import FUNCTIONS as document_functions
