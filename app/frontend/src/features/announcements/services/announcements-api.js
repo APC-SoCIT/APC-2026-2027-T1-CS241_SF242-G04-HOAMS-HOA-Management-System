@@ -38,7 +38,7 @@ export const getAnnouncement = async (id) =>
 // -> AnnouncementReaction ({ viewCount, react }); `react` is "" once the reaction is removed.
 export const toggleAnnouncementReact = async (id, react) =>
   mapAnnouncementReaction(
-    await apiClient(`${announcementPath(id)}toggle_react/`, {
+    await apiClient(`${announcementPath(id)}react/`, {
       method: "POST",
       ...toReactRequest(react),
     })
