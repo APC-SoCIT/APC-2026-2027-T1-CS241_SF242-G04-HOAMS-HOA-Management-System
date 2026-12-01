@@ -1,9 +1,19 @@
+from dataclasses import dataclass
+
 from django.db.models import Prefetch, QuerySet
 from django.shortcuts import get_object_or_404
 
 from apps.residents.models import Resident
 
-from .models import ConcernTicket, ConcernTicketUpdate, TicketAttachments, TicketCategory
+from .models import (
+    AnalysisStatus,
+    ConcernTicket,
+    ConcernTicketUpdate,
+    TicketAIAnalysis,
+    TicketAIAnalysisChunk,
+    TicketAttachments,
+    TicketCategory,
+)
 
 
 def get_resident_profile(*, user) -> Resident | None:
@@ -72,3 +82,28 @@ def detail_tickets(*, resident_user=None) -> QuerySet[ConcernTicket]:
 def get_ticket_detail(*, ticket_id) -> ConcernTicket:
     # get_object_or_404 so an unknown id is a 404, not a 500.
     return get_object_or_404(detail_tickets(), pk=ticket_id)
+
+
+@dataclass(frozen=True)
+class AISuggestion:
+    latest: TicketAIAnalysis | None  # the newest run, in whatever state it is
+    result: TicketAIAnalysis | None  # the newest run that succeeded: the same row when `latest` did
+    passages: list[TicketAIAnalysisChunk]  # the passages `result` relied on
+
+
+def ai_suggestion_for(ticket: ConcernTicket) -> AISuggestion:
+    """What staff are shown about a ticket's AI analysis.
+
+    The state comes from the newest run and the suggestion from the newest successful one, so a
+    re-run that fails or is still working does not hide the last good suggestion.
+    """
+    runs = ticket.ai_analyses.select_related("suggested_category").order_by("-created_at", "-id")
+    latest = runs.first()
+    if latest is None:
+        return AISuggestion(None, None, [])
+
+    result = latest if latest.status == AnalysisStatus.SUCCEEDED else runs.filter(status=AnalysisStatus.SUCCEEDED).first()
+    passages = []
+    if result is not None:
+        passages = list(result.retrieved_chunks.filter(was_cited=True).select_related("chunk__source_document"))
+    return AISuggestion(latest, result, passages)

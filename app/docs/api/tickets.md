@@ -6,11 +6,11 @@ Prefix: `/api/tickets/`
 
 A resident reports a concern (a ticket); administrative staff and board members work it through to resolution, leaving remarks and photos of the fix along the way.
 
-Shared conventions (authentication, `Origin` requirement, error format, rate limits, roles and rank) are in the [README](README.md). **Staff** in the tables below means `administrative_staff` or `board_member`. A `user_administrator` has no access to tickets (403). Endpoints here have no dedicated rate limit, so the general limits in the [README](README.md#rate-limits) apply.
+Shared conventions (authentication, `Origin` requirement, error format, rate limits, roles and rank) are in the [README](README.md). **Staff** in the tables below means `administrative_staff` or `board_member`. A `user_administrator` has no access to tickets (403). The general limits in the [README](README.md#rate-limits) apply to every endpoint here; [asking for an AI re-run](#post-apiticketsidai-analysis) also has a limit of its own.
 
 - [Ticket objects](#shared-objects) · [Enumerations](#enumerations) · [Visibility](#visibility) · [Attachments](#attachments)
 - [`GET /api/tickets/`](#get-apitickets) · [`POST /api/tickets/`](#post-apitickets)
-- [`GET /api/tickets/{id}/`](#get-apiticketsid) · [`PATCH /api/tickets/{id}/`](#patch-apiticketsid)
+- [`GET /api/tickets/{id}/`](#get-apiticketsid) · [`PATCH /api/tickets/{id}/`](#patch-apiticketsid) · [`POST /api/tickets/{id}/ai-analysis/`](#post-apiticketsidai-analysis)
 - [Categories](#categories): [`GET`/`POST /api/tickets/categories/`](#get-apiticketscategories) · [`GET`/`PATCH /api/tickets/categories/{id}/`](#get-apiticketscategoriesid)
 - [Examples](#examples)
 
@@ -27,7 +27,31 @@ Returned by `GET /api/tickets/{id}/` and by successful submit and update request
   "id": 12,
   "ticket_code": "TKT-20261115-G4P5PKDYG9FVCKHAP",
   "description": "The streetlight in front of B5 L12 has been out for a week.",
-  "ai_analysis_summary": "",
+  "ai_analysis_summary": "A streetlight has been out for a week.",
+  "ai_suggestion": {
+    "status": "succeeded",
+    "error_code": "",
+    "can_rerun": true,
+    "result": {
+      "analyzed_at": "2026-11-15T01:03:10.000000Z",
+      "category": "maintenance",
+      "category_display": "Maintenance",
+      "priority": "high",
+      "priority_display": "High",
+      "summary": "A streetlight has been out for a week, which affects safety on the street.",
+      "confidence": "medium",
+      "no_relevant_section": false,
+      "passages": [
+        {
+          "section_ref": "ARTICLE VI > Section 3. Street lighting",
+          "section_title": "Section 3. Street lighting",
+          "document_id": 2,
+          "document_title": "MVA Handbook",
+          "similarity": 0.712
+        }
+      ]
+    }
+  },
   "category": "",
   "category_display": "",
   "priority": "high",
@@ -64,7 +88,8 @@ Returned by `GET /api/tickets/{id}/` and by successful submit and update request
 | `ticket_code` | string | Unique, always 30 characters (`TKT-<date>-<random>`). This is the Report ID to show people; use `id` for API calls |
 | `category`, `priority`, `status` | string | Raw values; see [Enumerations](#enumerations). `category` and `priority` are `""` until triage sets them |
 | `category_display`, `priority_display`, `status_display` | string | Human-readable labels (`""` while the value is empty) |
-| `ai_analysis_summary` | string | The AI's bylaw cross-reference. `""` until analysis exists. Staff only |
+| `ai_analysis_summary` | string | The summary of the latest successful AI analysis. `""` until one exists. Staff only. Kept for compatibility: the same text is in `ai_suggestion.result.summary` |
+| `ai_suggestion` | object | What the AI suggested, and the state of its analysis. See [AI suggestion](#ai-suggestion). Staff only |
 | `resident` | object or `null` | `id` is the **Resident** id (not the User id), plus `name` and `email`. `null` if the resident's record was removed. Staff only |
 | `assigned_staff` | integer or `null` | User id of the staff member the ticket is routed to. Staff only |
 | `assigned_staff_name` | string | Name of that person, `""` while unassigned |
@@ -72,9 +97,41 @@ Returned by `GET /api/tickets/{id}/` and by successful submit and update request
 | `updates` | object[] | The timeline, oldest first. See [Ticket update](#ticket-update) |
 | `resolved_at` | string or `null` | `null` until the ticket is resolved |
 
+### AI suggestion
+
+The `ai_suggestion` object on a Staff [ticket detail](#ticket-detail). It is advice for Staff and never changes the ticket: the Staff-owned `category` and `priority` are separate fields that only a Staff [update](#patch-apiticketsid) sets.
+
+| Field | Type | Notes |
+|---|---|---|
+| `status` | string | The state of the **newest** analysis: `none` (never analysed), `pending` (queued, or waiting to retry), `running`, `succeeded`, `failed`, or `skipped` (AI analysis was off when the ticket was submitted) |
+| `error_code` | string | A short stable code for why the newest analysis failed or is being retried (for example `http_429` or `blocked`), `""` otherwise. Not for display |
+| `can_rerun` | boolean | `true` when [asking for a re-run](#post-apiticketsidai-analysis) is possible: AI analysis is on and none is pending or running |
+| `result` | object or `null` | The suggestion from the newest **successful** analysis, or `null` if there has never been one. A re-run that fails or is still working leaves the previous `result` in place |
+
+`result`:
+
+| Field | Type | Notes |
+|---|---|---|
+| `analyzed_at` | string | When that analysis finished |
+| `category`, `category_display` | string | The suggested category's `slug` and current name. `""` when the AI found that none fits |
+| `priority`, `priority_display` | string | `low`, `medium` or `high`, and its label |
+| `summary` | string | One to three sentences for Staff |
+| `confidence` | string | `low`, `medium` or `high`: how sure the AI says it is |
+| `no_relevant_section` | boolean | `true` when none of the handbook passages found applied. `passages` is then empty |
+| `passages` | object[] | The handbook passages the AI relied on, best match first. Passages it was shown but did not use are not listed |
+
+Each passage:
+
+| Field | Type | Notes |
+|---|---|---|
+| `section_ref` | string | Where it is in the document, e.g. `ARTICLE VI > Section 3. Street lighting` |
+| `section_title` | string | The nearest heading |
+| `document_id`, `document_title` | integer or `null`, string | The document it is in. `null` and `""` if the document has been replaced or deleted since the analysis; `section_ref` and `section_title` are always kept |
+| `similarity` | number | How close the passage was to the concern, 0 to 1 |
+
 ### Ticket (list item)
 
-A trimmed version of the detail object, returned by `GET /api/tickets/`. It has no `description`, `ai_analysis_summary`, `assigned_staff`, `attachments`, or `updates`, and adds a `description_preview` (the description on one line, cut to 150 characters with `…`).
+A trimmed version of the detail object, returned by `GET /api/tickets/`. It has no `description`, `ai_analysis_summary`, `ai_suggestion`, `assigned_staff`, `attachments`, or `updates`, and adds a `description_preview` (the description on one line, cut to 150 characters with `…`).
 
 ```json
 {
@@ -134,7 +191,7 @@ Staff can set `pending`, `resolved`, or `closed`, but never `new`. Moving a tick
 | Viewer | Can read | Fields returned |
 |---|---|---|
 | Staff | Every ticket | All |
-| `resident` | Only tickets they submitted | All except `resident`, `assigned_staff`, and `ai_analysis_summary` |
+| `resident` | Only tickets they submitted | All except `resident`, `assigned_staff`, `ai_analysis_summary`, and `ai_suggestion`. Residents never receive any AI output |
 
 A resident asking for someone else's ticket gets `404 not_found`, the same as for a missing id, never `403`. The list simply leaves other people's tickets out. A user who is signed in but holds none of the roles above gets `403`.
 
@@ -200,7 +257,7 @@ Submit a concern. The ticket belongs to the signed-in resident.
 | `description` | string | yes | Non-blank, max 5000 |
 | `attachments` | file[] | no | Up to 5 files; see [Attachments](#attachments) |
 
-**201 Created:** the new [Ticket (detail)](#ticket-detail). It starts as `new`, with `category` and `priority` empty and no AI analysis yet.
+**201 Created:** the new [Ticket (detail)](#ticket-detail). It starts as `new`, with `category` and `priority` empty. When AI analysis is on it is queued in the background: it never delays or fails the submission, and Staff follow it in `ai_suggestion`.
 
 **Errors**
 
@@ -269,6 +326,38 @@ Behavior:
 | 405 | `PUT` is not supported |
 | 415 | Body is not JSON, multipart, or form-encoded |
 
+### `POST /api/tickets/{id}/ai-analysis/`
+
+Ask the AI to analyse a ticket again, for example after a category description was improved, or when the earlier analysis failed or was skipped. The analysis runs in the background, so the response only says it was queued: read the outcome from `ai_suggestion` on [`GET /api/tickets/{id}/`](#get-apiticketsid), polling while `status` is `pending` or `running`.
+
+| | |
+|---|---|
+| **Access** | Staff |
+| **Required headers** | Auth |
+| **Path** | `id` (integer): ticket id |
+| **Body** | None |
+
+Behavior:
+
+- **Idempotent:** if an analysis for the ticket is already `pending` or `running`, nothing new is queued and that one is reported, so a double click does no harm.
+- The previous `result` stays visible until the new analysis succeeds, and stays if it fails.
+- The ticket's own `category` and `priority` are never changed.
+- Limited to **30 requests per hour per user**, on top of the general limit. Every request counts, including ones that queue nothing.
+- Audit-logged as `ai_analysis_requested`, with who asked and whether a new analysis was queued.
+
+**202 Accepted:** a new analysis was queued. The body is the [Ticket (detail)](#ticket-detail), with `ai_suggestion.status` `pending`.
+
+**200 OK:** one was already waiting or running. Same body.
+
+**Errors**
+
+| Status | Cause |
+|---|---|
+| 401, 403 | Not authenticated, not Staff (residents included), or missing/untrusted `Origin` |
+| 404 | Unknown id |
+| 429 `throttled` | Over the limit; see `Retry-After` |
+| 503 `ai_triage_disabled` | AI analysis is turned off on the server |
+
 ---
 
 ## Categories
@@ -323,7 +412,7 @@ Any of `name`, `description` and `is_active`; at least one change is required. T
 
 Parts of the ticket workflow are not built yet, so these fields are still empty or never change on their own:
 
-- **AI triage:** nothing sets `ai_analysis_summary`, `category`, or `priority` automatically. Staff set the last two through [`PATCH`](#patch-apiticketsid).
+- **AI triage:** suggestions are advice only. The AI never sets `category` or `priority`; Staff set them through [`PATCH`](#patch-apiticketsid) with the suggestion beside them. While AI analysis is off, tickets are recorded as `skipped` and are not analysed later unless Staff ask for it with a [re-run](#post-apiticketsidai-analysis). Photos are not sent to the AI yet.
 - **Routing:** `assigned_staff` is not set by any endpoint.
 - **Notifications:** the resident is not yet notified when a ticket is resolved.
 
@@ -357,6 +446,13 @@ curl -X PATCH https://<host>/api/tickets/12/ \
   -F status=resolved \
   -F remarks="Replaced the bulb and tested it." \
   -F attachments=@fixed.jpg
+```
+
+**Staff: ask the AI to analyse a ticket again**
+
+```bash
+curl -X POST https://<host>/api/tickets/12/ai-analysis/ \
+  -H "Authorization: Token <key>"
 ```
 
 **Staff: pending tickets, second page, 20 per page**

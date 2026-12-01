@@ -139,6 +139,7 @@ Every error uses one envelope:
 | 415 | `unsupported_media_type` | Wrong `Content-Type` |
 | 429 | `throttled` | Rate limit exceeded |
 | 500 | `server_error` | Unexpected failure (details are logged, not returned) |
+| 503 | `ai_triage_disabled` | Asking for an AI analysis while it is turned off on the server |
 
 ---
 
@@ -152,6 +153,7 @@ Exceeding a limit returns `429` with `Retry-After` and `details.retry_after`.
 | Login | 5/min | Email (hashed), falling back to IP |
 | Registration submit | 5/hour | IP |
 | Reference lookup | 30/min | IP |
+| AI re-run of a ticket ([details](tickets.md#post-apiticketsidai-analysis)) | 30/hour | User |
 | All other endpoints, anonymous | 60/min | IP |
 | All other endpoints, authenticated | 300/min | User |
 

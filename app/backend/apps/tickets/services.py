@@ -1,16 +1,26 @@
 import logging
 import secrets
 
+from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.text import slugify
+from rest_framework.exceptions import APIException
 
 from .attachments import discard_attachments, store_attachments
-from .models import ConcernTicket, ConcernTicketUpdate, Status, TicketAttachments, TicketCategory
-from .triage_queue import queue_triage
+from .events import request_triage
+from .models import ConcernTicket, ConcernTicketUpdate, Status, TicketAIAnalysis, TicketAttachments, TicketCategory
+from .triage_queue import ACTIVE, enqueue_analysis, queue_triage
 
 audit_logger = logging.getLogger("audit")
+
+
+class AITriageDisabled(APIException):
+    status_code = 503
+    default_detail = "AI analysis is turned off."
+    default_code = "ai_triage_disabled"
+
 
 # Always 30 characters, which is what ConcernTicket.ticket_code requires:
 # "TKT-", the date, "-", then a random suffix. The alphabet leaves out 0/O and 1/I
@@ -102,6 +112,34 @@ def create_ticket(*, resident, data) -> ConcernTicket:
         len(keys),
     )
     return ticket
+
+
+def request_ai_analysis(*, ticket_id, actor) -> tuple[TicketAIAnalysis, bool]:
+    """Queue a manual AI re-run for a ticket. Returns the analysis and whether it was newly queued.
+
+    If one is already waiting or running it is returned instead, so a double click, or a re-run
+    asked for while the automatic one is still going, queues nothing new. The event that starts a
+    new one is sent after the commit.
+    """
+    if not settings.AI_TRIAGE_ENABLED:
+        raise AITriageDisabled()
+
+    with transaction.atomic():
+        ticket = get_object_or_404(ConcernTicket, pk=ticket_id)
+        active = TicketAIAnalysis.objects.filter(ticket=ticket, status__in=ACTIVE).first()
+        analysis = active or enqueue_analysis(ticket, requested_by=actor)
+        queued = active is None
+        if queued:
+            transaction.on_commit(lambda: request_triage(analysis.pk))
+
+    audit_logger.info(
+        "ai_analysis_requested staff_user_id=%s ticket_id=%s analysis_id=%s queued=%s",
+        actor.pk,
+        ticket.pk,
+        analysis.pk,
+        queued,
+    )
+    return analysis, queued
 
 
 def update_ticket(*, ticket_id, editor, data) -> ConcernTicket:

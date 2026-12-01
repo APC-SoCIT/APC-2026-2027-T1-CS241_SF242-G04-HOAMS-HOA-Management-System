@@ -4,6 +4,8 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from apps.common.throttling import TicketAIRerunThrottle, UserThrottle
+
 from .permissions import CanViewTickets, IsTicketManager, IsTicketResident, is_ticket_manager
 from .models import TicketCategory
 from .selectors import detail_tickets, get_resident_profile, get_ticket_detail, list_categories, list_tickets
@@ -15,7 +17,7 @@ from .serializers import (
     TicketSubmitSerializer,
     TicketUpdateWriteSerializer,
 )
-from .services import create_category, create_ticket, update_category, update_ticket
+from .services import create_category, create_ticket, request_ai_analysis, update_category, update_ticket
 
 
 class TicketPagination(PageNumberPagination):
@@ -155,3 +157,21 @@ class TicketDetailView(TicketViewMixin, generics.RetrieveUpdateAPIView):
         serializer.is_valid(raise_exception=True)
         update_ticket(ticket_id=kwargs["pk"], editor=request.user, data=serializer.validated_data)
         return self.detail_response(kwargs["pk"])
+
+
+class TicketAIAnalysisView(TicketViewMixin, generics.GenericAPIView):
+    """
+    POST /api/tickets/<id>/ai-analysis/  Ask the AI to analyse the ticket again (administrative staff,
+                                         board members). No body. Answers with the ticket: 202 when a
+                                         new analysis was queued, 200 when one was already waiting or
+                                         running. 503 while AI analysis is turned off.
+    """
+
+    permission_classes = [IsTicketManager]
+    serializer_class = TicketDetailSerializer
+    # Each request costs Gemini calls: the general per-user limit applies too.
+    throttle_classes = [UserThrottle, TicketAIRerunThrottle]
+
+    def post(self, request, pk):
+        _, queued = request_ai_analysis(ticket_id=pk, actor=request.user)
+        return self.detail_response(pk, status_code=status.HTTP_202_ACCEPTED if queued else status.HTTP_200_OK)

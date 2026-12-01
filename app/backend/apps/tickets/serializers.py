@@ -1,10 +1,21 @@
+from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.utils.text import Truncator
 from rest_framework import serializers
 
 from .attachments import ALLOWED_ATTACHMENT_EXTENSIONS, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS
-from .models import ConcernTicket, ConcernTicketUpdate, Priority, Status, TicketAttachments, TicketCategory
+from .models import (
+    AnalysisStatus,
+    ConcernTicket,
+    ConcernTicketUpdate,
+    Priority,
+    Status,
+    TicketAIAnalysisChunk,
+    TicketAttachments,
+    TicketCategory,
+)
 from .permissions import is_ticket_manager
+from .selectors import ai_suggestion_for
 
 MAX_TEXT_LENGTH = 5000  # description and remarks
 PREVIEW_LENGTH = 150
@@ -56,6 +67,28 @@ class TicketCategorySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AIPassageSerializer(serializers.ModelSerializer):
+    """A handbook passage the AI relied on. The document is empty if it was re-indexed or deleted since."""
+
+    document_id = serializers.SerializerMethodField()
+    document_title = serializers.SerializerMethodField()
+    similarity = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TicketAIAnalysisChunk
+        fields = ["section_ref", "section_title", "document_id", "document_title", "similarity"]
+        read_only_fields = fields
+
+    def get_document_id(self, obj):
+        return obj.chunk.source_document_id if obj.chunk_id else None
+
+    def get_document_title(self, obj):
+        return obj.chunk.source_document.title if obj.chunk_id else ""
+
+    def get_similarity(self, obj):
+        return round(obj.similarity, 3)
+
+
 class BaseTicketSerializer(serializers.ModelSerializer):
     # "" while no category is set, as before categories became editable.
     category = serializers.SerializerMethodField()
@@ -67,7 +100,7 @@ class BaseTicketSerializer(serializers.ModelSerializer):
 
     # Triage and routing details are for the people who handle tickets. A resident
     # sees their own ticket without them.
-    MANAGER_ONLY_FIELDS = ("resident", "assigned_staff", "ai_analysis_summary")
+    MANAGER_ONLY_FIELDS = ("resident", "assigned_staff", "ai_analysis_summary", "ai_suggestion")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -127,6 +160,7 @@ class TicketListSerializer(BaseTicketSerializer):
 class TicketDetailSerializer(BaseTicketSerializer):
     attachments = serializers.SerializerMethodField()
     updates = TicketUpdateEntrySerializer(many=True, read_only=True)
+    ai_suggestion = serializers.SerializerMethodField()
 
     class Meta:
         model = ConcernTicket
@@ -135,6 +169,7 @@ class TicketDetailSerializer(BaseTicketSerializer):
             "ticket_code",
             "description",
             "ai_analysis_summary",
+            "ai_suggestion",
             "category",
             "category_display",
             "priority",
@@ -155,6 +190,33 @@ class TicketDetailSerializer(BaseTicketSerializer):
     def get_attachments(self, obj):
         # Only the files attached at submission; the rest belong to their update.
         return TicketAttachmentSerializer(obj.submission_attachments, many=True).data
+
+    def get_ai_suggestion(self, obj):
+        found = ai_suggestion_for(obj)
+        state = found.latest.status if found.latest else "none"
+
+        result = None
+        if found.result is not None:
+            run = found.result
+            result = {
+                "analyzed_at": serializers.DateTimeField().to_representation(run.finished_at),
+                "category": run.suggested_category.slug if run.suggested_category_id else "",
+                "category_display": run.suggested_category.name if run.suggested_category_id else "",
+                "priority": run.suggested_priority,
+                "priority_display": run.get_suggested_priority_display(),
+                "summary": run.summary,
+                "confidence": run.confidence,
+                "no_relevant_section": run.no_relevant_section,
+                "passages": AIPassageSerializer(found.passages, many=True).data,
+            }
+
+        in_progress = state in (AnalysisStatus.PENDING, AnalysisStatus.RUNNING)
+        return {
+            "status": state,
+            "error_code": found.latest.error_code if found.latest else "",
+            "can_rerun": settings.AI_TRIAGE_ENABLED and not in_progress,
+            "result": result,
+        }
 
 
 # ----------------------------------------------------------------- input

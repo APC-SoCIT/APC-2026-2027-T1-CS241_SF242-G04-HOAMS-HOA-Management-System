@@ -192,6 +192,7 @@ REST_FRAMEWORK = {
         "login_email": "5/min",
         "registration_submit": "5/hour",
         "reference_lookup": "30/min",
+        "ticket_ai_rerun": "30/hour",
     },
     # Number of trusted proxies in front of the app. Without it DRF trusts the
     # whole X-Forwarded-For header, which a client can spoof to dodge limits.

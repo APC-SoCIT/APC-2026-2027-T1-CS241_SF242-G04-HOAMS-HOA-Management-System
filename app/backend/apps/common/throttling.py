@@ -74,3 +74,9 @@ class AnonThrottle(ThrottleCacheMixin, AnonRateThrottle):
 
 class UserThrottle(ThrottleCacheMixin, UserRateThrottle):
     scope = "user"
+
+
+class TicketAIRerunThrottle(ThrottleCacheMixin, UserRateThrottle):
+    """Each re-run costs Gemini calls, so it is limited per staff member on top of the general limit."""
+
+    scope = "ticket_ai_rerun"
