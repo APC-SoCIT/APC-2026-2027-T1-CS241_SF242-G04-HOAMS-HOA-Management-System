@@ -1,3 +1,4 @@
+
 @startuml
 title Submit Concern Ticket
 
@@ -14,84 +15,145 @@ skinparam ActivityBorderColor #333333
 |#E8F5E9|Generative AI|
 |#F3E5F5|Administrative Staff|
 
-' ---------- 1. Open the concern ticket form ----------
+' ---------- 1. Submit concern ticket ----------
 |Resident|
 
 start
 
-:Open Concern Ticket page;
-:Enter concern details;
-:Optionally attach images or files;
+:Open Resident Concerns section;
+:Select option to create a new concern ticket;
+:Enter concern description;
+:Optionally attach relevant images or files;
 :Submit the concern ticket;
 
 |System|
 
-' ---------- 2. Validate the submission ----------
-:Validate the concern ticket;
+' ---------- 2. Validate submission ----------
+:Validate submitted information;
 
-if (Submission valid?) then (Yes)
+while (Submission valid?) is (No)
+    :Display validation errors;
+    :Request correction from Resident;
+
+    |Resident|
+
+    :Correct concern details;
+    :Resubmit the concern ticket;
+
+    |System|
+
+    :Validate submitted information;
+endwhile (Yes)
+
+' ---------- 3. Validate attachments ----------
+:Validate attached files;
+
+while (Attachments valid?) is (No)
+    :Reject invalid attachment;
+    :Request valid file upload;
+
+    |Resident|
+
+    :Re-upload valid attachment;
+    :Resubmit the concern ticket;
+
+    |System|
 
     :Validate attached files;
+endwhile (Yes)
 
-    if (Attachments valid?) then (Yes)
+' ---------- 4. Create and record ticket ----------
+:Generate a unique Ticket ID;
+:Record the submitted concern ticket;
 
-        :Generate a unique Ticket ID;
+if (Ticket recorded successfully?) then (Yes)
 
-        ' ---------- 3. Analyze the concern ----------
-        if (AI analysis available?) then (Yes)
+    ' ---------- 5. Analyze the concern ----------
+    if (AI feature enabled?) then (Yes)
 
-            |Generative AI|
+        :Send concern information to AI service;
 
-            :Analyze the concern text and images;
-            :Cross-reference the concern\nwith HOA bylaws;
-            :Suggest concern category\nand priority level;
+        |Generative AI|
+
+        :Analyze concern text and attached images;
+        :Cross-reference concern with HOA bylaws;
+        :Identify similar open concerns;
+
+        if (Similar open concern found?) then (Yes)
+            :Identify existing Master Incident;
+            :Link new ticket to existing Master Incident;
+        else (No)
+            :Continue as a separate concern;
+        endif
+
+        :Suggest concern category and priority level;
+
+        if (AI analysis successful?) then (Yes)
+
+            :Return analysis results to System;
 
             |System|
 
             :Receive AI analysis results;
 
+            if (Relevant bylaw match found\nand confidence sufficient?) then (Yes)
+                :Store suggested bylaw reference;
+            else (No)
+                :Leave bylaw field empty;
+                :Flag ticket for manual review;
+            endif
+
         else (No)
 
             |System|
 
+            :Flag ticket as "AI analysis failed";
             :Proceed with manual handling;
 
         endif
 
-        ' ---------- 4. Route the concern ----------
-        :Route the concern ticket to the\nappropriate administrative staff member;
-
-        |Administrative Staff|
-
-        :Receive the concern ticket;
+    else (No)
 
         |System|
 
-        :Record the submitted concern\nticket with its Ticket ID;
-
-        :Display successful submission\nwith the Ticket ID;
-
-    else (No)
-
-        :Reject invalid attachment;
-        :Display request to re-upload\nthe attachment;
-
-        |Resident|
-
-        :Re-upload valid attachment;
-        :Resubmit the concern ticket;
+        :Flag ticket for manual handling;
 
     endif
 
+    ' ---------- 6. Assign concern ticket ----------
+    if (Administrative Staff available?) then (Yes)
+
+        :Assign ticket to appropriate Administrative Staff;
+
+        |Administrative Staff|
+
+        :Receive assigned concern ticket;
+
+        |System|
+
+        :Display ticket in Administrative Staff's\nlist of concerns;
+
+    else (No)
+
+        |System|
+
+        :Place ticket in the unassigned queue;
+
+    endif
+
+    ' ---------- 7. Confirm submission ----------
+    |System|
+
+    :Display successful submission\nwith the unique Ticket ID;
+
 else (No)
 
-    :Display validation errors;
-    :Request correction;
+    :Display ticket recording error;
+    :Inform Resident that submission failed;
 
     |Resident|
 
-    :Correct the concern details;
-    :Resubmit the concern ticket;
+    :May resubmit the concern ticket;
 
 endif
 
