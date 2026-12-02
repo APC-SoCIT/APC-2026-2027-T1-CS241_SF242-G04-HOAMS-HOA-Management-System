@@ -16,8 +16,8 @@ const hash = (value) => {
 };
 
 export default function Avatar({ person, size = "sm" }) {
-  const seed = person?.id ?? getFullName(person);
-  
+  const seed = person?.id ?? getFullName(person) ?? "";
+
   return (
     <div
       className={`flex ${SIZE_CLASSES[size]} items-center justify-center rounded-full font-semibold text-white`}
