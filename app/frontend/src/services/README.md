@@ -62,6 +62,13 @@ dashboard      ResidentDashboard { announcements, activity, concerns }
                DashboardActivity { id, ticketId, ticketCode, label, status, statusLabel, createdAt }
                DashboardConcern { id, ticketCode, descriptionPreview, priority, priorityLabel,
                               status, statusLabel, createdAt }
+               StaffDashboard { totalResidents, totalProperties, ongoingConcerns, newConcerns,
+                              pendingRegistrations, recentActivity }
+               StaffConcern { id, ticketCode, descriptionPreview, resident, priority, priorityLabel,
+                              status, statusLabel, createdAt }
+               StaffRegistration { id, referenceNo, firstName, middleInitial, lastName, email, phone,
+                              unit, submittedAt }
+               StaffActivity { id, kind, label, ticket, announcement, occurredAt }
 shared         Unit         { id, address }
                Page         { items, count, hasNext, hasPrevious }
 ```
@@ -82,7 +89,7 @@ On a ticket, `resident`, `assignedStaffId` and `aiAnalysisSummary` are only sent
 - **New error code**: one every feature can get goes in `ERROR_CODES` in `services/errors.js` (with a wording in `MESSAGE_OVERRIDES` if the server's text isn't good enough). One only a single feature sends goes in that feature's `*-errors.js`, e.g. `PROPERTY_ERROR_CODES.CONFLICT`.
 - **A helper a second feature needs**: move it from the feature's `*-mappers.js` to `services/mappers.js`. Features never import each other's mappers.
 - **Pagination**: `GET /properties/` is paginated (50 per page, max 200). `listProperties({ page, pageSize })` returns a `Page`; `listAllProperties()` walks every page. `listStreets()` is not paginated and returns a plain array. `GET /announcements/` is paginated the same way: `listAnnouncements({ page, pageSize })` returns a `Page` of `AnnouncementSummary`, and `listTickets({ page, pageSize, status, priority, category })` a `Page` of `TicketSummary`. Paginated endpoints must use `unwrapPage()`: `unwrapList()` accepts `{ results: [...] }` but returns only that first page.
-- **Dashboard**: `getResidentDashboard()` (`GET /dashboards/resident/`) returns the whole resident dashboard in one request: the 3 newest unopened announcements, the 10 newest updates on the resident's own tickets, and all of their new or pending tickets (not paginated).
+- **Dashboard**: `getResidentDashboard()` (`GET /dashboards/resident/`) returns the whole resident dashboard in one request: the 3 newest unopened announcements, the 10 newest updates on the resident's own tickets, and all of their new or pending tickets (not paginated). `getStaffDashboard()` (`GET /dashboards/staff/`, administrative staff and board members) does the same for staff: resident and property totals, up to 10 each of `pending` tickets, `new` tickets and pending registrations, and the signed-in staff member's own activity from the last 14 days (not capped). A ticket is in `ongoingConcerns` or `newConcerns`, never both. `StaffActivity.id` is built in the mapper because the API gives entries none.
 - **Images on announcements**: pass `images` (`File[]`) to `createAnnouncement` / `updateAnnouncement` and the request is sent as multipart automatically; without files it is JSON. New images are added to the existing ones (5 max); `clearImages: true` removes the existing ones first, so `images` + `clearImages` replaces them.
 - **Files on tickets**: `submitTicket` and `updateTicket` take `attachments` (`File[]`) and switch to multipart the same way (JSON without files). Ticket updates are all optional but at least one is needed; an unset select (`""`) is left out, not sent.
 - **New endpoint**: add a function to the feature's service file and a mapper to its `*-mappers.js` if it returns a new shape.

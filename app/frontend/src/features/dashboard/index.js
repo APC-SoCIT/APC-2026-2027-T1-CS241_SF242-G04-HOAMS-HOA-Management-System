@@ -1,5 +1,5 @@
 // API
-export { getResidentDashboard } from "./services/dashboard-api";
+export { getResidentDashboard, getStaffDashboard } from "./services/dashboard-api";
 
 // Hooks
 export { useResidentDashboard } from "./hooks/use-resident-dashboard";
