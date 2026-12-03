@@ -437,19 +437,7 @@ TICKETS = [
                 "status": TicketStatus.RESOLVED,
                 "remarks": "Manila Water flushed the line, and pressure readings at your street are back to "
                            "normal.",
-            },
-            {
-                "hours_after": 30,
-                "status": TicketStatus.PENDING,
-                "remarks": "Reopened: you called the office to say the pressure dropped again. We've escalated "
-                           "this to Manila Water.",
-            },
-            {
-                "hours_after": 36,
-                "status": TicketStatus.RESOLVED,
-                "remarks": "Manila Water replaced a faulty valve near the corner of your street. Please let us "
-                           "know if the pressure drops again.",
-            },
+            }
         ],
     },
 ]
