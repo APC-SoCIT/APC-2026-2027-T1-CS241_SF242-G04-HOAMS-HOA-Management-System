@@ -21,7 +21,7 @@ export default function AnnouncementsCard({
   moreHref,
 }) {
   return (
-    <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
+    <div className="flex h-full flex-col rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-[#1A1A2E]">
           Recent Announcements

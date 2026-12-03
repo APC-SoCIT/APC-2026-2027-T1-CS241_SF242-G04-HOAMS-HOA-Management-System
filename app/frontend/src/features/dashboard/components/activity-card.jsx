@@ -11,7 +11,7 @@ import { CardLink, SkeletonRows } from "./card-parts.jsx";
  */
 export default function ActivityCard({ activity = ACTIVITY, loading = false, getHref }) {
   return (
-    <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
+    <div className="flex h-full flex-col rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
       <h2 className="mb-4 text-lg font-bold text-[#1A1A2E]">
         Recent Activity
       </h2>
