@@ -82,7 +82,7 @@ def get_resident_dashboard(*, user) -> ResidentDashboard:
 
 # ------------------------------------------------------------------ staff dashboard
 
-STAFF_LIST_LIMIT = 10
+STAFF_LIST_LIMIT = 5
 STAFF_ACTIVITY_WINDOW = timedelta(days=14)
 
 
@@ -108,6 +108,9 @@ class StaffActivity:
 class StaffDashboard:
     total_residents: int
     total_properties: int
+    total_ongoing_concerns: int
+    total_new_concerns: int
+    total_pending_registrations: int
     ongoing_concerns: list[ConcernTicket]
     new_concerns: list[ConcernTicket]
     pending_registrations: list[RegistrationApplication]
@@ -186,6 +189,9 @@ def get_staff_dashboard(*, user) -> StaffDashboard:
     return StaffDashboard(
         total_residents=Resident.objects.count(),
         total_properties=Property.objects.count(),
+        total_ongoing_concerns=ConcernTicket.objects.filter(status=Status.PENDING).count(),
+        total_new_concerns=ConcernTicket.objects.filter(status=Status.NEW).count(),
+        total_pending_registrations=RegistrationApplication.objects.filter(status=ApplicationStatus.PENDING).count(),
         ongoing_concerns=list_ongoing_concerns(),
         new_concerns=list_new_concerns(),
         pending_registrations=list_pending_registrations(),

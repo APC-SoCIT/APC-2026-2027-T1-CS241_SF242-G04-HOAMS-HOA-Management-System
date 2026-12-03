@@ -31,13 +31,16 @@ class StaffDashboardView(APIView):
     GET /api/dashboards/staff/  Everything the staff dashboard shows, in one response
                                 (administrative staff and board members only).
 
-    total_residents        Every resident.
-    total_properties       Every property.
-    ongoing_concerns       Up to 10 tickets staff are working on ("pending"), newest first.
-    new_concerns           Up to 10 tickets nobody has picked up yet ("new"), newest first.
-    pending_registrations  Up to 10 applications waiting for a decision, newest first.
-    recent_activity        What the signed-in staff member did in the last 14 days, newest first:
-                           ticket updates and resolutions, announcements created or edited.
+    total_residents                 Every resident.
+    total_properties                Every property.
+    total_ongoing_concerns          Every ongoing concern ticket.
+    total_new_concerns              Every new concern ticket.
+    total_pending_registrations     Every pending resident registration.
+    ongoing_concerns                Up to 5 tickets staff are working on ("pending"), newest first.
+    new_concerns                    Up to 5 tickets nobody has picked up yet ("new"), newest first.
+    pending_registrations           Up to 5 applications waiting for a decision, newest first.
+    recent_activity                 What the signed-in staff member did in the last 14 days, newest first:
+                                    ticket updates and resolutions, announcements created or edited.
     """
 
     permission_classes = [IsAdministrativeStaffRole | IsBoardMemberRole]
