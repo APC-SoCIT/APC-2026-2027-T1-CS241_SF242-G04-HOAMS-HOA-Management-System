@@ -9,11 +9,11 @@ skinparam ArrowColor #333333
 skinparam ActivityBorderColor #333333
 
 ' Declare lanes up front so their left-to-right order is fixed
-|#E3F2FD|Resident / \nAdministrative Staff / \nBoard Member|
+|#E3F2FD|Resident / \nAdministrative Staff / \nBoard Member / \nExternal User|
 |#FFF3E0|System|
 
 ' ---------- 1. Open the announcement board ----------
-|Resident / \nAdministrative Staff / \nBoard Member|
+|Resident / \nAdministrative Staff / \nBoard Member / \nExternal User|
 
 start
 
@@ -21,12 +21,34 @@ start
 
 |System|
 
-:Display chronological list of announcements;
-:Display title, category, date, and preview;
-:Provide search and filter options;
+' Extension 1.1: administrative view is loaded when the page opens
+if (Administrative Staff / Board Member?) then (Yes)
+
+    :Display Announcements page with\nEdit and Delete controls;
+
+else (No)
+
+    :Display Announcements page\nwithout management controls;
+
+endif
+
+' Extension 2.1: no published announcements
+if (Published announcements available?) then (No)
+
+    :Display empty-state message;
+
+    stop
+
+else (Yes)
+
+    :Display chronological list of announcements;
+    :Display title, category, date, and preview;
+    :Provide search and filter options;
+
+endif
 
 ' ---------- 2. Search or filter announcements ----------
-|Resident / \nAdministrative Staff / \nBoard Member|
+|Resident / \nAdministrative Staff / \nBoard Member / \nExternal User|
 
 if (Search or filter needed?) then (Yes)
 
@@ -34,39 +56,113 @@ if (Search or filter needed?) then (Yes)
 
     |System|
 
-    :Display matching announcements;
+    if (Matching announcements found?) then (Yes)
 
-    |Resident / \nAdministrative Staff / \nBoard Member|
+        :Display matching announcements;
+
+    else (No)
+
+        ' Extension 3.1
+        :Display empty-state message and\nprompt user to adjust search;
+
+    endif
+
+    |Resident / \nAdministrative Staff / \nBoard Member / \nExternal User|
+
+    ' Alternate Flow A1: change search or filter
+    if (Change search or filter?) then (Yes)
+
+        :Change keywords or filters;
+
+        |System|
+
+        :Refresh and display matching announcements;
+
+        |Resident / \nAdministrative Staff / \nBoard Member / \nExternal User|
+
+    endif
 
 endif
 
-:Select an announcement to view;
+:Click the announcement card;
 
 |System|
 
-:Display the full announcement;
+:Retrieve the selected announcement;
 
-' ---------- 3. Handle authenticated resident ----------
-if (Authenticated resident?) then (Yes)
+' Extension 4.1: announcement no longer available
+if (Announcement still available?) then (No)
 
-    :Log the announcement as "viewed";
-    :Allow resident to react to the announcement;
+    :Display error message and\nredirect to Announcements page;
 
-else (No)
+    stop
 
-    :Do not log the view;
-    :Do not allow reaction;
+else (Yes)
+
+    :Display the full announcement;
 
 endif
 
-' ---------- 4. Display administrative controls ----------
-if (Administrative Staff / Board Member?) then (Yes)
+' ---------- 3. Handle authenticated user ----------
+if (Authenticated user?) then (Yes)
 
-    :Display Edit and Delete controls;
+    :Log the announcement as "viewed";
 
 else (No)
 
-    :Hide Edit and Delete controls;
+    ' Extension 6.1: unregistered External User
+    :Do not log the view;
+
+endif
+
+' ---------- 4. Reaction ----------
+|Resident / \nAdministrative Staff / \nBoard Member / \nExternal User|
+
+' Alternate Flow A2: view without reacting
+if (Leave a reaction?) then (No)
+
+    :Exit announcement or return to\nAnnouncements page;
+
+    stop
+
+else (Yes)
+
+    :Click a reaction icon;
+
+endif
+
+|System|
+
+if (Authenticated user?) then (No)
+
+    ' Extension 7.1: login prompt for External User
+    :Restrict reaction and\nprompt user to log in;
+
+    stop
+
+else (Yes)
+
+    ' Alternate Flow A3: change or remove existing reaction
+    if (Existing reaction?) then (Yes)
+
+        :Update or remove existing reaction;
+
+    else (No)
+
+        :Save the reaction;
+
+    endif
+
+    :Update announcement engagement metrics;
+
+    ' Extension 7.2: failed to save reaction
+    if (Save successful?) then (No)
+
+        :Display error message and\nallow user to retry;
+
+    else (Yes)
+
+    endif
 
 endif
 

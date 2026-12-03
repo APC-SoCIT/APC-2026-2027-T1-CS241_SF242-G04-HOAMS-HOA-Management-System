@@ -11,38 +11,93 @@ skinparam ActivityBorderColor #333333
 |#E3F2FD|Administrative Staff / \nBoard Member|
 |#FFF3E0|System|
 
-' ---------- 1. Open the announcement ----------
+' ---------- 1. Navigate to Announcements ----------
 |Administrative Staff / \nBoard Member|
 
 start
 
-:Open Announcement Board;
-:Select an existing announcement;
-:Click "Delete";
+:Navigate to the "Announcements" page;
 
 |System|
 
-' ---------- 2. Confirm deletion ----------
+:Display the Announcements page;
+
+' ---------- 2. View Announcements tab ----------
+|Administrative Staff / \nBoard Member|
+
+:Click the "View Announcements" tab;
+
+|System|
+
+' Extension 2.1: no active announcements
+if (Active announcements available?) then (No)
+
+    :Display message stating that there are\nno announcements available;
+
+    stop
+
+else (Yes)
+
+    :Display the list of active announcements;
+
+endif
+
+' ---------- 3. Select announcement ----------
+|Administrative Staff / \nBoard Member|
+
+:Locate the announcement to be removed;
+:Click the "Delete" icon on the announcement card;
+
+|System|
+
+' ---------- 4. Confirm deletion ----------
 :Display deletion confirmation dialog;
 
 |Administrative Staff / \nBoard Member|
 
 if (Confirm deletion?) then (Yes)
 
+    :Click the "Delete" button;
+
     |System|
 
-    ' ---------- 3. Delete and record audit trail ----------
-    :Remove the announcement;
-    :Record deletion in the digital audit trail;
-    :Remove the announcement from the\npublic announcement board;
-    :Display "Success" message;
+    ' Extension 5.1a: announcement no longer exists
+    if (Does the announcement still exist?) then (No)
+
+        :Display message stating that the announcement\ncould not be found and refresh the list;
+
+        stop
+
+    else (Yes)
+
+        :Permanently remove the announcement\nfrom the live database;
+
+    endif
+
+    ' Extension 5.1b: failed to delete
+    if (Was the deletion successful?) then (No)
+
+        :Display error message; the announcement\nremains active and the user may retry;
+
+        stop
+
+    else (Yes)
+
+        ' ---------- 5. Record audit trail and refresh ----------
+        :Record deletion in the digital audit trail;
+        :Refresh the "View Announcements" page\nwithout the deleted announcement;
+
+    endif
 
 else (No)
 
+    :Click "No";
+
     |System|
 
-    :Cancel deletion;
-    :Return to the announcement board;
+    ' Alternate Flow A1: cancel deletion
+    :Abort deletion and close the dialog;
+    :Announcement remains active on the board;
 
 endif
 
