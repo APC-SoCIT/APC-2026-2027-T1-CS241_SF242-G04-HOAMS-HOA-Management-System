@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Clock, Loader2, Trash2, X } from "lucide-react";
+import { ArrowLeft, Clock, Loader2, /* Trash2, */ X } from "lucide-react";
 
-import ConfirmDeleteTicketModal from "#components/ui/confirm-delete-ticket-modal";
+// import ConfirmDeleteTicketModal from "#components/ui/confirm-delete-ticket-modal";
 import { useToast } from "#contexts/ToastContext";
-import { deleteTicket, getTicket } from "../services/tickets-api";
+import { /* deleteTicket, */ getTicket } from "../services/tickets-api";
 import { PRIORITY_LABELS, STATUS_LABELS, categoryLabel, formatDateTime } from "../ticket-meta";
 import { HighPriorityMarker } from "./ticket-status";
 import AttachmentCarousel from "./attachment-carousel";
@@ -62,26 +62,26 @@ export default function ResidentTicketDetails() {
 
   const goBack = () => navigate(CONCERNS_BASE);
 
-  // Delete modal state
-  const [deleting, setDeleting] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  // Delete modal state - COMMENTED OUT
+  // const [deleting, setDeleting] = useState(false);
+  // const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDelete = async () => {
-    if (!ticket || isDeleting) return;
-
-    setIsDeleting(true);
-    try {
-      await deleteTicket(ticket.id);
-      toast.success("Concern ticket deleted.");
-      setDeleting(false);
-      navigate(CONCERNS_BASE);
-    } catch (err) {
-      console.error("Failed to delete ticket:", err);
-      toast.error(err, { fallback: "Couldn't delete the concern ticket. Try again." });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  // const handleDelete = async () => {
+  //   if (!ticket || isDeleting) return;
+  //
+  //   setIsDeleting(true);
+  //   try {
+  //     await deleteTicket(ticket.id);
+  //     toast.success("Concern ticket deleted.");
+  //     setDeleting(false);
+  //     navigate(CONCERNS_BASE);
+  //   } catch (err) {
+  //     console.error("Failed to delete ticket:", err);
+  //     toast.error(err, { fallback: "Couldn't delete the concern ticket. Try again." });
+  //   } finally {
+  //     setIsDeleting(false);
+  //   }
+  // };
 
   return (
     <div className="flex flex-col gap-4">
@@ -174,6 +174,7 @@ export default function ResidentTicketDetails() {
 
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* Delete button - COMMENTED OUT
             <button
               type="button"
               onClick={() => setDeleting(true)}
@@ -183,11 +184,12 @@ export default function ResidentTicketDetails() {
               <Trash2 size={15} strokeWidth={1.75} />
               Delete Ticket
             </button>
+            */}
           </div>
         </>
       ) : null}
 
-      {/* Delete confirmation modal */}
+      {/* Delete confirmation modal - COMMENTED OUT
       <ConfirmDeleteTicketModal
         ticket={deleting ? ticket : null}
         title="Delete Concern Ticket"
@@ -198,6 +200,7 @@ export default function ResidentTicketDetails() {
         showResidentName={false}
         highlightTicket
       />
+      */}
     </div>
   );
 }

@@ -50,6 +50,9 @@ export const CATEGORY_OPTIONS = [
 // A ticket is ongoing while it is not resolved or closed.
 export const ONGOING_STATUSES = ["new", "pending"];
 
+// A ticket is resolved/closed when the issue has been addressed.
+export const RESOLVED_STATUSES = ["resolved", "closed"];
+
 export function categoryLabel(value, label) {
   if (label) return label;
   const match = CATEGORY_OPTIONS.find((option) => option.value === value);
