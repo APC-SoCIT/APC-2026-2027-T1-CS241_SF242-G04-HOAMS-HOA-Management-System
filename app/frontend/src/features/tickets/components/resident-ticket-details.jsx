@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Clock, Loader2, X } from "lucide-react";
+import { ArrowLeft, Clock, Loader2, Trash2, X } from "lucide-react";
 
+import ConfirmDeleteTicketModal from "#components/ui/confirm-delete-ticket-modal";
 import { useToast } from "#contexts/ToastContext";
-import { getTicket } from "../services/tickets-api";
+import { deleteTicket, getTicket } from "../services/tickets-api";
 import { PRIORITY_LABELS, STATUS_LABELS, categoryLabel, formatDateTime } from "../ticket-meta";
 import { HighPriorityMarker } from "./ticket-status";
 import AttachmentCarousel from "./attachment-carousel";
 import TicketTimeline from "./ticket-timeline";
 
-// Back goes to the ongoing-concerns list this detail view was opened from.
 const CONCERNS_BASE = "/resident/tickets";
 
 const inputClass =
@@ -61,6 +61,27 @@ export default function ResidentTicketDetails() {
   }, [id, reloadToken, toast]);
 
   const goBack = () => navigate(CONCERNS_BASE);
+
+  // Delete modal state
+  const [deleting, setDeleting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    if (!ticket || isDeleting) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteTicket(ticket.id);
+      toast.success("Concern ticket deleted.");
+      setDeleting(false);
+      navigate(CONCERNS_BASE);
+    } catch (err) {
+      console.error("Failed to delete ticket:", err);
+      toast.error(err, { fallback: "Couldn't delete the concern ticket. Try again." });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -150,8 +171,33 @@ export default function ResidentTicketDetails() {
               <TicketTimeline updates={ticket.updates} />
             )}
           </section>
+
+          {/* Actions */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeleting(true)}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 size={15} strokeWidth={1.75} />
+              Delete Ticket
+            </button>
+          </div>
         </>
       ) : null}
+
+      {/* Delete confirmation modal */}
+      <ConfirmDeleteTicketModal
+        ticket={deleting ? ticket : null}
+        title="Delete Concern Ticket"
+        description="This action cannot be undone and will permanently remove the ticket and all its history."
+        isSubmitting={isDeleting}
+        onClose={() => setDeleting(false)}
+        onConfirm={handleDelete}
+        showResidentName={false}
+        highlightTicket
+      />
     </div>
   );
 }

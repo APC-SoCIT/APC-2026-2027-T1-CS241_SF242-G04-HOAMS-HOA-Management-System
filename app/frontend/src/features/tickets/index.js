@@ -3,6 +3,7 @@ export {
   getTicket,
   submitTicket,
   updateTicket,
+  deleteTicket,
 } from "./services/tickets-api";
 
 export { default as SubmitTicketForm } from "./components/submit-ticket";

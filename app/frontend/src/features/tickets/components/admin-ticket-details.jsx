@@ -8,6 +8,7 @@ import {
   Loader2,
   Save,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -17,9 +18,10 @@ import FieldError, {
   fieldErrorProps,
   hasErrors,
 } from "#components/ui/field-error";
+import ConfirmDeleteTicketModal from "#components/ui/confirm-delete-ticket-modal";
 import { useFormErrors } from "#hooks/use-form-errors";
 import { useToast } from "#contexts/ToastContext";
-import { getTicket, updateTicket } from "../services/tickets-api";
+import { getTicket, updateTicket, deleteTicket } from "../services/tickets-api";
 import {
   CATEGORY_OPTIONS,
   PRIORITY_OPTIONS,
@@ -220,6 +222,27 @@ export default function AdminTicketDetails() {
   };
 
   const canResolve = !!ticket && ticket.status !== "resolved" && ticket.status !== "closed";
+
+  // Delete modal state
+  const [deletingTicket, setDeletingTicket] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteTicket = async () => {
+    if (!deletingTicket || isDeleting) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteTicket(deletingTicket.id);
+      toast.success("Concern ticket deleted.");
+      setDeletingTicket(null);
+      navigate(CONCERNS_BASE);
+    } catch (err) {
+      console.error("Failed to delete ticket:", err);
+      toast.error(err, { fallback: "Couldn't delete the concern ticket. Try again." });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -433,6 +456,16 @@ export default function AdminTicketDetails() {
 
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeletingTicket(ticket)}
+              disabled={submitting || isDeleting}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 size={15} strokeWidth={1.75} />
+              Delete Ticket
+            </button>
+
             <button type="button" onClick={handleSaveUpdates} disabled={submitting} className={smallButtonClass}>
               {submitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
               Save Updates
@@ -447,6 +480,16 @@ export default function AdminTicketDetails() {
           </div>
         </>
       ) : null}
+
+      {/* Delete confirmation modal */}
+      <ConfirmDeleteTicketModal
+        ticket={deletingTicket}
+        title="Delete Concern Ticket"
+        description="This action cannot be undone and will permanently remove the ticket and all its history."
+        isSubmitting={isDeleting}
+        onClose={() => setDeletingTicket(null)}
+        onConfirm={handleDeleteTicket}
+      />
     </div>
   );
 }
