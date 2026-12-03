@@ -1,7 +1,11 @@
 from dataclasses import dataclass
+from typing import Optional
 
 from django.db.models import Exists, OuterRef
+from django.core.exceptions import ObjectDoesNotExist
 
+from apps.residents.models import Resident
+from apps.properties.models import Property
 from apps.announcements.models import Announcement, AnnouncementView
 from apps.announcements.permissions import visible_access_levels
 from apps.announcements.selectors import list_announcements
@@ -19,9 +23,21 @@ PENDING_CONCERN_STATUSES = (Status.NEW, Status.PENDING)
 
 @dataclass(frozen=True)
 class ResidentDashboard:
+    assigned_unit: Optional[Property]  # None until the resident has been assigned a unit
     recent_announcements: list[Announcement]
     recent_activity: list[ConcernTicketUpdate]
     concerns: list[ConcernTicket]
+
+
+def get_resident_unit(user) -> Optional[Property]:
+    """The unit assigned to the user's resident record, or None if there is no record or no unit."""
+    if user is None or not getattr(user, "pk", None):
+        return None
+    try:
+        resident = Resident.objects.select_related("unit__street", "unit__owner__user").get(user=user)
+    except ObjectDoesNotExist:
+        return None
+    return resident.unit
 
 
 def list_unviewed_announcements(*, user, limit: int = RECENT_ANNOUNCEMENT_LIMIT) -> list[Announcement]:
@@ -53,6 +69,7 @@ def list_pending_concerns(*, user) -> list[ConcernTicket]:
 
 def get_resident_dashboard(*, user) -> ResidentDashboard:
     return ResidentDashboard(
+        assigned_unit=get_resident_unit(user=user),
         recent_announcements=list_unviewed_announcements(user=user),
         recent_activity=list_recent_ticket_updates(user=user),
         concerns=list_pending_concerns(user=user),

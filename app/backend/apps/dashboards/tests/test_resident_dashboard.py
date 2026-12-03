@@ -3,6 +3,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.announcements.models import AccessLevel, Announcement, AnnouncementView
+from apps.properties.models import OccupancyStatus, Property, Street
 from apps.tickets.models import ConcernTicketUpdate, Status
 from apps.tickets.tests.helpers import make_resident, make_staff, make_ticket
 
@@ -38,8 +39,59 @@ class ResidentDashboardTests(TestCase):
         self.client.force_authenticate(None)
         self.assertIn(self.client.get(self.url).status_code, (401, 403))
 
-    def test_an_empty_dashboard_has_three_empty_lists(self):
-        self.assertEqual(self.get(), {"recent_announcements": [], "recent_activity": [], "concerns": []})
+    def test_an_empty_dashboard_has_no_unit_and_three_empty_lists(self):
+        self.assertEqual(
+            self.get(),
+            {"assigned_unit": None, "recent_announcements": [], "recent_activity": [], "concerns": []},
+        )
+
+    # ------------------------------------------------------ assigned unit
+
+    def assign_unit(self, resident, *, owner=None, house_number="12-A", street="Acacia St") -> Property:
+        unit = Property.objects.create(
+            house_number=house_number,
+            street=Street.objects.get_or_create(name=street)[0],
+            owner=owner,
+            occupancy_status=OccupancyStatus.OCCUPIED,
+        )
+        resident.unit = unit
+        resident.save()
+        return unit
+
+    def test_assigned_unit_is_null_when_the_resident_has_no_unit(self):
+        self.assertIsNone(self.get()["assigned_unit"])
+
+    def test_returns_the_residents_assigned_unit(self):
+        unit = self.assign_unit(self.resident, owner=self.resident)
+
+        assigned = self.get()["assigned_unit"]
+
+        self.assertEqual(assigned["id"], unit.pk)
+        self.assertEqual(assigned["address"], "12-A Acacia St")
+        self.assertEqual(assigned["occupancy_status"], "occupied")
+        self.assertEqual(assigned["occupancy_status_display"], "Occupied")
+
+    def test_a_unit_without_an_owner_serialises_with_empty_owner_fields(self):
+        self.assign_unit(self.resident, owner=None)
+
+        assigned = self.get()["assigned_unit"]
+
+        self.assertIsNone(assigned["owner"])
+        self.assertIsNone(assigned["owner_name"])
+        self.assertIsNone(assigned["owner_email"])
+
+    def test_another_residents_unit_is_not_returned(self):
+        self.assign_unit(self.other, owner=self.other)
+
+        self.assertIsNone(self.get()["assigned_unit"])
+
+    def test_assigned_unit_does_not_leak_write_only_fields(self):
+        self.assign_unit(self.resident, owner=self.resident)
+
+        assigned = self.get()["assigned_unit"]
+
+        self.assertNotIn("house_number", assigned)
+        self.assertNotIn("street", assigned)
 
     # ------------------------------------------------------ announcements
 

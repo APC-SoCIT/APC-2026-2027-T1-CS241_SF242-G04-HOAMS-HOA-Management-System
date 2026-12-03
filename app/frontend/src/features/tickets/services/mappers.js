@@ -2,9 +2,14 @@
  * Wire format of /tickets/.
  *
  * App models
- *   Ticket        { id, ticketCode, description, aiAnalysisSummary, category, categoryLabel,
- *                   priority, priorityLabel, status, statusLabel, resident, assignedStaffId,
- *                   assignedStaffName, attachments, updates, createdAt, updatedAt, resolvedAt }
+ *   Ticket        { id, ticketCode, description, aiAnalysisSummary, aiSuggestion, category,
+ *                   categoryLabel, priority, priorityLabel, status, statusLabel, resident,
+ *                   assignedStaffId, assignedStaffName, attachments, updates, createdAt,
+ *                   updatedAt, resolvedAt }
+ *   AISuggestion  { status, errorCode, canRerun, result }   (null for residents)
+ *   AIResult      { analyzedAt, category, categoryLabel, priority, priorityLabel, summary,
+ *                   confidence, noRelevantSection, passages }   (result is null until an analysis succeeds)
+ *   AIPassage     { sectionRef, sectionTitle, documentId, documentTitle, similarity }
  *   TicketSummary { id, ticketCode, descriptionPreview, category, categoryLabel, priority,
  *                   priorityLabel, status, statusLabel, resident, assignedStaffName,
  *                   createdAt, updatedAt, resolvedAt }   (list items: no description, timeline or files)
@@ -75,6 +80,45 @@ export const mapTicketSummary = (ticket) => ({
   descriptionPreview: text(ticket.description_preview),
 });
 
+// A handbook (bylaw) passage the AI relied on. `documentTitle` is "" if the document was
+// re-indexed or deleted since the analysis.
+const mapAIPassage = (passage) => ({
+  sectionRef: text(passage.section_ref),
+  sectionTitle: text(passage.section_title),
+  documentId: passage.document_id ?? null,
+  documentTitle: text(passage.document_title),
+  similarity: Number.isFinite(passage.similarity) ? passage.similarity : 0,
+});
+
+// `category` / `priority` are "" when the AI left them unset. Never copied onto the ticket:
+// they are only a suggestion until staff save them.
+const mapAIResult = (result) =>
+  result
+    ? {
+        analyzedAt: text(result.analyzed_at),
+        category: text(result.category).toLowerCase(),
+        categoryLabel: text(result.category_display),
+        priority: text(result.priority).toLowerCase(),
+        priorityLabel: text(result.priority_display),
+        summary: text(result.summary),
+        confidence: text(result.confidence).toLowerCase(),
+        noRelevantSection: Boolean(result.no_relevant_section),
+        passages: mapList(result.passages, mapAIPassage),
+      }
+    : null;
+
+// `status` is the latest run's: "none" | "pending" | "running" | "succeeded" | "failed" | "skipped".
+// The API only sends this to staff and board members, so it is null for residents.
+const mapAISuggestion = (suggestion) =>
+  suggestion
+    ? {
+        status: text(suggestion.status).toLowerCase(),
+        errorCode: text(suggestion.error_code),
+        canRerun: Boolean(suggestion.can_rerun),
+        result: mapAIResult(suggestion.result),
+      }
+    : null;
+
 // Full ticket, returned by get, submit and update. `aiAnalysisSummary` and
 // `assignedStaffId` are "" / null for residents: the API only sends them to staff and
 // board members. `attachments` are the files attached at submission; the files staff
@@ -83,6 +127,7 @@ export const mapTicket = (ticket) => ({
   ...mapTicketBase(ticket),
   description: text(ticket.description),
   aiAnalysisSummary: text(ticket.ai_analysis_summary),
+  aiSuggestion: mapAISuggestion(ticket.ai_suggestion),
   assignedStaffId: ticket.assigned_staff ?? null,
   attachments: mapList(ticket.attachments, mapTicketAttachment),
   updates: mapList(ticket.updates, mapTicketUpdate),

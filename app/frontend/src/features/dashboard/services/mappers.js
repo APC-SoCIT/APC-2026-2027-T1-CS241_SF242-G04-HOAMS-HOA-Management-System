@@ -2,12 +2,14 @@
  * Wire format of /dashboards/.
  *
  * App models
- *   ResidentDashboard     { announcements, activity, concerns }
+ *   ResidentDashboard     { assignedUnit, announcements, activity, concerns }
+ *   AssignedUnit          { id, address, occupancyLabel }   (the shared Unit, plus the label)
  *   DashboardAnnouncement { id, title, categoryLabel, contentSummary, imageUrls, createdAt }
  *   DashboardActivity     { id, ticketId, ticketCode, label, status, statusLabel, createdAt }
  *   DashboardConcern      { id, ticketCode, descriptionPreview, priority, priorityLabel,
  *                           status, statusLabel, createdAt }
  *
+ *   assignedUnit   The unit assigned to the resident, or null if none has been assigned yet.
  *   announcements  The 3 newest announcements the resident has not opened yet.
  *   activity       The 10 newest updates on the resident's own tickets, newest first.
  *   concerns       Every unfinished ("new" or "pending") ticket the resident submitted, newest first.
@@ -17,9 +19,16 @@
  *   imageUrls      Short-lived signed URLs: render them, don't store them.
  */
 
-import { mapList, text, uniqueList } from "../../../services/mappers.js";
+import { mapList, mapUnit, text, uniqueList } from "../../../services/mappers.js";
 
 /* ---------- Response mappers (wire -> app) ---------- */
+
+// The wire unit carries one display string (`address`); house_number and street are
+// write-only on the API. null when the resident has no unit yet.
+export const mapAssignedUnit = (unit) =>
+  unit
+    ? { ...mapUnit(unit), occupancyLabel: text(unit.occupancy_status_display) }
+    : null;
 
 export const mapDashboardAnnouncement = (announcement) => ({
   id: announcement.id,
@@ -66,6 +75,7 @@ export const mapDashboardConcern = (ticket) => ({
 });
 
 export const mapResidentDashboard = (dashboard) => ({
+  assignedUnit: mapAssignedUnit(dashboard?.assigned_unit),
   announcements: mapList(dashboard?.recent_announcements, mapDashboardAnnouncement),
   activity: mapList(dashboard?.recent_activity, mapDashboardActivity),
   concerns: mapList(dashboard?.concerns, mapDashboardConcern),

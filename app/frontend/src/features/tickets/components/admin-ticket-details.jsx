@@ -41,6 +41,33 @@ const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 MB each
 const ACCEPTED_TYPES = ["image/jpeg", "image/png"];
 const RESOLUTION_REMARKS_MSG = "Resolution remarks are required to mark a ticket as resolved.";
 const FIELDS = ["remarks", "status", "category", "priority"];
+const AI_TAG = " (AI-suggested)";
+
+// Shown in the bylaw box while there is no AI result to list.
+const BYLAW_PLACEHOLDERS = {
+  pending: "AI analysis is queued...",
+  running: "AI analysis is in progress...",
+  failed: "AI analysis failed. No bylaw reference available.",
+  skipped: "AI analysis was turned off for this ticket.",
+};
+const DEFAULT_BYLAW_PLACEHOLDER = "No bylaw reference available yet";
+
+// Each passage the AI relied on, as separate lines: document title, section ref, section title.
+// Passages are separated by a blank line. The title is skipped when the ref already contains it.
+function formatBylaws(result) {
+  if (!result) return "";
+  if (result.noRelevantSection || result.passages.length === 0) {
+    return "No relevant bylaw section found.";
+  }
+  return result.passages
+    .map(({ documentTitle, sectionRef, sectionTitle }) => {
+      const titleIsRedundant = sectionTitle && sectionRef.includes(sectionTitle);
+      return [documentTitle, sectionRef, titleIsRedundant ? "" : sectionTitle]
+        .filter(Boolean)
+        .join("\n");
+    })
+    .join("\n\n");
+}
 
 const inputClass =
   "w-full rounded-xl border bg-white px-3 py-2 text-sm text-[#1A1A2E] outline-none transition focus:ring-2 focus:border-[#2E3192] focus:ring-[#2E3192]/10";
@@ -109,10 +136,12 @@ export default function AdminTicketDetails() {
   }, [id, reloadToken, toast]);
 
   function applyTicket(data) {
+    const aiResult = data.aiSuggestion?.result;
     setTicket(data);
     setStatus(data.status || "new");
-    setPriority(data.priority || "");
-    setCategory(data.category || "");
+    // Staff's own choice wins; if none was made yet, preselect what the AI suggested.
+    setPriority(data.priority || aiResult?.priority || "");
+    setCategory(data.category || aiResult?.category || "");
   }
 
   const clearProof = () => {
@@ -223,6 +252,21 @@ export default function AdminTicketDetails() {
 
   const canResolve = !!ticket && ticket.status !== "resolved" && ticket.status !== "closed";
 
+  // AI suggestion (null/empty when the AI hasn't produced a result)
+  const aiResult = ticket?.aiSuggestion?.result ?? null;
+  // The ticket's own summary column; fall back to the latest AI run's summary.
+  const aiSummary = ticket?.aiAnalysisSummary || aiResult?.summary || "";
+  const aiCategory = aiResult?.category || "";
+  const aiPriority = aiResult?.priority || "";
+  // Categories are staff-managed on the server, so the AI may suggest one the built-in list lacks.
+  const categoryOptions =
+    aiCategory && !CATEGORY_OPTIONS.some((option) => option.value === aiCategory)
+      ? [...CATEGORY_OPTIONS, { value: aiCategory, label: aiResult.categoryLabel || aiCategory }]
+      : CATEGORY_OPTIONS;
+  const bylawText = formatBylaws(aiResult);
+  const bylawPlaceholder =
+    BYLAW_PLACEHOLDERS[ticket?.aiSuggestion?.status] ?? DEFAULT_BYLAW_PLACEHOLDER;
+
   // Delete modal state - COMMENTED OUT
   // const [deletingTicket, setDeletingTicket] = useState(null);
   // const [isDeleting, setIsDeleting] = useState(false);
@@ -331,7 +375,9 @@ export default function AdminTicketDetails() {
                   >
                     <option value="">Priority Level</option>
                     {PRIORITY_OPTIONS.map((value) => (
-                      <option key={value} value={value}>{PRIORITY_LABELS[value]}</option>
+                      <option key={value} value={value}>
+                        {PRIORITY_LABELS[value]}{value === aiPriority ? AI_TAG : ""}
+                      </option>
                     ))}
                   </select>
                   <FieldError id="priority-level-error" errors={errors.priority} />
@@ -366,24 +412,36 @@ export default function AdminTicketDetails() {
                 className={inputClass}
               >
                 <option value=""></option>
-                {CATEGORY_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                {categoryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}{option.value === aiCategory ? AI_TAG : ""}
+                  </option>
                 ))}
               </select>
               <FieldError id="category-error" errors={errors.category} />
             </div>
 
-            <div>
+            <div className="mb-4">
               <label htmlFor="associated-bylaw" className={labelClass}>Associated HOA Bylaw:</label>
-              {/* TODO: the API does not provide bylaw references yet. Left empty; not aiAnalysisSummary. */}
               <textarea
                 id="associated-bylaw"
-                rows={4}
-                value=""
+                rows={Math.max(4, bylawText.split("\n").length)}
+                value={bylawText}
                 readOnly
-                disabled
-                placeholder="No bylaw reference available yet"
-                className={`${inputClass} resize-none bg-gray-100 text-gray-400`}
+                placeholder={bylawPlaceholder}
+                className={`${inputClass} resize-none border-gray-300`}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="ai-summary" className={labelClass}>AI Analysis Summary:</label>
+              <textarea
+                id="ai-summary"
+                rows={Math.max(4, aiSummary.split("\n").length)}
+                value={aiSummary}
+                readOnly
+                placeholder={"AI analysis summary is not yet available."}
+                className={`${inputClass} resize-none border-gray-300`}
               />
             </div>
           </section>
