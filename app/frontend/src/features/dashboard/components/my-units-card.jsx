@@ -1,8 +1,7 @@
 import { Home, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PATHS } from "../data/nav-items";
 
-export default function MyUnitsCard({ unit = null, loading = false }) {
+export default function MyUnitsCard({ unit = null, loading = false, moreHref }) {
   return (
     <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-6">
       <h2 className="mb-4 text-lg font-semibold text-[#1A1A2E]">
@@ -44,10 +43,10 @@ export default function MyUnitsCard({ unit = null, loading = false }) {
         </div>
       )}
 
-      {!loading && (
+      {!loading && moreHref && (
         <div className="mt-5 border-t border-gray-200 pt-3">
           <Link
-            to={PATHS.residentUnits}
+            to={moreHref}
             className="inline-flex items-center gap-2 text-sm font-medium text-[#2E3192] transition-colors hover:text-[#1A1A2E]"
           >
             View My Units

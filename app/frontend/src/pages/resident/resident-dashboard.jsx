@@ -79,6 +79,7 @@ export default function ResidentDashboard() {
               <MyUnitsCard
                 unit={data.assignedUnit}
                 loading={loading}
+                moreHref={PATHS.residentUnits}
               />
             </div>
 
