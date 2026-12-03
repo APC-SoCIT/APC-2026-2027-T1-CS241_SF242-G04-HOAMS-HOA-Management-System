@@ -65,6 +65,7 @@ export default function App() {
               <Route path="concerns/resolved" element={<AdminConcernsPage />} />
               <Route path="concerns/:id" element={<AdminConcernDetailsPage />} />
               <Route path="list" element={<ResidentsListPage />} />
+              <Route path="properties" element={<PropertyListPage />} />
             </Route>
 
             {/* ================= USER ADMINISTRATOR ROUTES ================= */}
@@ -75,9 +76,6 @@ export default function App() {
 
             {/* ================= FALLBACK ================= */}
             <Route path="*" element={<NotFoundPage />} />
-
-            {/* ================= PROPERTY MANAGEMENT ROUTES ================= */}
-            <Route path="/properties" element={<PropertyListPage />} />
           </Routes>
         </LogoutProvider>
       </AuthProvider>
