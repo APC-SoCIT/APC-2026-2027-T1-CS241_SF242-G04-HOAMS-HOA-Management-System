@@ -23,7 +23,7 @@ import {
 
 function DashboardStat({ icon: Icon, label, value, description }) {
   return (
-    <div className="rounded-3xl bg-[#EEF0F7] p-4 sm:p-5">
+    <div className="h-full rounded-3xl bg-[#EEF0F7] p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-gray-500">{label}</p>
 
@@ -91,7 +91,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <DashboardStat
             icon={Users}
             label="Total Residents"
@@ -121,8 +121,8 @@ export default function AdminDashboard() {
           />
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-          <div className="min-w-0 lg:col-span-2">
+        <div className="mt-5 grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="h-full min-w-0 lg:col-span-2">
             <StaffConcernsCard
               title="New Concerns"
               concerns={data.newConcerns}
@@ -133,7 +133,7 @@ export default function AdminDashboard() {
             />
           </div>
 
-          <div className="min-w-0">
+          <div className="h-fullmin-w-0">
             <StaffActivityCard
               activity={data.recentActivity}
               loading={loading}
@@ -142,15 +142,15 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-          <div className="min-w-0">
+        <div className="mt-5 grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="h-full min-w-0">
             <PendingRegistrationsCard
               registrations={data.pendingRegistrations}
               loading={loading}
             />
           </div>
 
-          <div className="min-w-0 lg:col-span-2">
+          <div className="h-full min-w-0 lg:col-span-2">
             <StaffConcernsCard
               title="Ongoing Concerns"
               concerns={data.ongoingConcerns}
