@@ -1,8 +1,6 @@
 @startuml
 title Edit Announcement
 
-|Administrative Staff / Board Member|
-
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam roundCorner 15
@@ -14,10 +12,28 @@ skinparam ActivityBorderColor #333333
 |#FFF3E0|System|
 |#E8F5E9|Notification Service|
 
+' ---------- 1. Navigate to Announcements ----------
 |Administrative Staff / Board Member|
 start
 
-:Open Announcement Board;
+:Navigate to the "Announcements" page;
+
+|System|
+
+:Display the Announcements page;
+
+' ---------- 2. View Announcements tab ----------
+|Administrative Staff / Board Member|
+
+:Click the "View Announcements" tab;
+
+|System|
+
+:Display the list of active announcements;
+
+' ---------- 3. Select and edit ----------
+|Administrative Staff / Board Member|
+
 :Select an existing announcement;
 :Click "Edit";
 
@@ -25,68 +41,54 @@ start
 
 :Display pre-filled announcement form;
 
+' ---------- 4. Modify and validate (loops back on error) ----------
 |Administrative Staff / Board Member|
 
-:Modify announcement fields;
-:Submit edited announcement;
+repeat
 
-|System|
-
-:Validate announcement input;
-
-if (Input valid?) then (Yes)
-
-    :Save previous version;
-    :Overwrite live announcement;
-    :Record edit details;
-    :Prompt admin to send update notification?;
-
-    if (Send update notification?) then (Yes)
-
-        |Notification Service|
-
-        :Send announcement update
-        via email and text;
-
-        |System|
-
-        :Record notification
-        delivery result;
-
-    else (No)
-
-        |System|
-
-        :Keep notification unsent;
-
-    endif
-
-    :Display updated announcement;
-
-else (No)
-
-    :Display validation error;
-    :Request correction;
-
-    |Administrative Staff / Board Member|
-
-    :Correct announcement fields;
-    :Resubmit edited announcement;
+    :Modify announcement fields;
+    :Click "Save Changes";
 
     |System|
 
-    :Validate announcement input;
+    :Validate modified information;
 
-    if (Input valid?) then (Yes)
-        :Save previous version;
-        :Overwrite live announcement;
-        :Record edit details;
-        :Prompt admin to send update notification?;
-    else (No)
-        :Display validation error;
-    endif
+backward :Display validation error\nand request correction;
+repeat while (Input valid?) is (No) not (Yes)
+
+' ---------- 5. Save and update ----------
+:Save previous version;
+:Overwrite live announcement;
+:Record edit details;
+:Display "Send update notification?" dialog;
+
+' ---------- 6. Notification decision ----------
+|Administrative Staff / Board Member|
+
+if (Send update notification?) then (Yes)
+
+    :Click "Yes";
+
+    |Notification Service|
+
+    :Send announcement update via email;
+
+    |System|
+
+    :Record notification\ndelivery result;
+
+else (No)
+
+    :Click "No";
+
+    |System|
+
+    :Keep notification unsent;
 
 endif
+
+' ---------- 7. Confirmation ----------
+:Display updated announcement;
 
 stop
 

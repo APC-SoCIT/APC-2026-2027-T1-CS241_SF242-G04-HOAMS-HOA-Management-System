@@ -12,51 +12,169 @@ skinparam ActivityBorderColor #333333
 |#FFF3E0|System|
 |#E8F5E9|Notification Service|
 
-' ---------- 1. Open Create Announcement ----------
+' ---------- 1. Navigate to Announcements page ----------
 |Administrative Staff / Board Member|
 start
-:Navigate to the "Create Announcement" page;
+:Navigate to the "Announcements" page;
 
 |System|
-:Display the announcement creation form;
+' Extension 1.1: not logged in
+if (Is the user logged in?) then (No)
 
-' ---------- 2. Enter Information ----------
+    :Display "Access Denied" message\nand prevent access;
+
+    stop
+
+else (Yes)
+
+    :Display the Announcements page;
+
+endif
+
+' ---------- 2. Click Create Announcement ----------
 |Administrative Staff / Board Member|
-:Enter the announcement title, content,\ncategory, and priority level;
-:Upload an image (Optional);
-:Review the information and approve\nthe announcement for publication;
+:Click the "Create Announcement" button;
 
-' ---------- 3. Validation & Publishing ----------
 |System|
-:Validate the submitted information;
+' Extension 2.1: insufficient privileges
+if (Does the user have Administrative Staff /\nBoard Member privileges?) then (No)
 
-if (Is the information complete and valid?) then (Yes)
-    
-    :Save and publish the announcement\non the community board;
-    
-    ' ---------- 4. Priority Routing ----------
-    if (Is the priority level Medium or High?) then (Yes)
-        
-        |Notification Service|
-        if (Is the service online and available?) then (Yes)
-            :Send the announcement via email\nand text message to residents;
-            
-            |System|
-            :Record successful delivery status\nin the digital log;
-        else (No)
-            |System|
-            :Record notification failure\nin the digital log;
-        endif
-        
-    else (No - Low Priority)
+    :Display "Insufficient Permissions" message\nand prevent access to the form;
+
+    stop
+
+else (Yes)
+
+    :Display the announcement creation form;
+
+endif
+
+' ---------- 3. Enter Information ----------
+|Administrative Staff / Board Member|
+:Enter the announcement title, content, category,\npriority level, and visibility;
+
+' ---------- 4. Upload Image (Optional) ----------
+' Alternate Flow A2: publish without an image
+if (Upload an image?) then (Yes)
+
+    :Upload an image;
+
+    |System|
+
+    ' Extension 4.1: invalid image
+    if (Is the image format and size valid?) then (Yes)
+
+        :Process and attach the image\nto the announcement form;
+
+    else (No)
+
+        :Display an error message prompting\nthe user to upload a valid image;
+
+    endif
+
+    |Administrative Staff / Board Member|
+
+endif
+
+' ---------- 5. Cancel or Publish ----------
+' Alternate Flow A1: cancel announcement creation
+if (Cancel announcement creation?) then (Yes)
+
+    :Click the "Cancel" button;
+
+    |System|
+
+    :Prompt the user to confirm\ndiscarding the information;
+
+    |Administrative Staff / Board Member|
+
+    if (Confirm discard?) then (Yes)
+
         |System|
-        :Publish the announcement without\nsending email or text notifications;
+
+        :Discard the announcement details and\nreturn to the Announcements page;
+
+        stop
+
+    else (No)
+
     endif
 
 else (No)
-    |System|
-    :Display an error message prompting\nthe user to correct the information;
 endif
+
+:Review the information and click\nthe "Publish Announcement" button;
+
+' ---------- 6. Validation & Publishing ----------
+|System|
+:Validate the submitted information;
+
+if (Is the information complete and valid?) then (No)
+
+    :Display an error message prompting\nthe user to correct the information;
+
+    stop
+
+else (Yes)
+
+endif
+
+' Extension 5.1: failed to save or publish
+if (Was the announcement saved and published?) then (No)
+
+    :Display an error message and\nallow the user to retry;
+
+    stop
+
+else (Yes)
+
+    :Save and publish the announcement\non the announcement board;
+
+endif
+
+' ---------- 7. Priority Routing ----------
+if (Is the priority level Medium or High?) then (Yes)
+
+    |Notification Service|
+
+    ' Extension 6.1: service unavailable
+    if (Is the service online and available?) then (Yes)
+
+        :Send the announcement via email\nto registered residents;
+
+        |System|
+
+        ' Extension 6.2: delivery failures
+        if (Did all deliveries succeed?) then (Yes)
+
+            :Record successful delivery status\nin the digital delivery log;
+
+        else (No)
+
+            :Record unsuccessful deliveries in the\ndigital delivery log for monitoring and retry;
+
+        endif
+
+    else (No)
+
+        |System|
+
+        :Record notification failure\nin the digital delivery log;
+
+    endif
+
+else (No - Low Priority)
+
+    :Skip email notifications;
+
+endif
+
+' ---------- 8. Confirmation ----------
+|System|
+:Display success confirmation popup message;
+
+|Administrative Staff / Board Member|
+:View the publication confirmation;
 
 stop
 @enduml
