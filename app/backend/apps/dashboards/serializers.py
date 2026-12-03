@@ -1,6 +1,7 @@
 from django.utils.text import Truncator
 from rest_framework import serializers
 
+from apps.properties.serializers import PropertySerializer
 from apps.announcements.models import Announcement
 from apps.announcements.serializers import CONTENT_SUMMARY_LENGTH, SignedImageUrlsMixin
 from apps.tickets.models import ConcernTicket, ConcernTicketUpdate
@@ -87,6 +88,7 @@ class DashboardConcernSerializer(serializers.ModelSerializer):
 
 
 class ResidentDashboardSerializer(serializers.Serializer):
+    assigned_unit = PropertySerializer(read_only=True, allow_null=True)
     recent_announcements = DashboardAnnouncementSerializer(many=True, read_only=True)
     recent_activity = DashboardActivitySerializer(many=True, read_only=True)
     concerns = DashboardConcernSerializer(many=True, read_only=True)
