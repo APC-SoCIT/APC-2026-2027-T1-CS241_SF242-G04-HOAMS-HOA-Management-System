@@ -187,6 +187,9 @@ export const mapStaffActivity = (item) => {
 export const mapStaffDashboard = (dashboard) => ({
   totalResidents: mapCount(dashboard?.total_residents),
   totalProperties: mapCount(dashboard?.total_properties),
+  totalOngoingConcerns: mapCount(dashboard?.total_ongoing_concerns),
+  totalNewConcerns: mapCount(dashboard?.total_new_concerns),
+  totalPendingRegistrations: mapCount(dashboard?.total_pending_registrations),
   ongoingConcerns: mapList(dashboard?.ongoing_concerns, mapStaffConcern),
   newConcerns: mapList(dashboard?.new_concerns, mapStaffConcern),
   pendingRegistrations: mapList(dashboard?.pending_registrations, mapStaffRegistration),

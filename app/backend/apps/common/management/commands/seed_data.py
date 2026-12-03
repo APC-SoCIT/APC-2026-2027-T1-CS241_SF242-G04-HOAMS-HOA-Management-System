@@ -322,14 +322,7 @@ TICKETS = [
             "summary": "A streetlight on the resident's street has been out for several nights, leaving "
                        "the area dark. Repair of shared village lighting falls under maintenance.",
         },
-        "updates": [
-            {
-                "hours_after": 3,
-                "status": TicketStatus.PENDING,
-                "remarks": "Thank you for reporting this. We've forwarded it to the maintenance crew, and an "
-                           "electrician is scheduled to check the streetlight tomorrow morning.",
-            },
-        ],
+        "updates": [],
     },
     {
         "description": (
@@ -959,17 +952,16 @@ class Command(BaseCommand):
                     raise CommandError(f"{where}: ai.confidence must be one of {list(Confidence.values)}.")
 
             updates = draft.get("updates") or []
-            if not updates:
-                raise CommandError(f"{where}: at least one update is required.")
-            for u_index, update in enumerate(updates):
-                u_where = f"{where}.updates[{u_index}]"
-                if set(update) != TICKET_UPDATE_FIELDS:
-                    raise CommandError(f"{u_where}: needs exactly these fields: {', '.join(sorted(TICKET_UPDATE_FIELDS))}.")
-                if update["status"] not in TicketStatus.values or update["status"] == TicketStatus.NEW:
-                    raise CommandError(f"{u_where}: status must be pending, resolved or closed.")
-                hours = update["hours_after"]
-                if isinstance(hours, bool) or not isinstance(hours, (int, float)) or hours <= 0:
-                    raise CommandError(f"{u_where}: hours_after must be a number > 0.")
+            if updates:
+                for u_index, update in enumerate(updates):
+                    u_where = f"{where}.updates[{u_index}]"
+                    if set(update) != TICKET_UPDATE_FIELDS:
+                        raise CommandError(f"{u_where}: needs exactly these fields: {', '.join(sorted(TICKET_UPDATE_FIELDS))}.")
+                    if update["status"] not in TicketStatus.values or update["status"] == TicketStatus.NEW:
+                        raise CommandError(f"{u_where}: status must be pending, resolved or closed.")
+                    hours = update["hours_after"]
+                    if isinstance(hours, bool) or not isinstance(hours, (int, float)) or hours <= 0:
+                        raise CommandError(f"{u_where}: hours_after must be a number > 0.")
 
             drafts.append(draft)
         return drafts
@@ -1068,7 +1060,7 @@ class Command(BaseCommand):
         ConcernTicket.objects.bulk_create(tickets)
         for ticket, _, created_at, stamps, _ in rows:
             ticket.created_at = created_at
-            ticket.updated_at = stamps[-1]
+            ticket.updated_at = stamps[-1] if stamps else created_at
         ConcernTicket.objects.bulk_update(tickets, ["created_at", "updated_at"])
 
         updates, update_stamps, analyses = [], [], []

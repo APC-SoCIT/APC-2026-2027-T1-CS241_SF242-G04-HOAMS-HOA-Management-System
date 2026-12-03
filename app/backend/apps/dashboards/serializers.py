@@ -130,6 +130,9 @@ class StaffDashboardSerializer(serializers.Serializer):
 
     total_residents = serializers.IntegerField(read_only=True)
     total_properties = serializers.IntegerField(read_only=True)
+    total_ongoing_concerns = serializers.IntegerField(read_only=True)
+    total_new_concerns = serializers.IntegerField(read_only=True)
+    total_pending_registrations = serializers.IntegerField(read_only=True)
     ongoing_concerns = serializers.SerializerMethodField()
     new_concerns = serializers.SerializerMethodField()
     pending_registrations = ApplicationSerializer(many=True, read_only=True)
