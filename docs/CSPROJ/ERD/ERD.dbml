@@ -1,0 +1,294 @@
+// Converted from PostgreSQL schema dump (requires the pgvector extension)
+// Omitted: Django-generated tables, FK indexes and *_like (varchar_pattern_ops) indexes.
+
+Table announcements {
+  id bigint [pk, increment]
+  title varchar(100) [not null]
+  content text [not null]
+  category varchar(20) [not null]
+  priority varchar(10) [not null]
+  image_urls varchar(500)[] [not null]
+  access_level varchar(10) [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  created_by_id bigint [ref: > users.id]
+}
+
+Table announcements_announcementversion {
+  id bigint [pk, increment]
+  title varchar(100) [not null]
+  content text [not null]
+  category varchar(20) [not null]
+  priority varchar(10) [not null]
+  image_urls varchar(500)[] [not null]
+  edited_at timestamptz [not null]
+  announcement_id bigint [not null, ref: > announcements.id]
+  edited_by_id bigint [ref: > users.id]
+}
+
+Table announcements_announcementview {
+  id bigint [pk, increment]
+  viewed_at timestamptz [not null]
+  reacted_at timestamptz
+  announcement_id bigint [not null, ref: > announcements.id]
+  user_id bigint [not null, ref: > users.id]
+  react_type varchar(16)
+
+  indexes {
+    (announcement_id, user_id) [unique, name: 'unique_announcement_view_per_user']
+  }
+}
+
+Table concern_ticket_updates {
+  id bigint [pk, increment]
+  remarks text [not null]
+  status varchar(10) [not null]
+  created_at timestamptz [not null]
+  author_id bigint [ref: > users.id]
+  ticket_id bigint [not null, ref: > concern_tickets.id]
+}
+
+Table concern_tickets {
+  id bigint [pk, increment]
+  ticket_code varchar(30) [not null, unique]
+  description text [not null]
+  priority varchar(10) [not null]
+  ai_analysis_summary text [not null]
+  ai_suggested_priority varchar(10) [not null]
+  status varchar(10) [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  resolved_at timestamptz
+  assigned_staff_id bigint [ref: > users.id]
+  resident_id bigint [ref: > residents.id]
+  category_id bigint [ref: > ticket_categories.id]
+  ai_suggested_category_id bigint [ref: > ticket_categories.id]
+}
+
+Table document_chunks {
+  id bigint [pk, increment]
+  section_title text [not null]
+  section_ref varchar(200) [not null]
+  content text [not null]
+  chunk_index integer [not null]
+  content_hash varchar(64) [not null]
+  embedding_model varchar(100) [not null]
+  embedding vector(768) [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  source_document_id bigint [not null, ref: > documents.id]
+
+  indexes {
+    (source_document_id, chunk_index) [unique, name: 'chunk_unique_index_per_document']
+  }
+
+  Note: '''
+    CHECK (chunk_index >= 0)
+    HNSW index chunk_embedding_hnsw_idx on (embedding vector_cosine_ops), m=16, ef_construction=64
+  '''
+}
+
+Table document_index_runs {
+  id bigint [pk, increment]
+  status varchar(10) [not null]
+  attempts smallint [not null]
+  run_after timestamptz [not null]
+  error_code varchar(40) [not null]
+  chunk_count integer
+  embedding_model varchar(100) [not null]
+  structure_method varchar(30) [not null]
+  stats jsonb [not null]
+  warnings jsonb [not null]
+  created_at timestamptz [not null]
+  started_at timestamptz
+  finished_at timestamptz
+  updated_at timestamptz [not null]
+  document_id bigint [not null, ref: > documents.id]
+  requested_by_id bigint [ref: > users.id]
+
+  indexes {
+    (status, run_after) [name: 'index_run_queue_idx']
+  }
+
+  Note: '''
+    CHECK (attempts >= 0), CHECK (chunk_count >= 0)
+    Partial unique index index_run_one_pending_per_doc on (document_id) WHERE status = 'pending'
+  '''
+}
+
+Table documents {
+  id bigint [pk, increment]
+  title text [not null]
+  description text [not null]
+  category varchar(32) [not null]
+  file_url text [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  uploaded_by_id bigint [ref: > users.id]
+}
+
+Table properties {
+  id bigint [pk, increment]
+  occupancy_status varchar(20) [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  owner_id bigint [ref: > residents.id]
+  house_number varchar(20) [not null]
+  street_id bigint [not null, ref: > streets.id]
+}
+
+Table registration_applications {
+  id bigint [pk, increment]
+  first_name varchar(150) [not null]
+  last_name varchar(150) [not null]
+  email varchar(254) [not null]
+  phone varchar(11) [not null]
+  password varchar(255) [not null]
+  id_document varchar(500) [not null]
+  status varchar(20) [not null]
+  submitted_at timestamptz [not null]
+  reviewed_at timestamptz
+  rejection_reason text [not null]
+  reviewed_by_id bigint [ref: > users.id]
+  unit_id bigint [ref: > properties.id]
+  middle_initial varchar(2) [not null]
+  reference_no varchar(20) [not null, unique]
+
+  indexes {
+    `lower(email)` [unique, name: 'uniq_pending_application_per_email']
+  }
+
+  Note: '''
+    uniq_pending_application_per_email applies only WHERE status = 'pending'
+    CHECK email ~ '\A[^@\s]+@[^@\s]+\.[^@\s]+\Z'
+    CHECK first_name / last_name: letters (incl. accented) with optional '.', spaces, apostrophes or hyphens
+    CHECK middle_initial: empty or a single letter with optional '.'
+    CHECK phone: empty or ~ '\A09[0-9]{9}\Z'
+  '''
+}
+
+Table residents {
+  id bigint [pk, increment]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  registration_application_id bigint [unique, ref: - registration_applications.id]
+  user_id bigint [not null, unique, ref: - users.id]
+  id_document varchar(500) [not null]
+  unit_id bigint [ref: > properties.id]
+}
+
+Table streets {
+  id bigint [pk, increment]
+  name varchar(100) [not null]
+
+  indexes {
+    `lower(name)` [unique, name: 'uniq_street_name']
+  }
+}
+
+Table ticket_ai_analyses {
+  id bigint [pk, increment]
+  status varchar(10) [not null]
+  attempts smallint [not null]
+  run_after timestamptz [not null]
+  error_code varchar(40) [not null]
+  suggested_priority varchar(10) [not null]
+  summary text [not null]
+  confidence varchar(10) [not null]
+  no_relevant_section boolean [not null]
+  generation_model varchar(100) [not null]
+  embedding_model varchar(100) [not null]
+  prompt_tokens integer
+  completion_tokens integer
+  created_at timestamptz [not null]
+  started_at timestamptz
+  finished_at timestamptz
+  updated_at timestamptz [not null]
+  requested_by_id bigint [ref: > users.id]
+  ticket_id bigint [not null, ref: > concern_tickets.id]
+  suggested_category_id bigint [ref: > ticket_categories.id]
+
+  indexes {
+    (status, run_after) [name: 'ai_analysis_queue_idx']
+  }
+
+  Note: '''
+    CHECK attempts, prompt_tokens, completion_tokens, latency_ms >= 0
+    Partial unique index ai_analysis_one_active_per_ticket on (ticket_id) WHERE status IN ('pending', 'running')
+  '''
+}
+
+Table ticket_ai_analysis_chunks {
+  id bigint [pk, increment]
+  section_ref varchar(200) [not null]
+  section_title text [not null]
+  rank smallint [not null]
+  similarity "double precision" [not null]
+  was_cited boolean [not null]
+  analysis_id bigint [not null, ref: > ticket_ai_analyses.id]
+  chunk_id bigint [ref: > document_chunks.id]
+
+  indexes {
+    (analysis_id, rank) [unique, name: 'ai_analysis_chunk_unique_rank']
+  }
+
+  Note: 'CHECK (rank >= 0)'
+}
+
+Table ticket_categories {
+  id bigint [pk, increment]
+  slug varchar(40) [not null, unique]
+  name varchar(60) [not null]
+  description text [not null]
+  is_active boolean [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    `lower(name)` [unique, name: 'ticket_category_unique_name']
+  }
+}
+
+Table tickets_ticketattachments {
+  id bigint [pk, increment]
+  file_url varchar(500) [not null]
+  uploaded_at timestamptz [not null]
+  ticket_id bigint [not null, ref: > concern_tickets.id]
+  update_id bigint [ref: > concern_ticket_updates.id]
+}
+
+Table user_roles {
+  id bigint [pk, increment]
+  role varchar(30) [not null]
+  user_id bigint [not null, ref: > users.id]
+
+  indexes {
+    (user_id, role) [unique]
+  }
+}
+
+Table users {
+  id bigint [pk, increment]
+  password varchar(128) [not null]
+  last_login timestamptz
+  is_superuser boolean [not null]
+  email varchar(254) [not null, unique]
+  first_name varchar(150) [not null]
+  last_name varchar(150) [not null]
+  phone varchar(11) [not null]
+  status varchar(20) [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  middle_initial varchar(2) [not null]
+
+  indexes {
+    `lower(email)` [unique, name: 'users_user_email_ci_unique']
+  }
+
+  Note: '''
+    CHECK email ~ '\A[^@\s]+@[^@\s]+\.[^@\s]+\Z'
+    CHECK first_name / last_name: letters (incl. accented) with optional '.', spaces, apostrophes or hyphens
+    CHECK middle_initial: empty or a single letter with optional '.'
+    CHECK phone: empty or ~ '\A09[0-9]{9}\Z'
+  '''
+}
