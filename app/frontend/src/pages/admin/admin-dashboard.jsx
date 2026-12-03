@@ -66,7 +66,7 @@ export default function AdminDashboard() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={ADMIN_NAV} />}>
-      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="max-sm:pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <DashboardHeader name={user?.firstName} defaultName="Admin" />
 
         {error && (
