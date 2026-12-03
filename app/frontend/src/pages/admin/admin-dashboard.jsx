@@ -66,98 +66,100 @@ export default function AdminDashboard() {
 
   return (
     <DashboardShell sidebar={<Sidebar items={ADMIN_NAV} />}>
-      <DashboardHeader name={user?.firstName} defaultName="Admin" />
+      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))]">
+        <DashboardHeader name={user?.firstName} defaultName="Admin" />
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-5 flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-2">
-            <AlertCircle size={18} className="mt-0.5 shrink-0" />
-            <p>
-              {error.message || "Unable to load dashboard data. Please try again."}
-            </p>
+        {error && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+              <p>
+                {error.message || "Unable to load dashboard data. Please try again."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={reload}
+              className="self-start rounded-full bg-white px-4 py-2 text-xs font-medium text-rose-700 shadow-sm transition-colors hover:bg-rose-100 sm:self-center"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <DashboardStat
+            icon={Users}
+            label="Total Residents"
+            value={loading ? "—" : data.totalResidents.toLocaleString()}
+            description="Registered residents"
+          />
+
+          <DashboardStat
+            icon={House}
+            label="Total Properties"
+            value={loading ? "—" : data.totalProperties.toLocaleString()}
+            description="Properties in the community"
+          />
+
+          <DashboardStat
+            icon={Clock3}
+            label="Ongoing Concerns"
+            value={loading ? "—" : data.ongoingConcerns.length}
+            description="Ongoing concerns returned"
+          />
+
+          <DashboardStat
+            icon={Users}
+            label="Pending Applications"
+            value={loading ? "—" : data.pendingRegistrations.length}
+            description="Applications returned"
+          />
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="min-w-0 lg:col-span-2">
+            <StaffConcernsCard
+              title="New Concerns"
+              concerns={data.newConcerns}
+              loading={loading}
+              getHref={getConcernHref}
+              emptyTitle="No new concerns"
+              emptyDescription="Newly submitted concerns will appear here."
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={reload}
-            className="self-start rounded-full bg-white px-4 py-2 text-xs font-medium text-rose-700 shadow-sm transition-colors hover:bg-rose-100 sm:self-center"
-          >
-            Try Again
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <DashboardStat
-          icon={Users}
-          label="Total Residents"
-          value={loading ? "—" : data.totalResidents.toLocaleString()}
-          description="Registered residents"
-        />
-
-        <DashboardStat
-          icon={House}
-          label="Total Properties"
-          value={loading ? "—" : data.totalProperties.toLocaleString()}
-          description="Properties in the community"
-        />
-
-        <DashboardStat
-          icon={Clock3}
-          label="Ongoing Concerns"
-          value={loading ? "—" : data.ongoingConcerns.length}
-          description="Ongoing concerns returned"
-        />
-
-        <DashboardStat
-          icon={Users}
-          label="Pending Applications"
-          value={loading ? "—" : data.pendingRegistrations.length}
-          description="Applications returned"
-        />
-      </div>
-
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          <StaffConcernsCard
-            title="New Concerns"
-            concerns={data.newConcerns}
-            loading={loading}
-            getHref={getConcernHref}
-            emptyTitle="No new concerns"
-            emptyDescription="Newly submitted concerns will appear here."
-          />
+          <div className="min-w-0">
+            <StaffActivityCard
+              activity={data.recentActivity}
+              loading={loading}
+              getHref={getActivityHref}
+            />
+          </div>
         </div>
 
-        <div className="min-w-0">
-          <StaffActivityCard
-            activity={data.recentActivity}
-            loading={loading}
-            getHref={getActivityHref}
-          />
-        </div>
-      </div>
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="min-w-0">
+            <PendingRegistrationsCard
+              registrations={data.pendingRegistrations}
+              loading={loading}
+            />
+          </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="min-w-0">
-          <PendingRegistrationsCard
-            registrations={data.pendingRegistrations}
-            loading={loading}
-          />
-        </div>
-
-        <div className="min-w-0 lg:col-span-2">
-          <StaffConcernsCard
-            title="Ongoing Concerns"
-            concerns={data.ongoingConcerns}
-            loading={loading}
-            getHref={getConcernHref}
-            emptyTitle="No ongoing concerns"
-            emptyDescription="Concerns that are still being handled will appear here."
-          />
+          <div className="min-w-0 lg:col-span-2">
+            <StaffConcernsCard
+              title="Ongoing Concerns"
+              concerns={data.ongoingConcerns}
+              loading={loading}
+              getHref={getConcernHref}
+              emptyTitle="No ongoing concerns"
+              emptyDescription="Concerns that are still being handled will appear here."
+            />
+          </div>
         </div>
       </div>
     </DashboardShell>
