@@ -18,11 +18,12 @@ export const PATHS = {
   residentOngoingTickets: "/resident/tickets",
   adminDashboard: "/admin/dashboard",
   adminAnnouncement: "/admin/announcement",
+  propertyList: "/admin/properties",
   adminResidents: "/admin/list",
   adminConcerns: "/admin/concerns",
   userAdminList: "/user-admin/list",
   userAdminCreate: "/user-admin/register-staff",
-  propertyList: "/properties",
+  residentUnits: "/resident/units"
 };
 
 /* Item shape: { id, label, icon, path }
@@ -39,8 +40,8 @@ export const ADMIN_NAV = [
     path: PATHS.adminAnnouncement,
     matchPaths: [PATHS.adminAnnouncement, PATHS.announcementDetails],
   },
-  { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
   { id: "property", label: "Property Management", icon: Building2, path: PATHS.propertyList },
+  { id: "usermanage", label: "User Management", icon: UserPen, path: PATHS.adminResidents },
 ];
 
 export const RESIDENT_NAV = [
@@ -59,7 +60,7 @@ export const RESIDENT_NAV = [
     path: PATHS.residentAnnouncement,
     matchPaths: [PATHS.residentAnnouncement, PATHS.announcementDetails],
   },
-  { id: "units", label: "My Units", icon: Home, path: "#" },
+  { id: "units", label: "My Units", icon: Home, path: PATHS.residentUnits },
 ];
 
 export const USER_ADMIN_NAV = [
