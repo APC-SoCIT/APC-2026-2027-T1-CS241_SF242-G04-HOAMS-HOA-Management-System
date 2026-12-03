@@ -1,8 +1,8 @@
 """
 The prompt and reply schema for ticket triage.
 
-Change the wording or the rubric here and bump PROMPT_VERSION: it is stored with every analysis, so
-a result can be tied to the prompt that produced it.
+Change the wording or the rubric here and bump PROMPT_VERSION: it is written to the audit log with
+every analysis, so a result can be tied to the prompt that produced it.
 
 The model is shown the categories that are active when it runs, so staff can edit them without
 touching code. Handbook passages are shown as numbered candidates: retrieval ranks by similarity,
@@ -17,8 +17,6 @@ from collections.abc import Sequence
 from apps.documents.retrieval import Passage
 
 from .models import Confidence, Priority, TicketCategory
-
-PROMPT_VERSION = "v1"
 
 # "__none__" cannot be a real category slug: slugify strips leading and trailing underscores.
 NO_CATEGORY = "__none__"

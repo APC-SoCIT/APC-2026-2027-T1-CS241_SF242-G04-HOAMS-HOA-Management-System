@@ -134,14 +134,13 @@ class PerformTests(TestCase):
         client = FakeAIClient(responses=[reply()])
         index_passage(self.document, client)
 
-        outcome = perform(TicketInput(CONCERN), client=client)
+        perform(TicketInput(CONCERN), client=client)
 
         sent = sent_to_model(client)
         self.assertIn("Content for Quiet hours", sent["prompt"])
         self.assertIn(CONCERN, sent["prompt"])
         self.assertNotIn("pets", sent["schema"]["properties"]["category"]["enum"])
-        self.assertNotIn("pets", outcome.categories_offered)
-        self.assertIn("noise", outcome.categories_offered)
+        self.assertIn("noise", sent["schema"]["properties"]["category"]["enum"])
 
     def test_a_concern_the_handbook_does_not_cover_is_still_analyzed(self):
         client = FakeAIClient(responses=[reply(cited_passages=[], no_relevant_section=True, category="other")])
@@ -181,10 +180,8 @@ def make_outcome(passages, cited) -> TriageOutcome:
         cited_chunk_ids=set(cited),
         embedding_model="fake-embedding",
         generation_model="fake-generation",
-        categories_offered=["noise"],
         prompt_tokens=10,
         completion_tokens=5,
-        latency_ms=120,
     )
 
 
@@ -218,7 +215,6 @@ class StoreOutcomeTests(TestCase):
         self.assertEqual(self.analysis.suggested_category.slug, "noise")
         self.assertEqual((self.analysis.suggested_priority, self.analysis.confidence), ("medium", "high"))
         self.assertEqual(self.analysis.summary, "A dog barks.")
-        self.assertEqual(self.analysis.prompt_version, prompts.PROMPT_VERSION)
         self.assertEqual((self.analysis.prompt_tokens, self.analysis.completion_tokens), (10, 5))
         self.assertIsNotNone(self.analysis.finished_at)
 

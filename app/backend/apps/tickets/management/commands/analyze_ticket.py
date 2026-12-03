@@ -88,6 +88,5 @@ class Command(BaseCommand):
 
         self.stdout.write(
             f"\ngeneration={outcome.generation_model} embedding={outcome.embedding_model} "
-            f"prompt_tokens={outcome.prompt_tokens} completion_tokens={outcome.completion_tokens} "
-            f"latency={outcome.latency_ms}ms"
+            f"prompt_tokens={outcome.prompt_tokens} completion_tokens={outcome.completion_tokens}"
         )

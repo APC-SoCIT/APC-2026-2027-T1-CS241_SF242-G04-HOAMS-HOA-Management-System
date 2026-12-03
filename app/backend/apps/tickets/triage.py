@@ -16,8 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
-import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from django.db import transaction
 from django.utils import timezone
@@ -80,11 +79,8 @@ class TriageOutcome:
     cited_chunk_ids: set[int]
     embedding_model: str
     generation_model: str
-    categories_offered: list[str]
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
-    latency_ms: int = 0
-    image_description: str = field(default="")
 
 
 # ------------------------------------------------------------------ input
@@ -113,7 +109,6 @@ def build_query(text: str, image_description: str = "") -> str:
 
 def perform(inp: TicketInput, *, client: AIClient | None = None) -> TriageOutcome:
     """Retrieve, ask the model, check the answer. Raises AIError, or TriageError for a bad answer."""
-    started = time.monotonic()
     client = client or get_client()
     categories = list(TicketCategory.objects.filter(is_active=True))
 
@@ -139,10 +134,8 @@ def perform(inp: TicketInput, *, client: AIClient | None = None) -> TriageOutcom
         cited_chunk_ids={passages[number - 1].chunk_id for number in reply.cited},
         embedding_model=retrieval.embedding_model,
         generation_model=result.model,
-        categories_offered=[category.slug for category in categories],
         prompt_tokens=result.prompt_tokens,
         completion_tokens=result.completion_tokens,
-        latency_ms=round((time.monotonic() - started) * 1000),
     )
 
 
@@ -214,14 +207,10 @@ def store_outcome(analysis: TicketAIAnalysis, outcome: TriageOutcome) -> TicketA
         analysis.summary = outcome.summary
         analysis.confidence = outcome.confidence
         analysis.no_relevant_section = outcome.no_relevant_section
-        analysis.image_description = outcome.image_description
-        analysis.prompt_version = prompts.PROMPT_VERSION
         analysis.generation_model = outcome.generation_model
         analysis.embedding_model = outcome.embedding_model
-        analysis.categories_offered = outcome.categories_offered
         analysis.prompt_tokens = outcome.prompt_tokens
         analysis.completion_tokens = outcome.completion_tokens
-        analysis.latency_ms = outcome.latency_ms
         analysis.save()
 
         analysis.retrieved_chunks.all().delete()  # a re-run of the same row replaces its passages
@@ -249,10 +238,9 @@ def store_outcome(analysis: TicketAIAnalysis, outcome: TriageOutcome) -> TicketA
         )
 
     audit_logger.info(
-        "ai_analysis_succeeded ticket_id=%s analysis_id=%s prompt_version=%s category=%s priority=%s cited=%d retrieved=%d",
+        "ai_analysis_succeeded ticket_id=%s analysis_id=%s category=%s priority=%s cited=%d retrieved=%d",
         analysis.ticket_id,
         analysis.pk,
-        prompts.PROMPT_VERSION,
         outcome.category.slug if outcome.category else "-",
         outcome.priority,
         len(outcome.cited_chunk_ids),

@@ -196,17 +196,12 @@ class TicketAIAnalysis(models.Model):
     confidence = models.CharField(max_length=10, choices=Confidence.choices, blank=True, default="")
     # True when nothing retrieved applied, so the model was not forced to cite a section.
     no_relevant_section = models.BooleanField(default=False)
-    # What the model said it saw in the attached photos; part of the retrieval query.
-    image_description = models.TextField(blank=True, default="")
 
     # Provenance, so a result can be explained or reproduced later
-    prompt_version = models.CharField(max_length=20, blank=True, default="")
     generation_model = models.CharField(max_length=100, blank=True, default="")
     embedding_model = models.CharField(max_length=100, blank=True, default="")
-    categories_offered = models.JSONField(default=list, blank=True)
     prompt_tokens = models.PositiveIntegerField(null=True, blank=True)
     completion_tokens = models.PositiveIntegerField(null=True, blank=True)
-    latency_ms = models.PositiveIntegerField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(null=True, blank=True)
