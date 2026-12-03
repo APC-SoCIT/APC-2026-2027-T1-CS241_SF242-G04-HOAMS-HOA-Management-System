@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getResidentDashboard } from "../services/dashboard-api.js";
 
-const EMPTY = { announcements: [], activity: [], concerns: [] };
+const EMPTY = { assignedUnit: null, announcements: [], activity: [], concerns: [] };
 
 /* ---------------- Resident dashboard ----------------
  * Loads everything the resident dashboard shows with one request.

@@ -23,6 +23,7 @@ export const PATHS = {
   adminConcerns: "/admin/concerns",
   userAdminList: "/user-admin/list",
   userAdminCreate: "/user-admin/register-staff",
+  residentUnits: "/resident/units"
 };
 
 /* Item shape: { id, label, icon, path }
@@ -59,7 +60,7 @@ export const RESIDENT_NAV = [
     path: PATHS.residentAnnouncement,
     matchPaths: [PATHS.residentAnnouncement, PATHS.announcementDetails],
   },
-  { id: "units", label: "My Units", icon: Home, path: "#" },
+  { id: "units", label: "My Units", icon: Home, path: PATHS.residentUnits },
 ];
 
 export const USER_ADMIN_NAV = [
