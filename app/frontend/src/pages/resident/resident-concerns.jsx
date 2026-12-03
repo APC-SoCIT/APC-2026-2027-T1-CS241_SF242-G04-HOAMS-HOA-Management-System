@@ -4,12 +4,13 @@ import Sidebar from "#layouts/sidebar";
 import DashboardHeader from "#layouts/dashboard-header";
 import DashboardShell from "#layouts/dashboard-shell";
 import { RESIDENT_NAV } from "#features/dashboard";
-import { OngoingConcerns, SubmitTicketForm } from "#features/tickets";
+import { OngoingConcerns, ResolvedTickets, SubmitTicketForm } from "#features/tickets";
 import { usePageTitle } from "#hooks/use-page-title";
 
-// Routes behind the two section buttons.
+// Routes behind the three section buttons.
 const CREATE_PAGE = "/resident/concern";
 const ONGOING_PAGE = "/resident/tickets";
+const RESOLVED_PAGE = "/resident/resolved";
 
 const isOnPath = (pathname, path) =>
   pathname === path || pathname.startsWith(`${path}/`);
@@ -35,8 +36,13 @@ export default function SubmitTicketPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const ongoing = isOnPath(pathname, ONGOING_PAGE);
-  usePageTitle(ongoing ? "Ongoing Concern Tickets" : "Resident Concern");
+  const isCreate = isOnPath(pathname, CREATE_PAGE);
+  const isOngoing = isOnPath(pathname, ONGOING_PAGE);
+  const isResolved = isOnPath(pathname, RESOLVED_PAGE);
+
+  usePageTitle(
+    isCreate ? "Create Concern Ticket" : isOngoing ? "Ongoing Concern Tickets" : "Resolved Concern Tickets"
+  );
 
   return (
     <DashboardShell sidebar={<Sidebar items={RESIDENT_NAV} />}>
@@ -47,21 +53,28 @@ export default function SubmitTicketPage() {
 
       <div className="flex flex-wrap gap-2">
         <SectionButton
-          active={isOnPath(pathname, CREATE_PAGE)}
+          active={isCreate}
           onClick={() => navigate(CREATE_PAGE)}
         >
           Create Concern Ticket
         </SectionButton>
 
         <SectionButton
-          active={ongoing}
+          active={isOngoing}
           onClick={() => navigate(ONGOING_PAGE)}
         >
           Ongoing Concern Tickets
         </SectionButton>
+
+        <SectionButton
+          active={isResolved}
+          onClick={() => navigate(RESOLVED_PAGE)}
+        >
+          Resolved Concern Tickets
+        </SectionButton>
       </div>
 
-      {ongoing ? <OngoingConcerns /> : <SubmitTicketForm />}
+      {isResolved ? <ResolvedTickets /> : isOngoing ? <OngoingConcerns /> : <SubmitTicketForm />}
     </DashboardShell>
   );
 }

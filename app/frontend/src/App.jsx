@@ -38,9 +38,6 @@ export default function App() {
             {/* ================= PUBLIC ROUTES ================= */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
-
-            {/* One announcement. Every role (and signed-out visitors) share this address, so
-                emails can link straight to it. The page decides what the viewer sees. */}
             <Route path="/announcements/:id" element={<AnnouncementDetailsPage />} />
 
             {/* ================= GUEST ONLY ROUTES ================= */}
@@ -56,6 +53,7 @@ export default function App() {
               <Route path="announcement" element={<ResidentAnnouncement/>} />
               <Route path="concern" element={<SubmitTicketPage />} />
               <Route path="tickets" element={<SubmitTicketPage />} />
+              <Route path="resolved" element={<SubmitTicketPage />} />
               <Route path="tickets/:id" element={<ResidentTicketDetailsPage />} />
             </Route>
 
@@ -64,6 +62,7 @@ export default function App() {
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="announcement" element={<AdminAnnouncement />} />
               <Route path="concerns" element={<AdminConcernsPage />} />
+              <Route path="concerns/resolved" element={<AdminConcernsPage />} />
               <Route path="concerns/:id" element={<AdminConcernDetailsPage />} />
               <Route path="list" element={<ResidentsListPage />} />
             </Route>
