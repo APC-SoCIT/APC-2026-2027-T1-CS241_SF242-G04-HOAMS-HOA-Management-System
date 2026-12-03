@@ -64,7 +64,7 @@ class Confidence(models.TextChoices):
 class ConcernTicket(models.Model):
     ticket_code = models.CharField(
         max_length=30,
-        validators=[MinLengthValidator(30), validate_number_only],
+        validators=[MinLengthValidator(30)],
         unique=True,
         null=False,
         blank=False
