@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
-// Reading-view banner. One image shows as a plain banner; several get arrows,
+// Reading-view banner, a 3:2 frame as wide as the text below it. Photos are shown whole
+// (letterboxed), not cropped to fill it. One image shows as a plain banner; several get arrows,
 // a counter and a thumbnail strip. Remounts per announcement (keyed by the article).
 export default function AnnouncementGallery({ images, title }) {
   const [index, setIndex] = useState(0);
@@ -22,7 +23,7 @@ export default function AnnouncementGallery({ images, title }) {
 
   return (
     <div
-      className="mt-5"
+      className="mx-auto mt-5 w-full max-w-4xl"
       role="group"
       aria-roledescription="carousel"
       aria-label={`${title} photos`}
@@ -32,12 +33,12 @@ export default function AnnouncementGallery({ images, title }) {
         if (e.key === "ArrowRight") go(index + 1);
       }}
     >
-      <div className="relative overflow-hidden rounded-3xl bg-gray-200">
+      <div className="relative aspect-[4/2] overflow-hidden rounded-3xl bg-gray-200">
         <img
           key={index}
           src={images[index]}
           alt={`${title}, photo ${index + 1} of ${count}`}
-          className="announce-fade h-40 w-full object-cover sm:h-52 lg:h-60"
+          className="announce-fade absolute inset-0 h-full w-full object-contain"
         />
 
         {count > 1 && (

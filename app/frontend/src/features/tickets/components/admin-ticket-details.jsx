@@ -5,11 +5,10 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   Save,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -19,9 +18,10 @@ import FieldError, {
   fieldErrorProps,
   hasErrors,
 } from "#components/ui/field-error";
+import ConfirmDeleteTicketModal from "#components/ui/confirm-delete-ticket-modal";
 import { useFormErrors } from "#hooks/use-form-errors";
 import { useToast } from "#contexts/ToastContext";
-import { getTicket, updateTicket } from "./services/tickets-api";
+import { getTicket, updateTicket, deleteTicket } from "../services/tickets-api";
 import {
   CATEGORY_OPTIONS,
   PRIORITY_OPTIONS,
@@ -29,8 +29,10 @@ import {
   STAFF_STATUS_OPTIONS,
   STATUS_LABELS,
   formatDate,
-} from "./ticket-meta";
+} from "../ticket-meta";
 import { HighPriorityMarker } from "./ticket-status";
+import AttachmentCarousel from "./attachment-carousel";
+import TicketTimeline from "./ticket-timeline";
 
 const CONCERNS_BASE = "/admin/concerns";
 const MAX_REMARKS = 5000;
@@ -47,69 +49,6 @@ const cardClass = "rounded-xl bg-gray-200 p-4 sm:p-5";
 const labelClass = "mb-1.5 block text-sm font-semibold text-[#1A1A2E]";
 const smallButtonClass =
   "inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#1A1A2E] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60";
-
-// Images the resident attached when submitting; prev/next, dots, click opens full size.
-function AttachmentCarousel({ attachments }) {
-  const [index, setIndex] = useState(0);
-  const current = attachments[Math.min(index, attachments.length - 1)];
-  const many = attachments.length > 1;
-
-  const previous = () => setIndex((i) => (i === 0 ? attachments.length - 1 : i - 1));
-  const next = () => setIndex((i) => (i === attachments.length - 1 ? 0 : i + 1));
-
-  if (attachments.length === 0) {
-    return (
-      <div className="mx-auto flex min-h-[130px] w-[115px] min-w-[115px] items-center justify-center rounded-2xl bg-white p-3 text-center text-xs text-gray-400">
-        No images attached
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative mx-auto min-h-[130px] w-full max-w-xs overflow-hidden rounded-2xl bg-white">
-      <a href={current.url} target="_blank" rel="noreferrer" title="Open full size">
-        <img
-          src={current.url}
-          alt={`Attachment ${index + 1} of ${attachments.length}`}
-          className="mx-auto max-h-56 w-full object-contain"
-        />
-      </a>
-
-      {many && (
-        <>
-          <button
-            type="button"
-            onClick={previous}
-            aria-label="Previous image"
-            className="absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-md transition hover:bg-white hover:text-[#2E3192]"
-          >
-            <ChevronLeft size={16} strokeWidth={2.5} />
-          </button>
-          <button
-            type="button"
-            onClick={next}
-            aria-label="Next image"
-            className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-md transition hover:bg-white hover:text-[#2E3192]"
-          >
-            <ChevronRight size={16} strokeWidth={2.5} />
-          </button>
-          <div className="absolute bottom-1 left-1/2 flex -translate-x-1/2 gap-1.5">
-            {attachments.map((attachment, i) => (
-              <button
-                key={attachment.id}
-                type="button"
-                onClick={() => setIndex(i)}
-                aria-label={`Go to image ${i + 1}`}
-                aria-current={i === index ? "true" : "false"}
-                className={`h-2 w-2 rounded-full transition ${i === index ? "bg-[#2E3192]" : "bg-gray-300 hover:bg-gray-400"}`}
-              />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 export default function AdminTicketDetails() {
   const { id } = useParams();
@@ -131,7 +70,7 @@ export default function AdminTicketDetails() {
   const [proofFiles, setProofFiles] = useState([]);
 
   const [submitting, setSubmitting] = useState(false);
-  const [resolved, setResolved] = useState(false); // SCREEN 3
+  const [resolved, setResolved] = useState(false);
   const fileInputRef = useRef(null);
 
   const proofUrls = useMemo(() => proofFiles.map((file) => URL.createObjectURL(file)), [proofFiles]);
@@ -141,6 +80,8 @@ export default function AdminTicketDetails() {
     let cancelled = false;
 
     (async () => {
+      // reset any previous success screen before loading another ticket
+      setResolved(false);
       setLoading(true);
       setError(null);
       setNotFound(false);
@@ -214,6 +155,11 @@ export default function AdminTicketDetails() {
   // ---- Save Updates: only the fields that changed ----
   const handleSaveUpdates = async () => {
     if (!ticket || submitting) return;
+
+    if (status === "resolved" && ticket.status !== "resolved") {
+      return handleMarkResolved();
+    }
+
     clearErrors();
 
     const changes = {};
@@ -267,7 +213,7 @@ export default function AdminTicketDetails() {
       setRemarks("");
       clearProof();
       clearErrors();
-      setResolved(true); // SCREEN 3
+      setResolved(true);
     } catch (err) {
       handleError(err, { fallback: "Couldn't mark as resolved. Try again." });
     } finally {
@@ -276,6 +222,27 @@ export default function AdminTicketDetails() {
   };
 
   const canResolve = !!ticket && ticket.status !== "resolved" && ticket.status !== "closed";
+
+  // Delete modal state
+  const [deletingTicket, setDeletingTicket] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteTicket = async () => {
+    if (!deletingTicket || isDeleting) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteTicket(deletingTicket.id);
+      toast.success("Concern ticket deleted.");
+      setDeletingTicket(null);
+      navigate(CONCERNS_BASE);
+    } catch (err) {
+      console.error("Failed to delete ticket:", err);
+      toast.error(err, { fallback: "Couldn't delete the concern ticket. Try again." });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -318,10 +285,17 @@ export default function AdminTicketDetails() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 {ticket.priority === "high" && <HighPriorityMarker />}
-                {/* TODO: the API has no student/user number; resident.id is a temporary stand-in. */}
-                <p className="text-sm text-[#1A1A2E]">
-                  Report ID: {ticket.ticketCode} | User ID: {ticket.resident?.id ?? "—"}
-                </p>
+                <div>
+                  {/* TODO: the API has no student/user number; resident.id is a temporary stand-in. */}
+                  <p className="text-sm text-[#1A1A2E]">
+                    Report ID: {ticket.ticketCode} | User ID: {ticket.resident?.id ?? "—"}
+                  </p>
+                  {ticket.resident && (
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      Reported by {ticket.resident.name} ({ticket.resident.email})
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -391,7 +365,6 @@ export default function AdminTicketDetails() {
                 onChange={(e) => { setCategory(e.target.value); clearError("category"); }}
                 className={inputClass}
               >
-                {/* empty placeholder when unset */}
                 <option value=""></option>
                 {CATEGORY_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
@@ -414,6 +387,14 @@ export default function AdminTicketDetails() {
               />
             </div>
           </section>
+
+          {/* Case History (between Concerns Analysis + Case Resolution); only when there are updates */}
+          {(ticket.updates ?? []).length > 0 && (
+            <section className={cardClass} aria-label="Case History">
+              <h3 className="mb-3 text-base font-bold text-[#1A1A2E]">Case History</h3>
+              <TicketTimeline updates={ticket.updates} />
+            </section>
+          )}
 
           {/* CARD C: Case Resolution */}
           <section className={cardClass} aria-label="Case Resolution">
@@ -473,8 +454,18 @@ export default function AdminTicketDetails() {
             </div>
           </section>
 
-          {/* Actions, right-aligned */}
+          {/* Actions */}
           <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeletingTicket(ticket)}
+              disabled={submitting || isDeleting}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 size={15} strokeWidth={1.75} />
+              Delete Ticket
+            </button>
+
             <button type="button" onClick={handleSaveUpdates} disabled={submitting} className={smallButtonClass}>
               {submitting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
               Save Updates
@@ -489,11 +480,20 @@ export default function AdminTicketDetails() {
           </div>
         </>
       ) : null}
+
+      {/* Delete confirmation modal */}
+      <ConfirmDeleteTicketModal
+        ticket={deletingTicket}
+        title="Delete Concern Ticket"
+        description="This action cannot be undone and will permanently remove the ticket and all its history."
+        isSubmitting={isDeleting}
+        onClose={() => setDeletingTicket(null)}
+        onConfirm={handleDeleteTicket}
+      />
     </div>
   );
 }
 
-// SCREEN 3: shown in place of the three cards after Mark As Resolved.
 function ResolutionSuccess({ ticket }) {
   return (
     <section className="flex min-h-[24rem] items-center justify-center rounded-xl bg-gray-200 p-8">
@@ -501,7 +501,6 @@ function ResolutionSuccess({ ticket }) {
         <CheckCircle2 size={64} className="mx-auto text-[#1A1A2E]" />
         <p className="mt-4 text-lg font-bold text-[#1A1A2E]">Success !</p>
         <p className="mt-1 text-xs text-[#1A1A2E] underline">
-          {/* TODO: the API has no student/user number; resident.id is a temporary stand-in. */}
           Report ID: {ticket.ticketCode} | User ID: {ticket.resident?.id ?? "—"}
         </p>
         <p className="mt-1 text-xs text-gray-600">Successfully marked as resolved !</p>

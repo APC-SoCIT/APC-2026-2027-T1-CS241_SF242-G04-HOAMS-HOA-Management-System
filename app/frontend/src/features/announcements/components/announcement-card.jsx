@@ -4,7 +4,7 @@ import AnnouncementMeta from "./announcement-meta";
 import Reactions from "./reactions";
 
 // One announcement on the board. Clicking anywhere on the card opens it (links and buttons
-// handle themselves). `actions` is extra controls for the bottom row, e.g. Edit / Delete.
+// handle themselves). `actions` is extra controls for the top right corner
 //
 // The board's own address (search, sort, filter and page) goes along as `backTo`, so the
 // Back button on the announcement returns to the same view.
@@ -50,8 +50,14 @@ export default function AnnouncementCard({ announcement: a, actions }) {
       )}
 
       {/* Text */}
-      <div className="min-w-0 flex-1">
-        <AnnouncementMeta announcement={a} />
+      <div className="min-w-0 flex-1 flex flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <AnnouncementMeta announcement={a} />
+          </div>
+          {/* Negative margins keep the 36px button from making the meta row taller */}
+          {actions && <div className="-my-2 -mr-2 shrink-0">{actions}</div>}
+        </div>
 
         <h3 className="mt-1 text-sm font-medium text-[#1A1A2E]">
           <Link
@@ -63,13 +69,12 @@ export default function AnnouncementCard({ announcement: a, actions }) {
           </Link>
         </h3>
 
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-700">
+        <p className="h-full mt-1 line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-gray-700">
           {a.contentSummary}
         </p>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3">
           <Reactions react={a.react} readOnly />
-          {actions}
         </div>
       </div>
     </li>

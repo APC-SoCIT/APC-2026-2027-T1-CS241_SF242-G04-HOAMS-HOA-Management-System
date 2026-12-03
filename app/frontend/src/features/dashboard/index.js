@@ -1,3 +1,10 @@
+// API
+export { getResidentDashboard } from "./services/dashboard-api";
+
+// Hooks
+export { useResidentDashboard } from "./hooks/use-resident-dashboard";
+
+// Components
 export { default as ActivityCard } from "./components/activity-card";
 export { default as AnnouncementsCard } from "./components/announcements-card";
 export { default as ConcernsCard } from "./components/concerns-card";

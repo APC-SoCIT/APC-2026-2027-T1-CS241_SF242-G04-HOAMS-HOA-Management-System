@@ -1,14 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  ListFilter,
-  Loader2,
-  Search,
-  X,
-} from "lucide-react";
+import { AlertCircle, ListFilter, Loader2, Search, X } from "lucide-react";
 
 import { useToast } from "#contexts/ToastContext";
 import {
@@ -18,10 +10,9 @@ import {
   STATUS_FILTER_OPTIONS,
   STATUS_LABELS,
   fetchAllTickets,
-  formatDate,
-  ticketTitle,
-} from "./ticket-meta";
-import { HighPriorityMarker, StatusIcon } from "./ticket-status";
+} from "../ticket-meta";
+import TicketTable from "./ticket-table";
+import TicketPagination from "./ticket-pagination";
 
 const PAGE_SIZE = 10;
 const CONCERNS_BASE = "/admin/concerns";
@@ -57,6 +48,26 @@ export default function AdminTicketList() {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const filterRef = useRef(null);
+
+  // Close the filter dropdown on outside click and Escape (listeners only while open).
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+
+    const onMouseDown = (event) => {
+      if (filterRef.current && !filterRef.current.contains(event.target)) setFiltersOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setFiltersOpen(false);
+    };
+
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [filtersOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,7 +135,7 @@ export default function AdminTicketList() {
       {/* Toolbar, aligned right */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {/* Filter icon button + dropdown */}
-        <div className="relative">
+        <div className="relative" ref={filterRef}>
           <button
             type="button"
             onClick={() => setFiltersOpen((open) => !open)}
@@ -248,88 +259,27 @@ export default function AdminTicketList() {
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-4">
-            {visible.map((ticket) => (
-              <ConcernCard key={ticket.id} ticket={ticket} onOpen={() => navigate(`${CONCERNS_BASE}/${ticket.id}`)} />
-            ))}
+          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+            <TicketTable
+              tickets={visible}
+              actionLabel="View Full Details"
+              onView={(ticketId) => navigate(`${CONCERNS_BASE}/${ticketId}`)}
+            />
           </div>
 
-          {filtered.length > PAGE_SIZE && (
-            <div className="flex items-center justify-between rounded-xl bg-gray-200 px-4 py-3">
-              <div className="text-sm text-gray-600">
-                Showing {((currentPage - 1) * PAGE_SIZE) + 1} to{" "}
-                {Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length} concerns
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage <= 1}
-                  aria-label="Previous page"
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <ChevronLeft size={16} className="inline" />
-                </button>
-                <span className="px-3 py-1.5 text-sm font-medium text-gray-700">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage >= totalPages}
-                  aria-label="Next page"
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <ChevronRight size={16} className="inline" />
-                </button>
-              </div>
-            </div>
-          )}
+          <TicketPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            pageSize={PAGE_SIZE}
+            total={filtered.length}
+            noun="concerns"
+            onPageChange={handlePageChange}
+            className="rounded-xl bg-gray-200 px-4 py-3"
+          />
         </>
       )}
     </div>
   );
 }
 
-function ConcernCard({ ticket, onOpen }) {
-  const high = ticket.priority === "high";
 
-  return (
-    <article className="relative overflow-hidden rounded-xl bg-gray-200 p-4">
-      {/* top-left: high marker + ticket code */}
-      <div className="flex items-center gap-2 pr-24">
-        {high && <HighPriorityMarker />}
-        <span className="truncate font-mono text-xs text-[#1A1A2E]">{ticket.ticketCode}</span>
-      </div>
-
-      {/* top-right meta */}
-      <div className="absolute right-4 top-4 text-right text-xs text-gray-500">
-        {formatDate(ticket.createdAt)} | {ticket.statusLabel || STATUS_LABELS[ticket.status] || ticket.status} |{" "}
-        {ticket.priorityLabel || "No priority"}
-      </div>
-
-      {/* title */}
-      <h3 className="mt-3 max-w-[75%] text-base font-semibold text-[#1A1A2E]">
-        {ticketTitle(ticket)}
-      </h3>
-
-      {/* preview, 2 lines, constrained so it never overlaps the corner icon */}
-      <p className="mt-1 line-clamp-2 max-w-[75%] text-sm text-gray-600">
-        {ticket.descriptionPreview}
-      </p>
-
-      <button
-        type="button"
-        onClick={onOpen}
-        className="mt-3 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-[#1A1A2E] transition hover:bg-gray-50"
-      >
-        View Full Details
-      </button>
-
-      {/* large status icon, cropped by the card edge */}
-      <span className="pointer-events-none absolute -bottom-3 -right-3 text-gray-300">
-        <StatusIcon status={ticket.status} size={64} />
-      </span>
-    </article>
-  );
-}

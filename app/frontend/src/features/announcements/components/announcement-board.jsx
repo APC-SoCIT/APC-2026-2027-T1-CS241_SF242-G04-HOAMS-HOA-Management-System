@@ -29,7 +29,7 @@ function LoadingSkeleton() {
  *
  *   list           the result of useAnnouncementList()
  *   headerAction   shown beside the "Recent Announcements" heading (staff: the New button)
- *   renderActions  (announcement) => node for the bottom row of each card (staff: Edit / Delete)
+ *   renderActions  (announcement) => node for the top right corner of each card (the ellipsis menu)
  *   emptyText      what to say when there are no announcements at all
  *   replacement    when given, shown in the panel instead of the list (staff: the editor,
  *                  when FORM_STYLE is "page")

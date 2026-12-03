@@ -13,8 +13,7 @@ from django.conf import settings
 from django.template.loader import render_to_string
 
 from apps.announcements.models import EMAIL_PRIORITIES, Announcement
-from apps.announcements.permissions import MANAGER_ROLES
-from apps.users.models import RESIDENT_ROLES, User, UserRoleAssignment, UserStatus
+from apps.users.models import User, UserRoleAssignment, UserStatus
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +109,7 @@ def build_emails(pairs: list[tuple[int, int]]) -> tuple[list[dict], list[int], i
     return emails, recipient_ids, skipped
 
 
-def idempotency_key(emails: list[dict]) -> str:
+def idempotency_key(emails: list[dict], prefix: str = "announcement-email") -> str:
     """The same emails always give the same key, so a retry of a call whose answer we never
     saw is recognised by Resend (for 24 hours) and does not send them a second time.
 
@@ -119,7 +118,7 @@ def idempotency_key(emails: list[dict]) -> str:
     for different content, which Resend would refuse for good.
     """
     digest = hashlib.sha256(json.dumps(emails, sort_keys=True).encode("utf-8")).hexdigest()
-    return f"announcement-email-{digest}"
+    return f"{prefix}-{digest}"
 
 
 def _retry_after_seconds(response: requests.Response) -> float:

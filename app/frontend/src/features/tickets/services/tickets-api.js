@@ -48,3 +48,8 @@ export const updateTicket = async (id, changes) =>
   mapTicket(
     await apiClient(ticketPath(id), { method: "PATCH", ...toTicketUpdateRequest(changes) })
   );
+
+// Delete a concern ticket permanently.
+export const deleteTicket = async (id) => {
+  await apiClient(ticketPath(id), { method: "DELETE" });
+};

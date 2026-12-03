@@ -84,13 +84,13 @@ export const FACILITIES = [
     tag: "Facility",
     description: "Well-maintained courts available for reservation by residents and guests.",
   },
-  {
-    id: 4,
-    name: "Clubhouse",
-    // image: "/assets/facilities/clubhouse.jpg",
-    tag: "Facility",
-    description: "Function hall available for resident events and gatherings.",
-  },
+  // {
+  //   id: 4,
+  //   name: "Clubhouse",
+  //   // image: "/assets/facilities/clubhouse.jpg",
+  //   tag: "Facility",
+  //   description: "Function hall available for resident events and gatherings.",
+  // },
   {
     id: 5,
     name: "Halloween Party",

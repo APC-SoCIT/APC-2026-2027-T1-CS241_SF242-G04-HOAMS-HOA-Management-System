@@ -8,6 +8,8 @@ from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework.exceptions import APIException
 
+from apps.notifications.events import request_ticket_resolved_email
+
 from .attachments import discard_attachments, store_attachments
 from .events import request_triage
 from .models import ConcernTicket, ConcernTicketUpdate, Status, TicketAIAnalysis, TicketAttachments, TicketCategory
@@ -171,7 +173,6 @@ def update_ticket(*, ticket_id, editor, data) -> ConcernTicket:
             if status_changed:
                 changed["status"] = requested_status
                 if requested_status == Status.RESOLVED:
-                    # Notifying the resident (Notification Service) belongs here, after commit.
                     changed["resolved_at"] = timezone.now()
                 elif requested_status == Status.PENDING:
                     changed["resolved_at"] = None  # reopened
@@ -190,6 +191,10 @@ def update_ticket(*, ticket_id, editor, data) -> ConcernTicket:
                 TicketAttachments.objects.bulk_create(
                     [TicketAttachments(ticket=ticket, update=entry, file_url=key) for key in new_keys]
                 )
+
+            if changed.get("status") == Status.RESOLVED:
+                # After the commit, so the email never describes a resolution that was rolled back.
+                transaction.on_commit(lambda: request_ticket_resolved_email(entry.pk))
 
             for name, value in changed.items():
                 setattr(ticket, name, value)

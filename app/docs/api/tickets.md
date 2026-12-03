@@ -307,8 +307,9 @@ Behavior:
 
 - **Save progress:** send `remarks` and/or files without a status. The ticket stays open.
 - **Resolve:** send `status: "resolved"` with `remarks` (and, normally, photos). `resolved_at` is set to the time of the update.
-- **First update:** a `new` ticket becomes `pending` on its first update, unless the request sets a status.
-- **Timeline:** remarks, files, and status changes are recorded as one entry in `updates`, in the same transaction as the change to the ticket. A change to `category` or `priority` alone is audit-logged but adds no entry.
+- **Resolution email:** when an update moves a ticket to `resolved`, the resident is emailed the ticket code, a preview of the description, and the resolution remarks, with a link to the ticket. It is sent after the update is saved, only on the change to `resolved` (not when an already-resolved ticket is updated again, and not for `closed`), and only when emails are turned on in the server settings. A failure to queue it never fails the update. It is skipped if the resident's record is gone, their account is no longer active, or the ticket was reopened before it went out.
+- **First update:** a `new` ticket becomes `pending` on its first update, unless the request sets a status. This applies to any update, including one that only changes `category` or `priority`.
+- **Timeline:** remarks, files, and status changes are recorded as one entry in `updates`, in the same transaction as the change to the ticket. A change to `category` or `priority` alone is audit-logged but adds no entry, except on a `new` ticket, where the move to `pending` is a status change and does get one (with empty `remarks`).
 - **Reopening:** moving to `pending` clears `resolved_at`; moving to `closed` keeps it.
 - **No-op edits:** if nothing actually changes, nothing is written and the current ticket is returned with `200`.
 - **Concurrent updates** to the same ticket are applied one after another.
@@ -364,7 +365,7 @@ Behavior:
 
 Categories are the kinds of concern a ticket can have. Staff define them, and they are also the only values the AI may suggest, reading each description to decide, so a clear description matters. A category is **deactivated, never deleted**: old tickets keep theirs, and it stops being offered for new tickets.
 
-The `slug` is the stable key. It is made from the name when the category is created and never changes, so renaming is safe. A ticket's `category` field is the slug, and `category_display` is the current name.
+The `slug` is the stable key. It is made from the name when the category is created and never changes, so renaming is safe. If another category already has that slug, a number is added (`noise-2`); a name with no Latin letters or digits gets `category`. A ticket's `category` field is the slug, and `category_display` is the current name.
 
 These endpoints are for **Staff** only. They take JSON, and there is no `DELETE`.
 
@@ -382,7 +383,7 @@ These endpoints are for **Staff** only. They take JSON, and there is no `DELETE`
 
 ### `GET /api/tickets/categories/`
 
-Every category, ordered by name, not paginated. Optional query parameter `active=true` or `active=false` limits the list. Use `active=true` for a category dropdown.
+Every category, ordered by name, not paginated. Optional query parameter `active=true` or `active=false` limits the list; any other value is ignored. Use `active=true` for a category dropdown.
 
 **Errors:** 401, 403.
 
@@ -404,7 +405,7 @@ Every category, ordered by name, not paginated. Optional query parameter `active
 
 Any of `name`, `description` and `is_active`; at least one change is required. The slug cannot be changed. An edit that changes nothing writes nothing and returns the category.
 
-**200 OK:** the category. **Errors:** 400 (nothing to change, or a name already used by another category), 401, 403, 404, 405 (`PUT`, `DELETE`).
+**200 OK:** the category. **Errors:** 400 (nothing to change, or a name already used by another category), 401, 403, 404, 405 (`PUT`, `DELETE`), 415 (body is not JSON).
 
 ---
 
@@ -414,7 +415,6 @@ Parts of the ticket workflow are not built yet, so these fields are still empty 
 
 - **AI triage:** suggestions are advice only. The AI never sets `category` or `priority`; Staff set them through [`PATCH`](#patch-apiticketsid) with the suggestion beside them. While AI analysis is off, tickets are recorded as `skipped` and are not analysed later unless Staff ask for it with a [re-run](#post-apiticketsidai-analysis). Photos are not sent to the AI yet.
 - **Routing:** `assigned_staff` is not set by any endpoint.
-- **Notifications:** the resident is not yet notified when a ticket is resolved.
 
 ---
 

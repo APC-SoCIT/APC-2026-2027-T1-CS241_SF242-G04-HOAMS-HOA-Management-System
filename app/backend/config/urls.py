@@ -27,6 +27,7 @@ urlpatterns = [
     path("api/announcements/", include("apps.announcements.urls")),
     path("api/documents/", include("apps.documents.urls")),
     path("api/tickets/", include("apps.tickets.urls")),
+    path("api/dashboards/", include("apps.dashboards.urls")),
     path("api/notifications/", include("apps.notifications.urls")),
 ]
 
@@ -39,10 +40,12 @@ if settings.INNGEST_ENABLED:
     from apps.notifications.client import inngest_client
 
     inngest_functions = []
-    if settings.ANNOUNCEMENT_EMAILS_ENABLED:
-        from apps.notifications.functions import FUNCTIONS as announcement_functions
+    if settings.EMAILS_ENABLED:
+        from apps.notifications.account_functions import FUNCTIONS as account_functions
+        from apps.notifications.announcement_functions import FUNCTIONS as announcement_functions
+        from apps.notifications.ticket_functions import FUNCTIONS as ticket_email_functions
 
-        inngest_functions += announcement_functions
+        inngest_functions += announcement_functions + account_functions + ticket_email_functions
 
     if settings.DOCUMENT_INDEXING_ENABLED:
         from apps.documents.functions import FUNCTIONS as document_functions

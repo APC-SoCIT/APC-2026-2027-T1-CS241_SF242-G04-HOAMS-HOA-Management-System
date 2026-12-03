@@ -9,7 +9,7 @@ import FieldError, {
 } from "#components/ui/field-error";
 import { useFormErrors } from "#hooks/use-form-errors";
 import { useToast } from "#contexts/ToastContext";
-import { submitTicket } from "./services/tickets-api";
+import { submitTicket } from "../services/tickets-api";
 
 // Limits the tickets API documents for attachments: JPG or PNG, 5 MB each, 5 per request.
 const MAX_ATTACHMENTS = 5;

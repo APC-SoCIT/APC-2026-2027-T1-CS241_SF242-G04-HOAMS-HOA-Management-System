@@ -17,6 +17,7 @@ import AnnouncementDetailsPage from "#pages/public/announcement-details";
 import ResidentDashboard from "#pages/resident/resident-dashboard";
 import ResidentAnnouncement from "#pages/resident/resident-announcement";
 import SubmitTicketPage from "#pages/resident/resident-concerns";
+import ResidentTicketDetailsPage from "#pages/resident/resident-ticket-details";
 import AdminDashboard from "#pages/admin/admin-dashboard";
 import AdminAnnouncement from "#pages/admin/admin-announcement";
 import AdminConcernsPage from "#pages/admin/admin-concerns";
@@ -55,6 +56,7 @@ export default function App() {
               <Route path="announcement" element={<ResidentAnnouncement/>} />
               <Route path="concern" element={<SubmitTicketPage />} />
               <Route path="tickets" element={<SubmitTicketPage />} />
+              <Route path="tickets/:id" element={<ResidentTicketDetailsPage />} />
             </Route>
 
             {/* ================= ADMIN STAFF ROUTES ================= */}
