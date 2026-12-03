@@ -952,17 +952,16 @@ class Command(BaseCommand):
                     raise CommandError(f"{where}: ai.confidence must be one of {list(Confidence.values)}.")
 
             updates = draft.get("updates") or []
-            if not updates:
-                raise CommandError(f"{where}: at least one update is required.")
-            for u_index, update in enumerate(updates):
-                u_where = f"{where}.updates[{u_index}]"
-                if set(update) != TICKET_UPDATE_FIELDS:
-                    raise CommandError(f"{u_where}: needs exactly these fields: {', '.join(sorted(TICKET_UPDATE_FIELDS))}.")
-                if update["status"] not in TicketStatus.values or update["status"] == TicketStatus.NEW:
-                    raise CommandError(f"{u_where}: status must be pending, resolved or closed.")
-                hours = update["hours_after"]
-                if isinstance(hours, bool) or not isinstance(hours, (int, float)) or hours <= 0:
-                    raise CommandError(f"{u_where}: hours_after must be a number > 0.")
+            if updates:
+                for u_index, update in enumerate(updates):
+                    u_where = f"{where}.updates[{u_index}]"
+                    if set(update) != TICKET_UPDATE_FIELDS:
+                        raise CommandError(f"{u_where}: needs exactly these fields: {', '.join(sorted(TICKET_UPDATE_FIELDS))}.")
+                    if update["status"] not in TicketStatus.values or update["status"] == TicketStatus.NEW:
+                        raise CommandError(f"{u_where}: status must be pending, resolved or closed.")
+                    hours = update["hours_after"]
+                    if isinstance(hours, bool) or not isinstance(hours, (int, float)) or hours <= 0:
+                        raise CommandError(f"{u_where}: hours_after must be a number > 0.")
 
             drafts.append(draft)
         return drafts
