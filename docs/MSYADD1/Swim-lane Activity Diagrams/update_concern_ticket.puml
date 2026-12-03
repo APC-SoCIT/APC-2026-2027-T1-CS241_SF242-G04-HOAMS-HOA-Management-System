@@ -18,67 +18,60 @@ start
 :Open the Resident Concerns page;
 
 |System|
-:Display the list of concern tickets;
+:Display the Reports page with\nthe list of concern tickets;
 
 |Administrative Staff / Board Member|
-:Select an ongoing concern ticket;
+:Select a concern ticket and\nclick "View Full Details";
 
 |System|
 :Retrieve the ticket details;
 
-if (Ticket already\nresolved?) then (yes)
-  :Display uneditable ticket information\nand resolution history thread;
-  stop
+if (Is the ticket already\nresolved?) then (yes)
+  :Display uneditable ticket information\nand Case History;
 else (no)
-endif
+  :Display full report details, AI Ticket Analysis,\nand Case History;
 
-|System|
-:Display the ticket details and\nAI analysis (if available);
-
-' ---------- 2. Review + extension point: AI Ticket Analysis (collapsed) ----------
-|Administrative Staff / Board Member|
-:Review the ticket details;
-
-' ---------- 3. Progress update and resolution decision ----------
-if (Progress on concern\nticket made?) then (yes)
-  :Post a new message on the resolution history thread\nand update the ticket status if needed;
-
-  |System|
-  :Save the message and status update,\nand display the updated thread;
-else (no)
-endif
-
-|Administrative Staff / Board Member|
-if (Concern fixed and\nready to be resolved?) then (no)
-  :Leave the ticket open;
-  stop
-else (yes)
-endif
-
-' ---------- 4. Provide resolution, submit, validate (retry loop) ----------
-repeat
+  ' ---------- 2. Review details & open resolution form ----------
   |Administrative Staff / Board Member|
-  fork
-    :Enter resolution remarks;
-  fork again
-    :Attach or replace the photo proof\nof the completed work;
-  end fork
-
-  :Submit the resolution\n("Mark as Resolved");
+  :Review the report details and Case History,\nthen scroll to the "Case Resolution" section;
 
   |System|
-  :Validate the remarks and image of proof;
-backward :Display the validation errors;
-repeat while (Inputs valid?) is (no) not (yes)
+  :Display the resolution form\n("Remarks" and "Resolution Proof");
 
-' ---------- 5. Save, confirm, and notify ----------
-:Save the remarks and proof, set the ticket status\nto "Resolved", and log the resolution\n(resolved by, date and time);
+  ' ---------- 3. Provide resolution, submit, validate (retry loop) ----------
+  repeat
+    |Administrative Staff / Board Member|
+    fork
+      :Enter resolution remarks;
+    fork again
+      :Upload photo proof of\nthe completed work;
+    end fork
 
-fork
-  :Display a "Success" message;
-fork again
-  :Send a resolution notification to the\nresident who filed the ticket;
-end fork
+    if (Is the ticket ready to be\nmarked as resolved?) then (yes)
+      :Click "Mark as Resolved";
+    else (no)
+      :Click "Save Updates";
+    endif
+
+    |System|
+    :Validate the resolution remarks\nand uploaded photo proof;
+  backward :Display validation error message;
+  repeat while (Are the inputs valid?) is (no) not (yes)
+
+  ' ---------- 4. Save, confirm, and notify ----------
+  if (Was the ticket marked\nas resolved?) then (yes)
+    :Update ticket status to "Resolved"\nand save resolution details;
+    :Add Case History entry\n(author, date and time, new status);
+
+    fork
+      :Display a success confirmation message\nwith the Report ID;
+    fork again
+      :Send a resolution notification email\nto the resident who filed the report;
+    end fork
+  else (no)
+    :Save entered remarks and uploaded files\nwhile retaining the current status;
+  endif
+endif
 
 stop
 

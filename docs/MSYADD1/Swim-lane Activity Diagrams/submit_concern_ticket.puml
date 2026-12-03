@@ -19,77 +19,92 @@ skinparam ActivityBorderColor #333333
 
 start
 
-:Open Concern Ticket page;
-:Enter concern details;
-:Optionally attach images or files;
+:Navigate to Resident Concerns section;
+
+|System|
+:Display Resident Concerns page;
+
+|Resident|
+:Select option to create a new concern ticket;
+
+|System|
+:Display ticket submission form;
+
+|Resident|
+:Enter concern description and\nattach relevant images or files;
 :Submit the concern ticket;
 
 |System|
 
 ' ---------- 2. Validate the submission ----------
-:Validate the concern ticket;
+:Validate submitted information;
 
-if (Submission valid?) then (Yes)
+if (Is the submission valid?) then (Yes)
 
     :Validate attached files;
 
-    if (Attachments valid?) then (Yes)
+    if (Are the attachments valid?) then (Yes)
 
-        :Generate a unique Ticket ID;
+        :Generate unique Ticket ID\nand record the ticket;
 
         ' ---------- 3. Analyze the concern ----------
-        if (AI analysis available?) then (Yes)
+        if (Is the AI feature enabled\nand available?) then (Yes)
+
+            :Send concern information\nto Generative AI service;
 
             |Generative AI|
-
-            :Analyze the concern text and images;
-            :Cross-reference the concern\nwith HOA bylaws;
-            :Suggest concern category\nand priority level;
+            :Analyze concern text and attached images;
+            :Cross-reference concern with HOA bylaws;
+            :Assign suggested category\nand priority level;
 
             |System|
-
-            :Receive AI analysis results;
+            if (Is a similar open concern found?) then (Yes)
+                :Link new ticket to existing\nMaster Incident;
+            else (No)
+            endif
 
         else (No)
 
             |System|
-
-            :Proceed with manual handling;
+            :Flag ticket for manual handling;
 
         endif
 
         ' ---------- 4. Route the concern ----------
-        :Route the concern ticket to the\nappropriate administrative staff member;
+        if (Is an Administrative Staff\nmember available?) then (Yes)
 
-        |Administrative Staff|
+            :Assign ticket to Administrative Staff;
+            :Display confirmation message;
+            :Display ticket in Administrative\nStaff's list of concerns;
 
-        :Receive the concern ticket;
+            |Administrative Staff|
+            :Receive assigned concern\nfor further handling;
 
-        |System|
+        else (No)
 
-        :Record the submitted concern\nticket with its Ticket ID;
+            |System|
+            :Place ticket in unassigned queue;
+            :Display confirmation message;
 
-        :Display successful submission\nwith the Ticket ID;
+        endif
 
     else (No)
 
         :Reject invalid attachment;
-        :Display request to re-upload\nthe attachment;
+        :Display request to upload\na valid file;
 
         |Resident|
-
-        :Re-upload valid attachment;
+        :Upload valid attachment;
         :Resubmit the concern ticket;
 
     endif
 
 else (No)
 
-    :Display validation errors;
+    :Display error message;
     :Request correction;
 
     |Resident|
-
     :Correct the concern details;
     :Resubmit the concern ticket;
 
