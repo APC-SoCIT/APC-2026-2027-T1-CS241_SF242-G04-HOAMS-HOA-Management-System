@@ -322,14 +322,7 @@ TICKETS = [
             "summary": "A streetlight on the resident's street has been out for several nights, leaving "
                        "the area dark. Repair of shared village lighting falls under maintenance.",
         },
-        "updates": [
-            {
-                "hours_after": 3,
-                "status": TicketStatus.PENDING,
-                "remarks": "Thank you for reporting this. We've forwarded it to the maintenance crew, and an "
-                           "electrician is scheduled to check the streetlight tomorrow morning.",
-            },
-        ],
+        "updates": [],
     },
     {
         "description": (
