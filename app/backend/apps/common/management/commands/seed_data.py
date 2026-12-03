@@ -1060,7 +1060,7 @@ class Command(BaseCommand):
         ConcernTicket.objects.bulk_create(tickets)
         for ticket, _, created_at, stamps, _ in rows:
             ticket.created_at = created_at
-            ticket.updated_at = stamps[-1]
+            ticket.updated_at = stamps[-1] if stamps else created_at
         ConcernTicket.objects.bulk_update(tickets, ["created_at", "updated_at"])
 
         updates, update_stamps, analyses = [], [], []
