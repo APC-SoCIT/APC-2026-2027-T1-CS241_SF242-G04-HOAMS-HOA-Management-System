@@ -56,6 +56,7 @@ export default function ResidentDashboard() {
         <DashboardError error={error} onRetry={reload} />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:gap-3 lg:grid-cols-3 max-sm:pb-[calc(6rem+env(safe-area-inset-bottom))]">
+          {/* Row 1, left (2/3): Announcements */}
           <div className="min-w-0 lg:col-span-2">
             <AnnouncementsCard
               announcements={data?.announcements ?? []}
@@ -65,27 +66,30 @@ export default function ResidentDashboard() {
             />
           </div>
 
-          <div className="min-w-0">
-            <ActivityCard
-              activity={data?.activity ?? []}
-              loading={loading}
-              getHref={activityHref}
-            />
-          </div>
-
-          <div className="min-w-0">
+          {/* Row 1, right (1/3): My Units + a compact Recent Activity */}
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-3">
             <MyUnitsCard
               unit={data?.assignedUnit}
               loading={loading}
               moreHref={PATHS.residentUnits}
             />
+            {/* Capped height so the card stays compact; the list scrolls */}
+            <div className="min-h-0 overflow-hidden rounded-3xl lg:max-h-72 [&>*]:h-full [&>*]:max-h-full">
+              <ActivityCard
+                activity={data?.activity ?? []}
+                loading={loading}
+                getHref={activityHref}
+              />
+            </div>
           </div>
 
-          <div className="min-w-0 lg:col-span-2">
+          {/* Row 2: Concerns across the full width */}
+          <div className="min-w-0 lg:col-span-3">
             <ConcernsCard
               concerns={data?.concerns ?? []}
               loading={loading}
               getHref={concernHref}
+              moreHref={PATHS.residentOngoingTickets}
             />
           </div>
         </div>
