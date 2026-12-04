@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Approve Resident Registration" id="QKnjqFZCdtKLWPMwFxit">
+    <mxGraphModel dx="1944" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-37" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeWidth=3;strokeColor=#666666;rounded=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="40" y="125" as="sourcePoint" />
+            <mxPoint x="1480" y="125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-38" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;" value="&lt;b&gt;v0.1.0&lt;/b&gt;&lt;br&gt;Oct 21, 2026" vertex="1">
+          <mxGeometry height="36" width="180" x="180" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-39" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=3;" value="" vertex="1">
+          <mxGeometry height="24" width="24" x="258" y="113" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-40" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontColor=#555555;" value="Auth, Users &amp; RBAC" vertex="1">
+          <mxGeometry height="22" width="220" x="160" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-41" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;" value="&lt;b&gt;v0.2.0&lt;/b&gt;&lt;br&gt;Dec 4, 2026" vertex="1">
+          <mxGeometry height="36" width="180" x="670" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-42" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=3;" value="" vertex="1">
+          <mxGeometry height="24" width="24" x="748" y="113" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-43" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontColor=#555555;" value="Core resident &amp; staff operations" vertex="1">
+          <mxGeometry height="22" width="220" x="650" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-44" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;" value="&lt;b&gt;v1.0.0&lt;/b&gt;&lt;br&gt;Early Feb 2027" vertex="1">
+          <mxGeometry height="36" width="180" x="1160" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-45" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=3;" value="" vertex="1">
+          <mxGeometry height="24" width="24" x="1238" y="113" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-46" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontColor=#555555;" value="All use cases complete" vertex="1">
+          <mxGeometry height="22" width="220" x="1140" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-47" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="430" width="460" x="40" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-48" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=13;align=left;spacingLeft=10;verticalAlign=middle;" value="&lt;b&gt;Release 1:&amp;nbsp; v0.1.0&lt;/b&gt;&lt;br&gt;Oct 21, 2026 · Released" vertex="1">
+          <mxGeometry height="56" width="460" x="40" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-49" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;fontSize=12;" value="&lt;b&gt;Goal&lt;/b&gt;&lt;br&gt;Establish the user, authentication and access-control foundation.&lt;br&gt;&lt;br&gt;&lt;b&gt;New in this release:&lt;/b&gt;&lt;div&gt;&lt;b&gt;1. Authentication &amp;amp; RBAC&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Login / Logout&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Role-based route and API protection&lt;br&gt;&lt;br&gt;&lt;b&gt;2. Manage Accounts&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Register Admin&lt;div&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Register Resident&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Approve Resident Registration&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Edit User Information&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Delete User&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Assign User Role&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Remove User Role&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Not included:&lt;/b&gt;&lt;br&gt;•&amp;nbsp;Manage Announcements&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;•&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&amp;nbsp;&lt;/span&gt;Manage T&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;ickets&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;•&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Manage Properties&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;•&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Manage Documents&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;•&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Manage Reports.&lt;br&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="370" width="460" x="40" y="248" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-50" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="430" width="460" x="530" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-51" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=13;align=left;spacingLeft=10;verticalAlign=middle;" value="&lt;b&gt;Release 2:&amp;nbsp; v0.2.0&lt;/b&gt;&lt;br&gt;Dec 4, 2026 · Released" vertex="1">
+          <mxGeometry height="56" width="460" x="530" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-52" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;fontSize=12;" value="&lt;b&gt;Goal&lt;/b&gt;&lt;br&gt;Deliver the core resident and staff operations. This includes the announcement use cases, concern ticket use cases, and property use cases.&lt;br&gt;&lt;br&gt;&lt;b&gt;New in this release:&lt;/b&gt;&lt;div&gt;&lt;b&gt;1. Manage Announcements&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• View, Create, Edit, Delete Announcement&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Send Announcement Notification&lt;br&gt;&lt;br&gt;&lt;b&gt;2. Manage Concern Tickets&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Submit Concern Ticket&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Analyze &amp;amp; Categorize Concern (Generative AI)&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Update Concern Ticket&lt;br&gt;&lt;br&gt;&lt;b&gt;3. Manage Properties&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Create, Edit, Delete Property Record&lt;br&gt;&lt;br&gt;&lt;b&gt;Not included:&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;•&lt;/span&gt;&amp;nbsp;Manage Documents&lt;b&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;•&lt;/span&gt;&amp;nbsp;Manage Reports&lt;/div&gt;" vertex="1">
+          <mxGeometry height="370" width="460" x="530" y="248" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-53" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="430" width="460" x="1020" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-54" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=2;fontSize=13;align=left;spacingLeft=10;verticalAlign=middle;" value="&lt;b&gt;Release 3:&amp;nbsp; v1.0.0&lt;/b&gt;&lt;br&gt;Early Feb 2027 · Planned (full build)" vertex="1">
+          <mxGeometry height="56" width="460" x="1020" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-55" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;fontSize=12;" value="&lt;b&gt;Goal:&lt;/b&gt;&lt;br&gt;Every use case in the system is complete.&lt;br&gt;&lt;br&gt;&lt;b&gt;New in this release:&lt;/b&gt;&lt;div&gt;&lt;b&gt;1. Manage HOA Documents&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Retrieve Document&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Upload Document&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Edit Document Data&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Delete Document&lt;br&gt;&lt;br&gt;&lt;b&gt;2. Manage Reports&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;• Review Reports&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;b&gt;Not included:&lt;/b&gt;&lt;/div&gt;&lt;div&gt;• None. All use cases must be complete in this release.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="370" width="460" x="1020" y="248" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-56" parent="1" style="text;html=1;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;" value="Release Procedure" vertex="1">
+          <mxGeometry height="28" width="1000" x="40" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-57" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;arcSize=6;" value="&lt;b&gt;1. Local Verification&lt;/b&gt;&lt;br&gt;&lt;br&gt;Run the release scope on localhost. Test every in-scope use case and the previous release&#39;s features. Check if the current build is ready for merging." vertex="1">
+          <mxGeometry height="165" width="220" x="40" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-58" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;arcSize=6;" value="&lt;b&gt;2. Code Freeze&lt;/b&gt;&lt;br&gt;&lt;br&gt;Merge the release scope to main. Confirm the merged commit is intended for release." vertex="1">
+          <mxGeometry height="165" width="220" x="284" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-59" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;arcSize=6;" value="&lt;b&gt;3. Prepare Services&lt;/b&gt;&lt;br&gt;&lt;br&gt;Set env variables for Vercel, Render and Inngest. Supabase migrations apply automatically upon Render Web Service startup, but manually create any new storage buckets." vertex="1">
+          <mxGeometry height="165" width="220" x="528" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-60" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;arcSize=6;" value="&lt;b&gt;4. Deploy to Live / Demo&lt;/b&gt;&lt;br&gt;&lt;br&gt;Manually redeploy Render and Vercel from the release commit." vertex="1">
+          <mxGeometry height="165" width="220" x="772" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-61" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;arcSize=6;" value="&lt;b&gt;5. Test Use Cases Live&lt;/b&gt;&lt;br&gt;&lt;br&gt;Test every in-scope use case and the previous release&#39;s features on the hosted site. Continue if the current build is healthy, otherwise rollback.&amp;nbsp;" vertex="1">
+          <mxGeometry height="165" width="220" x="1016" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-62" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;arcSize=6;" value="&lt;b&gt;6. Tag &amp;amp; Record&lt;/b&gt;&lt;br&gt;&lt;br&gt;Tag the commit with the release version." vertex="1">
+          <mxGeometry height="165" width="220" x="1260" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-63" edge="1" parent="1" source="NZTpfMXO0KJi4UCwPbSF-57" style="endArrow=block;endFill=1;html=1;rounded=0;strokeWidth=2;" target="NZTpfMXO0KJi4UCwPbSF-58" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-64" edge="1" parent="1" source="NZTpfMXO0KJi4UCwPbSF-58" style="endArrow=block;endFill=1;html=1;rounded=0;strokeWidth=2;" target="NZTpfMXO0KJi4UCwPbSF-59" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-65" edge="1" parent="1" source="NZTpfMXO0KJi4UCwPbSF-59" style="endArrow=block;endFill=1;html=1;rounded=0;strokeWidth=2;" target="NZTpfMXO0KJi4UCwPbSF-60" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-66" edge="1" parent="1" source="NZTpfMXO0KJi4UCwPbSF-60" style="endArrow=block;endFill=1;html=1;rounded=0;strokeWidth=2;" target="NZTpfMXO0KJi4UCwPbSF-61" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-67" edge="1" parent="1" source="NZTpfMXO0KJi4UCwPbSF-61" style="endArrow=block;endFill=1;html=1;rounded=0;strokeWidth=2;" target="NZTpfMXO0KJi4UCwPbSF-62" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-68" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="250" width="345" x="40" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-69" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;fontSize=13;align=left;spacingLeft=10;verticalAlign=middle;" value="&lt;b&gt;Environments&lt;/b&gt;" vertex="1">
+          <mxGeometry height="32" width="345" x="40" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-70" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;fontSize=12;" value="&lt;b&gt;Local:&lt;/b&gt; localhost (backend + frontend)&lt;br&gt;• Used to verify each release before it is deployed.&lt;br&gt;&lt;br&gt;&lt;b&gt;Live / Demo:&lt;/b&gt; public cloud hosting; redeployed manually from the release commit&lt;br&gt;• Frontend: Vercel&lt;br&gt;• Backend: Render&lt;br&gt;• Database &amp;amp; storage: Supabase; migrations automatic at&amp;nbsp;&lt;div&gt;&amp;nbsp; server startup,&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;missing buckets created manually&lt;/span&gt;&lt;div&gt;• Event bus &amp;amp; jobs: Inngest; no deployment, env variable&amp;nbsp;&lt;/div&gt;&lt;div&gt;&amp;nbsp; configuration only&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="214" width="345" x="40" y="914" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-71" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="250" width="345" x="405" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-72" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=13;align=left;spacingLeft=10;verticalAlign=middle;" value="&lt;b&gt;Release Readiness Criteria&lt;/b&gt;" vertex="1">
+          <mxGeometry height="32" width="345" x="405" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-73" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;fontSize=12;" value="&lt;b&gt;Before merging (localhost)&lt;/b&gt;&lt;br&gt;• All in-scope use cases work end-to-end&lt;br&gt;• Previous release&#39;s features still work&lt;br&gt;• No open critical or high-severity bugs&lt;br&gt;&lt;br&gt;&lt;b&gt;After deploying (Live / Demo)&lt;/b&gt;&lt;br&gt;• Env variables set and storage buckets exist&lt;br&gt;• Smoke test passes on the live site; otherwise roll back" vertex="1">
+          <mxGeometry height="214" width="345" x="405" y="914" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-74" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="250" width="345" x="770" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-75" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;fontSize=13;align=left;spacingLeft=10;verticalAlign=middle;" value="&lt;b&gt;Rollback&lt;/b&gt;" vertex="1">
+          <mxGeometry height="32" width="345" x="770" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-76" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;fontSize=12;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;• Manually redeploy the previous release&#39;s commit on&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&amp;nbsp; Render and Vercel&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;• Reconfigure env variables based on&lt;/div&gt;&lt;div&gt;&amp;nbsp; the specifications of the previous release&lt;/div&gt;&lt;div&gt;&lt;br&gt;• Fix schema problems forward&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;with a new migration&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="214" width="345" x="770" y="914" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-77" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="250" width="345" x="1135" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-78" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=2;fontSize=13;align=left;spacingLeft=10;verticalAlign=middle;" value="&lt;b&gt;Risks &amp;amp; Mitigation&lt;/b&gt;" vertex="1">
+          <mxGeometry height="32" width="345" x="1135" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="NZTpfMXO0KJi4UCwPbSF-79" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;fontSize=12;" value="• Missed manual configuration (env variable, bucket):&lt;div&gt;&amp;nbsp; fix the misconfigured env variables and storage buckets,&amp;nbsp;&lt;/div&gt;&lt;div&gt;&amp;nbsp; then redeploy the Render web service.&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;div&gt;• Inngest env variables misconfigured: confirm events run&lt;/div&gt;&lt;div&gt;&amp;nbsp; during live testing&lt;/div&gt;&lt;div&gt;&lt;br&gt;• Gemini unavailable or free quota limits reached:&lt;/div&gt;&lt;div&gt;&amp;nbsp; tickets fall back to manual handling&lt;br&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;• Email services unavailable due to free tier limits:&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;email&amp;nbsp;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&amp;nbsp; notifications will not be sent&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;.&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="214" width="345" x="1135" y="914" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
